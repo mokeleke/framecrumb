@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { usePreviewFrame, withPreviewKeys } from './preview'
 import {
   ArrowRight,
@@ -13,11 +13,13 @@ import {
   Save,
 } from 'lucide-react'
 import { Modal } from './ui'
-import { bilingual, slug } from './model'
+import { bilingual, cleanTitle, formatSize, slug } from './model'
 import { REPOSITORY, type Guide, type Locale } from './types'
 import { reusableConfig } from './config'
 import { downloadFile } from './images'
-import type { Output } from './exports'
+import { literalMarkdown, type Output } from './exports'
+
+export type GifSettings = { delayMs: number; width?: number; zoom: boolean }
 
 interface Props {
   guide: Guide
@@ -26,14 +28,27 @@ interface Props {
   changeCredit: (next: boolean) => void
   close: () => void
   report: () => void
-  launch: (type: Output, delayMs: number, width?: number) => void
+  initialGif?: GifSettings
+  launch: (type: Output, gif?: GifSettings, preview?: boolean) => void
 }
 
-export function ExportDialog({ locale, guide, credit, changeCredit, close, launch, report }: Props) {
+export function ExportDialog({
+  locale,
+  guide,
+  credit,
+  changeCredit,
+  close,
+  launch,
+  report,
+  initialGif,
+}: Props) {
   const t = bilingual(locale)
-  const [type, setType] = useState<Output | 'config'>('html')
-  const [delay, setDelay] = useState(2200)
-  const [width, setWidth] = useState(0)
+  const [type, setType] = useState<Output | 'config'>(initialGif ? 'gif' : 'html')
+  const [delay, setDelay] = useState(initialGif?.delayMs ?? 2200)
+  const [width, setWidth] = useState(initialGif?.width ?? 0)
+  const targets = guide.steps.filter((s) => s.pin).length
+  const [zoom, setZoom] = useState(initialGif?.zoom ?? false)
+  const gif = { delayMs: delay, width: width || undefined, zoom: zoom && targets > 0 }
   const config = reusableConfig(guide)
   const sources = {
     video: t(
@@ -51,7 +66,7 @@ export function ExportDialog({ locale, guide, credit, changeCredit, close, launc
   }
   function download() {
     if (type !== 'config') {
-      launch(type, delay, width || undefined)
+      launch(type, type === 'gif' ? gif : undefined)
       return
     }
     const file = new Blob([JSON.stringify(config.recipe, null, 2) + '\n'], { type: 'application/json' })
@@ -110,21 +125,60 @@ export function ExportDialog({ locale, guide, credit, changeCredit, close, launc
       <div className="dialog-body">
         <div className="export-options">
           {options.map(([key, Icon, title, detail]) => (
-            <button
-              className={'export-option ' + key + (type === key ? ' selected' : '')}
-              key={key}
-              onClick={() => setType(key)}
-              aria-pressed={type === key}
-            >
-              <span className="file-icon">
-                <Icon size={20} />
-              </span>
-              <span className="file-description">
-                <strong>{title}</strong>
-                <span>{detail}</span>
-              </span>
-              {type === key && <Check size={18} />}
-            </button>
+            <Fragment key={key}>
+              <button
+                className={'export-option ' + key + (type === key ? ' selected' : '')}
+                onClick={() => setType(key)}
+                aria-pressed={type === key}
+              >
+                <span className="file-icon">
+                  <Icon size={20} />
+                </span>
+                <span className="file-description">
+                  <strong>{title}</strong>
+                  <span>{detail}</span>
+                </span>
+                {type === key && <Check size={18} />}
+              </button>
+              {key === 'gif' && type === 'gif' && (
+                <div className="gif-settings" role="group" aria-label={t('GIF settings', '动图设置')}>
+                  <label className="switch-line gif-zoom">
+                    <input
+                      type="checkbox"
+                      disabled={!targets}
+                      checked={gif.zoom}
+                      onChange={(e) => setZoom(e.target.checked)}
+                    />
+                    {targets
+                      ? t('Zoom in on hotspots', '放大点击位置')
+                      : t('Add a hotspot to enable zoom', '添加点击点后可以放大演示')}
+                  </label>
+                  <div className="gif-options">
+                    <label>
+                      {t('Time per step', '每步时长')}
+                      <select value={delay} onChange={(e) => setDelay(+e.target.value)}>
+                        {[1000, 1600, 2200, 3000, 4500, 6000].map((v) => (
+                          <option key={v} value={v}>
+                            {v / 1000} s
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      {t('Width', '宽度')}
+                      <select value={width} onChange={(e) => setWidth(+e.target.value)}>
+                        <option value={0}>{t('Auto', '自动')}</option>
+                        {[600, 800, 960, 1200].map((n) => (
+                          <option value={n} key={n}>
+                            {n} px
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </div>
+              )}
+            </Fragment>
           ))}
         </div>
         <button type="button" className="report-trigger" onClick={report}>
@@ -133,31 +187,6 @@ export function ExportDialog({ locale, guide, credit, changeCredit, close, launc
           <span>{t('PNG timeline + Markdown', '连拍图和 Markdown')}</span>
           <ArrowRight size={16} />
         </button>
-        {type === 'gif' && (
-          <div className="gif-options">
-            <label>
-              {t('Time per step', '每步时长')}
-              <select value={delay} onChange={(e) => setDelay(+e.target.value)}>
-                {[1000, 1600, 2200, 3000, 4500, 6000].map((v) => (
-                  <option key={v} value={v}>
-                    {v / 1000} s
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {t('Width', '宽度')}
-              <select value={width} onChange={(e) => setWidth(+e.target.value)}>
-                <option value={0}>{t('Auto', '自动')}</option>
-                {[600, 800, 960, 1200].map((n) => (
-                  <option value={n} key={n}>
-                    {n} px
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        )}
         {type === 'config' && (
           <div className="config-note">
             <p>
@@ -189,12 +218,133 @@ export function ExportDialog({ locale, guide, credit, changeCredit, close, launc
         )}
       </div>
       <div className="dialog-actions">
+        {type === 'gif' && (
+          <button className="button gif-test" type="button" onClick={() => launch('gif', gif, true)}>
+            {t('Preview GIF', '预览 GIF')}
+          </button>
+        )}
         <button type="button" className="button" onClick={close}>
           {t('Cancel', '取消')}
         </button>
         <button type="button" className="button primary" onClick={download}>
           <Download size={17} />
           {t('Download', '下载')}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+export function GifPreview({
+  locale,
+  file,
+  filename,
+  title,
+  adjust,
+  close,
+  save,
+}: {
+  locale: Locale
+  file: Blob
+  filename: string
+  title: string
+  adjust: () => void
+  close: () => void
+  save: () => void
+}) {
+  const t = bilingual(locale)
+  const [url, setUrl] = useState('')
+  const [still, setStill] = useState('')
+  const [playing, play] = useState(true)
+  const [size, resize] = useState('')
+  const [copied, setCopied] = useState<'idle' | 'ok' | 'manual'>('idle')
+  const alt = literalMarkdown(cleanTitle(title, locale).replace(/\s+/g, ' '))
+  const snippet = `![${alt}](./${filename})`
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(snippet)
+      setCopied('ok')
+    } catch {
+      setCopied('manual')
+    }
+  }
+  useEffect(() => {
+    if (!playing) {
+      setUrl('')
+      return
+    }
+    const src = URL.createObjectURL(file)
+    setUrl(src)
+    return () => URL.revokeObjectURL(src)
+  }, [file, playing])
+  return (
+    <Modal locale={locale} title={t('GIF preview', 'GIF 预览')} className="gif-preview" close={close}>
+      <div className="gif-stage">
+        {(url || still) && (
+          <img
+            alt={t('Exported walkthrough', '导出的步骤演示')}
+            src={playing && url ? url : still}
+            onLoad={(e) => {
+              const image = e.currentTarget
+              if (!playing || still) return
+              const canvas = document.createElement('canvas')
+              canvas.width = image.naturalWidth
+              canvas.height = image.naturalHeight
+              resize(canvas.width + ' × ' + canvas.height)
+              const ctx = canvas.getContext('2d')
+              if (ctx) {
+                ctx.drawImage(image, 0, 0)
+                setStill(canvas.toDataURL('image/png'))
+              }
+              canvas.width = 0
+            }}
+          />
+        )}
+      </div>
+      <div className="gif-meta">
+        <span>
+          {size} · {formatSize(file.size)}
+        </span>
+        <button type="button" className="text-button" disabled={!still} onClick={() => play(!playing)}>
+          {playing ? t('Show first frame', '查看首帧') : t('Play again', '重新播放')}
+        </button>
+        <button type="button" className="text-button" onClick={copy}>
+          {t('Copy Markdown', '复制 Markdown')}
+        </button>
+      </div>
+      {file.size > 10_000_000 && (
+        <p className="gif-tip">
+          {t(
+            'For a smaller attachment, reduce the width or use fewer steps.',
+            '想缩小附件，可以调低宽度或减少步骤。',
+          )}
+        </p>
+      )}
+      <div role="status">
+        {copied !== 'idle' && (
+          <div className="gif-tip">
+            {copied === 'manual' ? (
+              <label>
+                {t('Copy the image link below.', '请手动复制下方的图片引用。')}
+                <input readOnly value={snippet} onFocus={(e) => e.currentTarget.select()} />
+              </label>
+            ) : (
+              t('Markdown copied. ', '已复制 Markdown。')
+            )}
+            {t(
+              'Save the GIF beside your README. Update the link if you rename the file.',
+              '把 GIF 放在 README 同一目录。改名后请同步修改引用。',
+            )}
+          </div>
+        )}
+      </div>
+      <div className="dialog-actions">
+        <button type="button" className="button" onClick={adjust}>
+          {t('Adjust settings', '调整设置')}
+        </button>
+        <button type="button" className="button primary" onClick={save}>
+          <Download size={16} />
+          {t('Download GIF', '下载 GIF')}
         </button>
       </div>
     </Modal>

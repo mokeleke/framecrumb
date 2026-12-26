@@ -33,6 +33,7 @@ const help = [
   '  --max-steps N           Limit detected steps to 1–48 (default 48).',
   '  --width PIXELS          Target GIF or step sheet width, subject to canvas limits.',
   '  --delay MS              GIF delay per step, 100–60000 (default 2200).',
+  '  --zoom                  Zoom GIFs to hotspots. Needs at least 1000 ms per step.',
   '  --no-credit             Omit the optional credit.',
   '  --no-pins               Omit all pins while retaining masks and marks.',
   '  --no-timestamps         Omit variable recording times from published files.',
@@ -102,6 +103,7 @@ async function main() {
       strip: { type: 'string' },
       'max-steps': { type: 'string', default: '48' },
       delay: { type: 'string' },
+      zoom: { type: 'boolean' },
       width: { type: 'string' },
       'no-credit': { type: 'boolean' },
       'no-pins': { type: 'boolean' },
@@ -179,7 +181,14 @@ async function main() {
     hideTimes: !!v['no-timestamps'],
     maxSteps: integer(v['max-steps'], 'max-steps', 1, 48),
     delayMs: integer(v.delay, 'delay', 100, 60000),
+    zoom: !!v.zoom,
     width: integer(v.width, 'width', 320, 6400),
+  }
+  if (v.zoom) {
+    if (!outputs.some((out) => out.type === 'gif')) throw new Error('--zoom requires a .gif output.')
+    if (v['no-pins']) throw new Error('--zoom needs hotspots. Remove --no-pins.')
+    if (settings.delayMs !== undefined && settings.delayMs < 1000)
+      throw new Error('--zoom needs at least 1000 ms per step.')
   }
   if (inputs.length > settings.maxSteps) throw new Error('Too many screenshots for the selected step limit.')
   const { outputBatch, readText, unpackMarkdown, addMarkdown, verifyReportPaths } =

@@ -22,6 +22,10 @@ For a repeatable workflow, record a [trace with screenshots](traces.md) and deci
 
 > Use Framecrumb to update only the marked section of README.md from my local trace.zip. Preserve the existing section heading. Keep the trace private. Use steps.json for the labels and positions. Check that each image shows the expected control. Run the same command with --check and report changed files. Do not commit or publish.
 
+To turn a passing test into a [README GIF](reel.md#zoom-in-on-a-click), start with the public sample.
+
+> Use Framecrumb on examples/playwright/checklist.zip with the steps.json beside it. Make an 800-pixel-wide zoom GIF with timestamps hidden. Save it under .local/review. Check the three targets and the final state. Give me a Markdown link I can use if I put the GIF beside my README. Leave the repository files alone.
+
 For a bug that disappears quickly, [capture a short sequence](bug-reports.md). If you prefer to keep the video out of the agent's workspace, make the image locally, inspect it and attach just that PNG.
 
 > Look at the three samples in frames.png. I clicked Weekly digest once and expected it to stay on. Describe what you can verify in each image. Keep observations separate from possible causes. Suggest a test for the reset before changing any code.

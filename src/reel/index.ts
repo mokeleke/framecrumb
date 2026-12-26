@@ -1,4 +1,6 @@
 import { encoder } from './encode.ts'
+import { motionEncoder } from './motion-encode.ts'
+import { zoomViews } from './zoom.ts'
 import { checkFrames, gifLayout, sheetLayout, validSize, type ReelFrame, type ReelOptions } from './layout.ts'
 import { noteLines, paintCell, paintGif, paintHeader } from './paint.ts'
 
@@ -63,21 +65,40 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
     if (!ctx)
       throw new Error(opt.locale === 'zh' ? '浏览器无法创建画布。' : 'Could not create an export canvas.')
     const measure = noteLines.bind(null, ctx)
-    const layout = asGif ? gifLayout(frames, opt.width, measure) : sheetLayout(frames, opt.width, measure)
+    const moves = asGif && opt.zoom ? frames.filter((f) => f.pin).length : 0
+    const layout = asGif
+      ? gifLayout(frames, opt.width, measure, moves)
+      : sheetLayout(frames, opt.width, measure)
     const { width, height, scale } = layout
     canvas.width = width
     canvas.height = height
     ctx.scale(scale, scale)
     ctx.imageSmoothingQuality = 'high'
-    const gif = asGif ? encoder(opt.delayMs) : null
+    const gif = asGif ? (opt.zoom ? motionEncoder(opt.delayMs) : encoder(opt.delayMs)) : null
+    if (gif && opt.zoom && !moves)
+      throw new Error(
+        opt.locale === 'zh' ? '请先在至少一个步骤添加点击点。' : 'Add at least one hotspot for a zoom GIF.',
+      )
+    const views = moves ? zoomViews(opt.delayMs ?? 2200, width * height, moves, frames.length) : undefined
     if (!gif) paintHeader(ctx, layout.w, layout.h, opt, frames.length)
     for (const [i, frame] of frames.entries()) {
       const image = await decode(frame, opt, i)
       try {
         opt.signal?.throwIfAborted()
         if ('screen' in layout) {
-          paintGif(ctx, layout, opt, image, frame, i, frames.length)
-          gif!.add(ctx.getImageData(0, 0, width, height))
+          if (views && frame.pin) {
+            for (const [j, view] of views.entries()) {
+              opt.signal?.throwIfAborted()
+              paintGif(ctx, layout, opt, image, frame, i, frames.length, view.amount)
+              gif!.add(ctx.getImageData(0, 0, width, height), view.ms, j === 0)
+              opt.onProgress?.((i + (j + 1) / views.length) / (frames.length + 1))
+              // Let cancel clicks and the progress display run during long moves.
+              if (j % 2 === 0) await new Promise<void>((resolve) => setTimeout(resolve, 0))
+            }
+          } else {
+            paintGif(ctx, layout, opt, image, frame, i, frames.length)
+            gif!.add(ctx.getImageData(0, 0, width, height))
+          }
         } else {
           paintCell(ctx, layout.cells[i], opt, image, frame, i)
         }

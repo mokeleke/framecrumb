@@ -11,6 +11,7 @@ import { packCli } from './pack-cli.mjs'
 import { buildFirstGuide } from './first-guide.mjs'
 import { buildLesson } from './learn.mjs'
 import { buildBugReports } from './bug-report.mjs'
+import { buildTraceLesson } from './trace-lesson.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dist = (path) => resolve(root, 'dist', path)
@@ -124,6 +125,24 @@ try {
     assert.equal(await result.locator('section:visible h2').innerText(), headings.at(-1))
   }
   await buildBugReports(page, release('Framecrumb.html'), site('bug-report'))
+  await buildTraceLesson(page, site('playwright'))
+  for (const [lang, lesson] of [
+    ['en', 'index.html'],
+    ['zh', 'zh.html'],
+  ]) {
+    await page.goto(url(site('playwright/' + lesson)))
+    const movie = page.locator('#movie')
+    await movie.evaluate((img) => img.decode())
+    assert.match(await movie.getAttribute('src'), /\.gif$/)
+    await page.locator('#motion').click()
+    await movie.evaluate((img) => img.decode())
+    assert.match(await movie.getAttribute('src'), /\.png$/)
+    await page.locator('a.cta').click()
+    await page.locator('.step-row').last().waitFor()
+    assert.equal(await page.locator('.step-row').count(), 4)
+    assert.equal(await page.locator('.hotspot.static').count(), 1)
+    assert.equal(await page.locator('html').getAttribute('lang'), lang === 'en' ? 'en' : 'zh-CN')
+  }
   assert.deepEqual(unexpected, [])
   const noScript = await browser.newContext({ offline: true, javaScriptEnabled: false })
   noScript.on('request', (req) => {
@@ -131,6 +150,10 @@ try {
   })
   const review = await noScript.newPage()
   for (const suffix of ['', '.zh']) {
+    await review.goto(url(site('playwright/' + (suffix ? 'zh.html' : 'index.html'))))
+    assert.equal(await review.locator('#movie').evaluate((img) => img.naturalWidth), 800)
+    assert.equal(await review.locator('ol li').count(), 4)
+    assert.equal(await review.locator('noscript a').getAttribute('href'), 'demo' + suffix + '.gif')
     await review.goto(url(site('bug-report/' + (suffix ? 'zh.html' : 'index.html'))))
     await review.locator('.print img').waitFor()
     assert.equal(await review.locator('.print img').evaluate((img) => img.naturalWidth), 1664)
@@ -205,10 +228,54 @@ await verify(site('bug-report'), [
   'report.zip',
   'report.zh.zip',
 ])
-await verify(site(''), ['index.html', 'social.png'], ['bug-report', 'examples', 'learn'])
+await verify(site('playwright'), [
+  'index.html',
+  'zh.html',
+  'checklist.zip',
+  'steps.json',
+  'steps.zh.json',
+  'guide.html',
+  'guide.zh.html',
+  'demo.gif',
+  'demo.zh.gif',
+  'poster.png',
+  'poster.zh.png',
+])
+const base = 'https://mokeleke.github.io/framecrumb/'
+const pages = [
+  '',
+  'learn/',
+  'learn/zh.html',
+  'bug-report/',
+  'bug-report/zh.html',
+  'playwright/',
+  'playwright/zh.html',
+]
+for (const path of pages) {
+  const doc = await readFile(site(path.endsWith('.html') ? path : path + 'index.html'), 'utf8')
+  assert.ok(
+    doc.includes('<link rel="canonical" href="' + base + path + '">'),
+    'Check canonical link for ' + path,
+  )
+}
+await writeFile(
+  site('sitemap.xml'),
+  [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...pages.map((path) => '  <url><loc>' + base + path + '</loc></url>'),
+    '</urlset>',
+    '',
+  ].join('\n'),
+)
+await verify(
+  site(''),
+  ['index.html', 'social.png', 'sitemap.xml'],
+  ['bug-report', 'examples', 'learn', 'playwright'],
+)
 await verify(release(''), ['Framecrumb.html', 'framecrumb-cli.tgz', 'SHA256SUMS'])
 assert.deepEqual(await readFile(site('index.html')), await readFile(release('Framecrumb.html')))
 console.log(
-  'Verified the editor tours, recording lessons, script-free comparisons, interactive examples, GIF, PNG and Markdown offline.',
+  'Verified the editor tours, recording and trace lessons, script-free comparisons, interactive examples, GIF, PNG and Markdown offline.',
 )
 console.log(sum.trim())

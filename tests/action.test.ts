@@ -19,6 +19,6 @@ test(
       encoding: 'utf8',
       windowsHide: true,
     })
-    assert.match(log, /Checked metadata, Bash syntax and both examples/)
+    assert.match(log, /Checked metadata, Bash syntax and all three workflow examples/)
   },
 )

@@ -56,6 +56,29 @@ Repeat `-o` to render several formats from the same set of steps. Existing
 outputs are protected by default. Use `--force` to replace them. Inputs and the
 active configuration file remain protected, even with `--force`.
 
+## Make a README demo from a trace
+
+Try the [four-step example](https://mokeleke.github.io/framecrumb/playwright/) from your checkout.
+
+```sh
+node bin/framecrumb.mjs examples/playwright/checklist.zip --config examples/playwright/steps.json --no-timestamps --zoom --width 800 -o demo.gif
+```
+
+Place the file beside the README and add this line.
+
+```md
+![Complete a task and find it under Done](./demo.gif)
+```
+
+Each marked step starts wide, moves toward the hotspot and returns. Steps
+without a hotspot stay wide. The animation uses still images and the time set
+with `--delay`. Review each caption and click location, especially after a UI change.
+
+For a new [trace with screenshots](traces.md), replace the input path and
+omit `--config` the first time. Use `--write-config my-steps.json` to get a
+template to edit. You can also add hotspots in the editor and save a `.crumb`
+project. Keep original traces and private images out of the repository.
+
 ## Compare two versions
 
 Add `--before` for the old input and `--report` for a script-free HTML
@@ -260,7 +283,8 @@ Read through your instructions before sharing. Masks only cover pixels.
 | `--strip FILE.png` | Save a compact PNG for one to six frames, at a fixed width of 1664 pixels. |
 | `--captions FILE` | Fill video step instructions from a local `.srt` or `.vtt` track. |
 | `--max-steps N` | Limits detected steps to 1–48. Defaults to 48. |
-| `--delay MS` | GIF frame delay from 100 to 60,000 ms. Defaults to 2,200 ms. |
+| `--delay MS` | GIF time per step, 100–60,000 ms. Defaults to 2,200 ms. Use at least 1,000 ms with `--zoom`. |
+| `--zoom` | Animate moves to hotspots in GIF output. Requires at least one hotspot and a `.gif` target. Incompatible with `--no-pins`. |
 | `--width PX` | Target GIF or sheet width. The renderer applies [canvas limits](reel.md). |
 | `--no-credit` | Removes the optional project credit. |
 | `--before FILE` | Baseline for a direct comparison. Repeat for ordered screenshots. |

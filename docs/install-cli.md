@@ -53,6 +53,7 @@ npm exec --offline -- framecrumb 01.png 02.png --title "Quick start" -o guide.ht
 npm exec --offline -- framecrumb demo.webm --captions demo.srt --title "Quick tour" -o demo.html
 npm exec --offline -- framecrumb trace.zip --no-timestamps -o tour.md -o tour.gif
 npm exec --offline -- framecrumb trace.zip --no-timestamps -o tour.md --check
+npm exec --offline -- framecrumb trace.zip --zoom --width 800 --no-timestamps -o demo.gif
 ```
 
 Use `--force` to replace existing outputs. For a handwritten README, use

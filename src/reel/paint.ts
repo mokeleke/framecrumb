@@ -9,6 +9,9 @@ import {
   type gifLayout,
 } from './layout.ts'
 
+import { zoomPicture } from './zoom.ts'
+import type { Point } from '../types.ts'
+
 type Context = CanvasRenderingContext2D
 const ink = '#202222'
 const muted = '#595d5c'
@@ -93,13 +96,17 @@ function credit(ctx: Context, right: number, y: number, size: number, color: str
   return x
 }
 
-function picture(ctx: Context, image: HTMLImageElement, { x, y, w, h }: Box) {
+function picture(ctx: Context, image: HTMLImageElement, { x, y, w, h }: Box, pin?: Point, amount?: number) {
   const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight)
   const dw = Math.max(1, Math.round(image.naturalWidth * scale))
   const dh = Math.max(1, Math.round(image.naturalHeight * scale))
-  // Never crop an edge. An edge can carry the only clue to a bug.
+  // Show the full image even on mixed-aspect guides. A moving shot may crop
+  // the middle of the sequence, but must return to this exact rectangle.
   fill(ctx, '#eae8e3', x, y, w, h)
-  ctx.drawImage(image, x + Math.floor((w - dw) / 2), y + Math.floor((h - dh) / 2), dw, dh)
+  const bx = x + Math.floor((w - dw) / 2),
+    by = y + Math.floor((h - dh) / 2)
+  if (pin && amount !== undefined) zoomPicture(ctx, image, { x: bx, y: by, w: dw, h: dh }, pin, amount)
+  else ctx.drawImage(image, bx, by, dw, dh)
 }
 
 function guideName(opt: ReelOptions) {
@@ -118,6 +125,7 @@ export function paintGif(
   frame: ReelFrame,
   i: number,
   count: number,
+  amount?: number,
 ) {
   const { w, screen, notes } = layout
   const top = screen.y + screen.h
@@ -128,7 +136,7 @@ export function paintGif(
   const right = opt.credit ? credit(ctx, w - pad, 29, 16, '#e9e8e4') - 24 : w - pad
   style(ctx, 21, 650, paper)
   label(ctx, guideName(opt), pad, 29, right - pad)
-  picture(ctx, image, screen)
+  picture(ctx, image, screen, frame.pin, amount)
   fill(ctx, paper, 0, top, w, layout.h - top)
   fill(ctx, rule, 0, top, w, 5)
   fill(ctx, accent, 0, top, Math.round((w * (i + 1)) / count), 5)

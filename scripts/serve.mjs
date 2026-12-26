@@ -17,6 +17,8 @@ const mime = {
   '.webp': 'image/webp',
   '.json': 'application/json',
   '.txt': 'text/plain',
+  '.xml': 'application/xml; charset=utf-8',
+  '.zip': 'application/zip',
 }
 
 if (process.argv.includes('--watch')) {

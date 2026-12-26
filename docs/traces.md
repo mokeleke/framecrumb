@@ -9,6 +9,16 @@ tabs or customer records. Use a disposable account with sample data when recordi
 The original ZIP can also contain cookies, source code and request bodies. Keep
 the ZIP private.
 
+## Try a trace before recording your own
+
+[Open the checklist](https://mokeleke.github.io/framecrumb/?lang=en&demo=trace).
+The example uses a reduced trace with four screenshots and three clicks.
+Choose **Export → Animated GIF**, enable **Zoom in on hotspots**, then
+**Preview GIF**. Check the focus, download the GIF and choose **Copy Markdown**
+to use the image in your README. The example's [test, files and exact
+command](https://mokeleke.github.io/framecrumb/playwright/) are available
+for a local run.
+
 ## Capture a trace
 
 With [Playwright Test](https://playwright.dev/docs/trace-viewer), run one test

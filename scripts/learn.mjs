@@ -131,7 +131,7 @@ function page(lang, style, lines) {
     <p class="small">${t('The JSON describes this specific layout. Recheck click positions and masks if the layout changes.', 'JSON 里的坐标只适用于这个示例。界面改版后，请重新检查点击位置与遮挡范围。')}</p>
   </article>
 </main>
-<footer><a href="${repo}/tree/main/examples/recording">${t('View the recording script', '查看录制脚本')} ↗</a><a href="${repo}/blob/main/docs/privacy.md">${t('Privacy and file handling', '隐私与文件处理')} ↗</a></footer>
+<footer><a href="../playwright/${t('index.html', 'zh.html')}">${t('Playwright trace to README GIF', '把 Playwright 测试做成演示动图')}</a><a href="${repo}/tree/main/examples/recording">${t('View the recording script', '查看录制脚本')} ↗</a><a href="${repo}/blob/main/docs/privacy.md">${t('Privacy and file handling', '隐私与文件处理')} ↗</a></footer>
 <script>
 const controls=document.querySelectorAll('button[data-panel]')
 for (const button of controls) button.addEventListener('click',()=>{

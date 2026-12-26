@@ -54,6 +54,7 @@ Inspect the whole HTML report. The PNG summarizes at most six changes. Outlines 
 
 ## Deliver only the requested files
 
+- For a GIF that zooms toward the recorded clicks, use `--zoom -o demo.gif --no-timestamps`. Confirm at least one hotspot and allow 1,000 ms or more per step. Inspect the motion and file size. To embed the GIF, use a path relative to the Markdown file and a short description of the task.
 - Supply `-o guide.html` for a standalone interactive walkthrough, `-o guide.md` for Markdown plus `guide.assets/`, `-o guide.gif` for a short loop, `-o steps.png` for a sheet or `-o guide.crumb` to continue editing locally. Multiple `-o` flags share the same frames.
 - For an existing README, place one pair of markers on separate lines around the section the user wants generated. Keep surrounding content intact. A level 2–5 heading directly above the markers names the guide. Review any leftover numbered images before sharing the directory.
 

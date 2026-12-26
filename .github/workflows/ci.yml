@@ -31,10 +31,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium firefox webkit
       - run: npm run check
-      - name: Check Firefox recordings in Firefox and WebKit
+      - name: Check recordings and GIF previews in Firefox and WebKit
         run: |
-          npm run e2e -- tests/vp8.spec.ts --browser=firefox --workers=1
-          npm run e2e -- tests/vp8.spec.ts --browser=webkit --workers=1
+          npm run e2e -- tests/vp8.spec.ts tests/zoom.spec.ts --browser=firefox --workers=1
+          npm run e2e -- tests/vp8.spec.ts tests/zoom.spec.ts --browser=webkit --workers=1
       - name: Re-record the checklist twice and compare its documentation
         run: node examples/playwright/run.mjs --verify
       - name: Check the offline sample recording
@@ -86,6 +86,25 @@ jobs:
           report: |
             .local/review.html
             .local/review.png
+      - name: Turn an offline Playwright trace into a zoom GIF
+        uses: ./
+        with:
+          input: examples/playwright/checklist.zip
+          config: examples/playwright/steps.json
+          output: .local/checklist.gif
+          zoom: 'true'
+          mode: write
+      - name: Check the generated GIF signature and dimensions
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs'
+          import assert from 'node:assert/strict'
+          const gif = readFileSync('.local/checklist.gif')
+          assert.equal(gif.toString('ascii', 0, 3), 'GIF')
+          assert.equal(gif.readUInt16LE(6), 960)
+          assert.ok(gif.readUInt16LE(8) > 600)
+          assert.equal(gif.at(-1), 0x3b)
+          JS
       - name: Verify clean comparison reports
         run: |
           grep -q 'No changes detected' .local/review.html

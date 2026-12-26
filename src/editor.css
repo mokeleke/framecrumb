@@ -493,6 +493,91 @@
   font-size: 12px;
   margin: 13px 7px 0;
 }
+.gif-test {
+  margin-right: auto;
+}
+.gif-settings {
+  margin: -5px 1px 2px;
+  background: #fff6f2;
+  border: 1px solid #f2b7a7;
+  border-top: none;
+  padding: 1px 12px 14px;
+  border-radius: 0 0 11px 11px;
+}
+.export-option.gif.selected {
+  margin-inline: 1px;
+  border-bottom-color: transparent;
+  border-radius: 12px 12px 0 0;
+}
+.gif-settings .gif-zoom {
+  margin: 5px 5px 2px;
+  color: var(--ink);
+  font-weight: 550;
+}
+.gif-settings .gif-options select {
+  min-height: 36px;
+}
+.gif-zoom input:disabled {
+  cursor: default;
+}
+.gif-preview {
+  width: min(1040px, 96vw);
+}
+.gif-stage {
+  background: #e7e8e6;
+  display: grid;
+  place-items: center;
+  padding: clamp(8px, 1.5vw, 22px);
+}
+.gif-stage img {
+  display: block;
+  max-height: max(120px, calc(90dvh - 226px));
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  box-shadow: 0 3px 16px #0002;
+}
+.gif-tip {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  padding: 0 20px 12px;
+  margin: 0;
+}
+.gif-tip input {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  font-family: monospace;
+  font-size: 14px;
+}
+.gif-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 445px) {
+  .export-modal .dialog-actions,
+  .gif-preview .dialog-actions {
+    gap: 6px;
+    padding-inline: 10px;
+    flex-wrap: wrap;
+  }
+  .export-modal .dialog-actions .button,
+  .gif-preview .dialog-actions .button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .gif-meta {
+    padding-inline: 12px;
+  }
+}
 .gif-options {
   display: flex;
   align-items: center;

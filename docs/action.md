@@ -64,6 +64,41 @@ and set `FRAMECRUMB_DOCS: "1"` on the **test step** that creates the trace.
 Visually review the first guide. A byte-for-byte match can miss an omission
 that recurs in both runs.
 
+## Turn a passing test into a README demo
+
+This example uses the [sample trace and step file](../examples/playwright/)
+in a checkout of Framecrumb. It renders the GIF, reports the size and leaves
+the file on the runner. For your project, put the render step after the test
+that records your trace. Replace both input paths and use a reviewed commit
+in place of `@main`.
+
+```yaml
+name: Make a README demo
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  walkthrough:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Render the walkthrough
+        uses: mokeleke/framecrumb@main
+        with:
+          input: examples/playwright/checklist.zip
+          config: examples/playwright/steps.json
+          output: docs/demo.gif
+          zoom: 'true'
+          mode: write
+      - run: wc -c docs/demo.gif
+```
+
+At least one step needs a hotspot. Omit `config` to try the automatic labels.
+Inspect the GIF before sharing. To check an existing GIF, use `mode: check`
+on the same runner and browser version that produced it.
+
 ## Inputs
 
 | Name | Default | Meaning |
@@ -77,6 +112,7 @@ that recurs in both runs.
 | `title` | Empty | Override the project or JSON title. |
 | `locale` | `en` | Generated labels in English (`en`) or Chinese (`zh`). |
 | `timestamps` | `'false'` | Set to `'true'` to include recorded times in the guide. |
+| `zoom` | `'false'` | Set to `'true'` to animate GIFs toward hotspots. Requires a `.gif` output. |
 | `credit` | `'true'` | Set to `'false'` to omit the optional Framecrumb credit. |
 
 Supply `output`, `embed` or both. **Use `embed` for a handwritten README.**

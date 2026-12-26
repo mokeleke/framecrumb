@@ -23,7 +23,7 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react'
-import { ExportDialog, Preview } from './ExportDialog'
+import { ExportDialog, GifPreview, Preview, type GifSettings } from './ExportDialog'
 import { ReportDialog } from './moment/ReportDialog'
 import { blankDraft } from './moment/summary'
 import { Frames } from './Frames'
@@ -98,10 +98,10 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
   const step = steps[index]
   const source = step.videoId ? videos.get(step.videoId) : undefined
   const [tool, setTool] = useState<Tool>('select')
-  const [panel, setPanel] = useState<'export' | 'report' | 'frames' | 'keys' | 'update' | 'captions' | null>(
-    null,
-  )
-  const [preview, setPreview] = useState<{ file: Blob; name: string } | null>(null)
+  const [panel, setPanel] = useState<
+    'export' | 'report' | 'frames' | 'keys' | 'update' | 'captions' | { gif: GifSettings } | null
+  >(null)
+  const [preview, setPreview] = useState<{ file: Blob; name: string; gif?: GifSettings } | null>(null)
   const [credit, setCredit] = useState(session.reportCredit ?? true)
   const [dropTarget, highlight] = useState(-1)
   const [dragging, drag] = useState(-1)
@@ -186,7 +186,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
       ),
     })
   }
-  function output(type: Output, delayMs?: number, width?: number, view = false) {
+  function output(type: Output, gif?: GifSettings, view = false) {
     setPanel(null)
     const label = view
       ? t('Building preview', '正在生成预览')
@@ -200,13 +200,12 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
         credit,
         signal,
         onProgress,
-        delayMs,
-        width,
+        ...gif,
         preciseTimes,
       })
       signal.throwIfAborted()
       if (view) {
-        setPreview(result)
+        setPreview({ ...result, gif })
         return
       }
       downloadFile(result.file, result.name)
@@ -271,7 +270,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
       if (e.altKey) return
       const next = tools.find(([, , , hotkey]) => hotkey.toLowerCase() === k)
       if (next) setTool(next[0])
-      if (k === 'p') output('html', undefined, undefined, true)
+      if (k === 'p') output('html', undefined, true)
       if (k === '?') setPanel('keys')
       if (k === 'arrowleft' || k === 'arrowright') {
         e.preventDefault()
@@ -332,7 +331,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
           <button
             className="button preview-btn"
             aria-label={t('Preview', '预览')}
-            onClick={() => output('html', undefined, undefined, true)}
+            onClick={() => output('html', undefined, true)}
           >
             <Eye size={17} />
             <span>{t('Preview', '预览')}</span>
@@ -623,8 +622,9 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
           }}
         />
       )}
-      {panel === 'export' && (
+      {(panel === 'export' || (panel && typeof panel === 'object')) && (
         <ExportDialog
+          initialGif={panel === 'export' ? undefined : panel.gif}
           report={() => setPanel('report')}
           guide={guide}
           locale={locale}
@@ -660,13 +660,28 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
           </div>
         </Modal>
       )}
-      {preview && (
-        <Preview
+      {preview?.gif ? (
+        <GifPreview
           file={preview.file}
+          filename={preview.name}
+          title={guide.title}
           locale={locale}
           close={() => setPreview(null)}
+          adjust={() => {
+            if (preview.gif) setPanel({ gif: preview.gif })
+            setPreview(null)
+          }}
           save={() => downloadFile(preview.file, preview.name)}
         />
+      ) : (
+        preview && (
+          <Preview
+            file={preview.file}
+            locale={locale}
+            close={() => setPreview(null)}
+            save={() => downloadFile(preview.file, preview.name)}
+          />
+        )
       )}
     </div>
   )

@@ -61,7 +61,7 @@ function lint() {
 
   const docs = readFileSync(join(root, 'docs/action.md'), 'utf8')
   const workflows = [...docs.matchAll(/\x60{3}yaml\r?\n([\s\S]*?)\r?\n\x60{3}/g)].map((match) => match[1])
-  assert.equal(workflows.length, 2)
+  assert.equal(workflows.length, 3)
   // A project root lets actionlint resolve "uses: ./" and validate action.yml.
   mkdirSync(join(temp, '.git'))
   mkdirSync(join(temp, '.github/workflows'), { recursive: true })
@@ -77,7 +77,7 @@ function lint() {
     }
   }
   console.log(
-    'Checked metadata, Bash syntax and both examples' +
+    'Checked metadata, Bash syntax and all three workflow examples' +
       (process.env.ACTIONLINT_BIN ? ' with actionlint.' : '.'),
   )
 }
@@ -130,6 +130,7 @@ function integration() {
 
   run({ ...inputs, input: '' }, /Supply an input/)
   run({ ...inputs, mode: 'check --force' }, /mode must be/)
+  run({ ...inputs, zoom: 'yes' }, /zoom must be/)
   run({ ...inputs, output: '../outside.html' }, /parent directory/)
   run({ ...inputs, output: '.github/workflows/test.html' }, /Protected path/)
   run({ ...inputs, output: 'node_modules/something.html' }, /Protected path/)
@@ -185,6 +186,15 @@ function integration() {
   assert.doesNotMatch(read('reports/compare.html'), /Obsolete copy|Manual introduction|<script/)
   assert.equal(readFileSync(file('reports/summary $(exit 3).png')).subarray(1, 4).toString(), 'PNG')
   console.log('Generated separate HTML and PNG reviews while failing the check on drift.')
+  for (const name of ['checklist.zip', 'steps.json'])
+    copyFileSync(join(root, 'examples/playwright', name), file(name))
+  const demo = { input: 'checklist.zip', config: 'steps.json', output: 'demo.gif', zoom: 'true' }
+  run({ ...demo, mode: 'write' })
+  const gif = readFileSync(file('demo.gif'))
+  assert.equal(gif.toString('ascii', 0, 3), 'GIF')
+  run({ ...demo, zoom: 'false' }, /Missing or outdated output files/)
+  assert.deepEqual(readFileSync(file('demo.gif')), gif)
+  console.log('Checked that the zoom option changes the test GIF without rewriting it in check mode.')
   assert.equal(read('package.json'), manifest)
   assert.equal(read('node_modules/keep.txt'), 'preserve me')
   assert.ok(!existsSync(file('package-lock.json')))

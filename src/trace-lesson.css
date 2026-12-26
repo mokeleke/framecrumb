@@ -1,0 +1,56 @@
+.lesson {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.24fr);
+}
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.switch {
+  gap: 15px;
+  padding: 10px 15px;
+}
+.switch button {
+  color: var(--hot);
+  background: #fff0e9;
+  border-color: #ffd4c3;
+}
+.switch button:hover {
+  background: #ffe5d7;
+}
+.switch span {
+  font:
+    12px/1.4 ui-monospace,
+    monospace;
+  color: var(--muted);
+}
+article > p {
+  max-width: 86ch;
+}
+article h2:not(:first-child) {
+  margin-top: 50px;
+}
+article ol li + li {
+  margin-top: 7px;
+}
+pre {
+  font-size: 15px;
+}
+@media (max-width: 660px) {
+  .switch {
+    padding: 8px;
+    gap: 6px;
+  }
+  .switch span {
+    font-size: 11px;
+  }
+  pre {
+    font-size: 13px;
+    padding: 14px;
+  }
+}
+@media (max-width: 440px) {
+  .switch span {
+    display: none;
+  }
+}

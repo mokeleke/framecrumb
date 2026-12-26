@@ -429,6 +429,19 @@
 .sample:hover .sample-save {
   color: var(--ink);
 }
+.worked-examples {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-top: -14px;
+  margin-bottom: 30px;
+}
+.worked-examples .text-button {
+  min-height: 32px;
+  font-size: 13px;
+}
 .home-footer {
   display: flex;
   align-items: center;

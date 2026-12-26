@@ -7,7 +7,7 @@
 
 [![从一段任务清单录屏中提取五步，添加点击点，批量遮挡项目名，再预览导出的指南](docs/assets/walkthrough.gif)](https://mokeleke.github.io/framecrumb/?lang=zh&demo=recording)
 
-**[对照 10 秒原片和五步成品](https://mokeleke.github.io/framecrumb/learn/zh.html)** · [跟着交互教程做第一份指南](https://mokeleke.github.io/framecrumb/examples/first-guide.zh.html)
+**[对照原片和五步指南](https://mokeleke.github.io/framecrumb/learn/zh.html)** · **[把 Playwright 测试变成 README 动图](https://mokeleke.github.io/framecrumb/playwright/zh.html)** · [跟着交互教程操作](https://mokeleke.github.io/framecrumb/examples/first-guide.zh.html)
 
 *动图取自实际界面，突出显示了鼠标并缩短了等待时间。可以[下载原始示例录屏和中文字幕](examples/recording/)。*
 
@@ -27,7 +27,7 @@
 | --- | --- | --- |
 | 教同事完成一个操作 | 带点击点的单文件 HTML | [跟着做一张明信片](https://mokeleke.github.io/framecrumb/examples/postcard.zh.html) |
 | 维护项目文档 | Markdown 和编号 PNG 截图 | [直接看 README](examples/playwright/README.md) · [下载 ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
-| 在项目首页展示功能 | 可调节宽度和节奏的循环 GIF | [看动图](https://mokeleke.github.io/framecrumb/examples/postcard.gif) |
+| 在项目首页展示功能 | 可放大点击位置、调整节奏的 GIF，附 Markdown 引用 | [编辑测试样例](https://mokeleke.github.io/framecrumb/?lang=zh&demo=trace) · [看动图](https://mokeleke.github.io/framecrumb/playwright/demo.zh.gif) |
 | 给开发者或编程助手说明问题 | 最多 6 个带时间的画面，局部变化可放大，附 Markdown 报告 | [看开关自动复原的例子](https://mokeleke.github.io/framecrumb/bug-report/zh.html) |
 | 分享完整操作流程 | 一张按顺序排好的 PNG 长图 | [看长图](https://mokeleke.github.io/framecrumb/examples/steps.png) |
 | 在 PR 里说明界面改了哪里 | 新旧对照 PNG 或无脚本的 HTML 报告 | [看报告](https://mokeleke.github.io/framecrumb/examples/review.zh.html) · [看对照图](https://mokeleke.github.io/framecrumb/examples/review.zh.png) |
@@ -66,7 +66,13 @@ npx playwright install chromium
 node examples/playwright/run.mjs --verify
 ```
 
-最后一条命令会真实录制两次本地任务清单，检查两份文档是否一致。替换成自己的素材后，可以这样使用。
+最后一条命令会录制两次本地任务清单，检查两份文档是否一致。在同一目录运行下面这条命令，就能用[仓库自带的测试样例](examples/playwright/)生成一张 8.8 秒的中文讲解动图。
+
+```sh
+node bin/framecrumb.mjs examples/playwright/checklist.zip --config examples/playwright/steps.zh.json --locale zh --zoom --width 800 --no-timestamps -o demo.gif
+```
+
+使用自己的素材时，可以参考下面的命令。
 
 ```sh
 node bin/framecrumb.mjs trace.zip --locale zh --no-timestamps --write-config guide.json -o tour.html -o guide.md

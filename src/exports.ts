@@ -13,6 +13,7 @@ export type ExportOptions = {
   preciseTimes?: boolean
   credit: boolean
   delayMs?: number
+  zoom?: boolean
   width?: number
   signal?: AbortSignal
   onProgress?: (fraction: number) => void
@@ -71,7 +72,7 @@ export async function generate(
     const src = await bake(
       step,
       i + 1,
-      type === 'html' ? 'annotated' : 'numbered',
+      type === 'html' || (type === 'gif' && opt.zoom) ? 'annotated' : 'numbered',
       type === 'markdown',
       (value) => {
         layout = value

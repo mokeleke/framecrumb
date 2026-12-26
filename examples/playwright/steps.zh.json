@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "title": "完成任务后，去哪里找它？",
+  "steps": [
+    {
+      "expect": "切换标签页",
+      "title": "只看未完成的任务",
+      "note": "点 Open，隐藏已经完成的任务。"
+    },
+    {
+      "expect": "切换复选框状态",
+      "title": "勾选录制演示的任务",
+      "note": "点 Record the walkthrough 左侧的小方框。这条任务会从当前列表中消失。"
+    },
+    {
+      "expect": "切换标签页",
+      "title": "打开已完成列表",
+      "note": "点 Done，查看已完成的两项任务。"
+    },
+    {
+      "expect": "查看结果",
+      "title": "确认任务已移到新列表",
+      "note": "Record the walkthrough 左侧出现绿色对勾。右上角的计数变成了 2 of 4。"
+    }
+  ]
+}

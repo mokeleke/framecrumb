@@ -144,6 +144,27 @@ try {
   run([...cli, 'reset.webm', '--config', 'cuts.json', '--check', ...issue])
   console.log('Captured a short switch reset and reproduced its PNG and Markdown from saved times.')
   assert.equal(read('guide.md'), 'manual change')
+  for (const name of ['checklist.zip', 'steps.json'])
+    copyFileSync(join(root, 'examples/playwright', name), file(name))
+  const gifCommand = [
+    ...cli,
+    'checklist.zip',
+    '--config',
+    'steps.json',
+    '--no-timestamps',
+    '--width',
+    '640',
+    '--zoom',
+    '-o',
+    'demo.gif',
+  ]
+  run(gifCommand)
+  const gif = readFileSync(file('demo.gif'))
+  assert.equal(gif.toString('ascii', 0, 3), 'GIF')
+  assert.equal(gif.readUInt16LE(6), 640)
+  assert.equal(gif.at(-1), 0x3b)
+  run([...gifCommand, '--check'])
+  console.log('Rendered and rechecked the four-step trace as a zoom GIF.')
   assert.equal(read('package.json'), original)
   assert.ok(!existsSync(file('package-lock.json')))
   console.log('Rendered HTML and Markdown with the installed command and detected drift without rewriting.')

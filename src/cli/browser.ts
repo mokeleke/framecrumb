@@ -25,6 +25,7 @@ type Settings = {
   title?: string
   width?: number
   delayMs?: number
+  zoom?: boolean
 }
 
 let guide: Guide

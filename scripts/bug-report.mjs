@@ -126,6 +126,6 @@ function lesson(lang, style, markdown, height) {
     </div>
   </section>
 </main>
-<footer><span>Framecrumb · MIT</span><a href="../learn/${t('index.html', 'zh.html')}">${t('Make a step-by-step guide', '制作交互式指南')}</a><a href="${repo}/releases/latest/download/Framecrumb.html">${t('Download offline app', '下载离线版')} ↓</a></footer>
+<footer><a href="../playwright/${t('index.html', 'zh.html')}">${t('Make a GIF from a Playwright test', '用 Playwright 测试制作动图')}</a><a href="../learn/${t('index.html', 'zh.html')}">${t('Make a step-by-step guide', '制作交互式指南')}</a><a href="${repo}/releases/latest/download/Framecrumb.html">${t('Download offline app', '下载离线版')} ↓</a></footer>
 </body></html>`
 }

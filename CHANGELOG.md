@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+- [Turn a Playwright test into a README GIF](https://mokeleke.github.io/framecrumb/playwright/). Try a four-step checklist in English or Chinese, download its reduced trace and captions, and repeat the export locally.
+- In **Export → Animated GIF**, enable **Zoom in on hotspots** to follow a click. Unmarked steps stay wide. Only the masked step images are used to render the animation.
+- Preview the actual GIF before saving, check the size, replay it, and copy a Markdown image link. The link can also be selected manually when the clipboard is unavailable.
+- Use `--zoom` in the [CLI](docs/cli.md#make-a-readme-demo-from-a-trace) or `zoom: 'true'` in the [GitHub Action](docs/action.md#turn-a-passing-test-into-a-readme-demo). Existing GIFs keep their usual playback unless you enable zoom.
+
 ## 1.2.2
 
 - Check a decoded picture against its own duration before using it after a seek. A stale picture could move the first sample of a short switch reset by 40 ms, leaving two identical states in the report.

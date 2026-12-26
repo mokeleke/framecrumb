@@ -1,6 +1,8 @@
 import { MAX_STEPS, type Frame, type Locale, type Step } from '../types.ts'
+import { zoomArea } from './zoom.ts'
 
-export type ReelFrame = Pick<Frame, 'src' | 'width' | 'height' | 'time'> & Pick<Step, 'title' | 'note'>
+export type ReelFrame = Pick<Frame, 'src' | 'width' | 'height' | 'time'> &
+  Pick<Step, 'title' | 'note' | 'pin'>
 export type ReelOptions = {
   title: string
   locale: Locale
@@ -8,6 +10,7 @@ export type ReelOptions = {
   onProgress?: (fraction: number) => void
   signal?: AbortSignal
   delayMs?: number
+  zoom?: boolean
   width?: number
 }
 
@@ -65,7 +68,12 @@ function outputSize(
   return { width, height: Math.floor((width * h) / w), scale: width / w }
 }
 
-export function gifLayout(frames: readonly ReelFrame[], width?: number, countLines: CountLines = singleLine) {
+export function gifLayout(
+  frames: readonly ReelFrame[],
+  width?: number,
+  countLines: CountLines = singleLine,
+  moves = 0,
+) {
   // A geometric mean splits letterboxing equally between landscape and portrait.
   const ratio = Math.exp(
     frames.reduce((sum, f) => sum + Math.log(clamp(f.width / f.height, 0.43, 2.8)), 0) / frames.length,
@@ -79,7 +87,14 @@ export function gifLayout(frames: readonly ReelFrame[], width?: number, countLin
     h,
     screen,
     notes,
-    ...outputSize(w, h, width, 320, 1800, Math.min(MAX_GIF_AREA, MAX_REEL_AREA / frames.length)),
+    ...outputSize(
+      w,
+      h,
+      width,
+      320,
+      1800,
+      Math.min(MAX_GIF_AREA, MAX_REEL_AREA / frames.length, zoomArea(frames.length, moves)),
+    ),
   }
 }
 

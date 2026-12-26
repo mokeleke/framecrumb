@@ -5,6 +5,7 @@ import { Editor } from './Editor'
 import { Recorder, canRecord, screenStream } from './Recorder'
 import { Modal, Progress, Toast, type Job, type AlertMessage } from './ui'
 import { exampleGuide } from './example'
+import { checklist } from './trace/checklist'
 import { mapCaptions } from './captions'
 import { generate, type Output } from './exports'
 import { bilingual, replacement as replacePixels } from './model'
@@ -315,6 +316,23 @@ export function App() {
     dispatch({ type: 'start', guide: exampleGuide(locale), index, clean: true })
     window.scrollTo(0, 0)
   }
+  function tryTrace() {
+    void run(t('Reading the sample trace', '正在读取示例跟踪文件'), async (signal, progress) => {
+      const guide = await checklist(locale, signal, progress)
+      signal.throwIfAborted()
+      dispatch({ type: 'start', guide, clean: true })
+      window.scrollTo(0, 0)
+      setToast({
+        message: t(
+          'Three click targets came from Playwright. The instructions came from the sample JSON.',
+          '三处点击位置来自 Playwright，操作说明来自示例 JSON。',
+        ),
+      })
+    })
+  }
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('demo') === 'trace') tryTrace()
+  }, [])
   function tryRecording(file: File, subtitles?: string) {
     void run(t('Finding key moments', '正在提取关键画面'), async (signal, progress) => {
       const { guide, video } = await importFiles([file], { locale, signal, progress })
@@ -374,7 +392,7 @@ export function App() {
         />
       ) : (
         <Home
-          {...{ locale, change, openExample, downloadExample, record, tryRecording, run }}
+          {...{ locale, change, openExample, downloadExample, record, tryRecording, tryTrace, run }}
           editMoment={(guide, video, report, reportCredit) => {
             videos.current.set(video.id, video)
             dispatch({ type: 'start', guide, clean: false, report, reportCredit })

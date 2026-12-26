@@ -38,6 +38,10 @@ inputs:
     description: Include a Framecrumb credit in supported formats.
     required: false
     default: 'true'
+  zoom:
+    description: Animate GIFs around hotspots. Requires a .gif output and at least one click target.
+    required: false
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -55,6 +59,7 @@ runs:
         FC_LOCALE: ${{ inputs.locale }}
         FC_TIMESTAMPS: ${{ inputs.timestamps }}
         FC_CREDIT: ${{ inputs.credit }}
+        FC_ZOOM: ${{ inputs.zoom }}
       run: |
         set -euo pipefail
         fail() { printf 'Framecrumb: %s\n' "$1" >&2; exit 1; }
@@ -89,6 +94,11 @@ runs:
           false) args+=(--no-timestamps) ;;
           true) ;;
           *) fail 'timestamps must be true or false.' ;;
+        esac
+        case "$FC_ZOOM" in
+          true) args+=(--zoom) ;;
+          false) ;;
+          *) fail 'zoom must be true or false.' ;;
         esac
         case "$FC_CREDIT" in
           false) args+=(--no-credit) ;;

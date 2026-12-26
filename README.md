@@ -7,7 +7,7 @@
 
 [![Framecrumb extracts five steps from a checklist recording, adds click targets, masks a project name and previews the guide](docs/assets/walkthrough.gif)](https://mokeleke.github.io/framecrumb/?lang=en&demo=recording)
 
-**[Compare the original clip and the five-step guide](https://mokeleke.github.io/framecrumb/learn/)** · [Follow a clickable editor tutorial](https://mokeleke.github.io/framecrumb/examples/first-guide.html)
+**[Recording → five-step guide](https://mokeleke.github.io/framecrumb/learn/)** · **[Playwright test → README GIF](https://mokeleke.github.io/framecrumb/playwright/)** · [Click through the editor tutorial](https://mokeleke.github.io/framecrumb/examples/first-guide.html)
 
 *The GIF shows the real editor with a highlighted pointer and shorter pauses. [Recording, subtitles and text instructions](examples/recording/).*
 
@@ -27,7 +27,7 @@ Prefer the keyboard? Outside a text field, press **R** then **Enter** to place a
 | --- | --- | --- |
 | A tutorial someone can follow at their own pace | Standalone HTML with hotspots, arrow keys, swipe, zoom and print to PDF | [Click through a postcard design](https://mokeleke.github.io/framecrumb/examples/postcard.html) |
 | A version-controlled how-to | Markdown with numbered PNGs | [Read a generated README](examples/playwright/README.md) · [Download a ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
-| A short looping demo | Animated GIF with adjustable width and timing | [Watch the result](https://mokeleke.github.io/framecrumb/examples/postcard.gif) |
+| A short demo for a README | GIF with optional zoom on each hotspot, adjustable timing and a Markdown link | [Edit a sample trace](https://mokeleke.github.io/framecrumb/?lang=en&demo=trace) · [View the GIF](examples/playwright/demo.gif) |
 | A bug report for a developer or coding agent | Up to six frames with timestamps, a zoomed detail when possible and an editable Markdown report | [Watch the switch reset](https://mokeleke.github.io/framecrumb/bug-report/) |
 | A handout with the full sequence | One long PNG with steps in order | [View the step sheet](https://mokeleke.github.io/framecrumb/examples/steps.png) |
 | A UI change to review in a pull request | A before-and-after PNG or a script-free HTML report | [See the changes](https://mokeleke.github.io/framecrumb/examples/review.html) · [View the PNG](https://mokeleke.github.io/framecrumb/examples/review.png) |
@@ -66,7 +66,13 @@ npx playwright install chromium
 node examples/playwright/run.mjs --verify
 ```
 
-This records a local checklist twice and compares the resulting documentation. To use your own files, start with one of these commands from the checkout.
+This records a local checklist twice and compares the resulting documentation. To turn the [included trace](examples/playwright/) into an 8.8-second README demo, run this from the same checkout.
+
+```sh
+node bin/framecrumb.mjs examples/playwright/checklist.zip --config examples/playwright/steps.json --zoom --width 800 --no-timestamps -o demo.gif
+```
+
+To use your own files, try one of these commands.
 
 ```sh
 node bin/framecrumb.mjs trace.zip --no-timestamps --write-config guide.json -o tour.html -o guide.md

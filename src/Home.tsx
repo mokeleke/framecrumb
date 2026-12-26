@@ -38,6 +38,7 @@ interface Props {
   record?: () => void
   recording: boolean
   tryRecording: (video: File, subtitles?: string) => void
+  tryTrace: () => void
   editMoment: ComponentProps<typeof MomentPicker>['edit']
 }
 
@@ -149,6 +150,7 @@ export function Home({
   openExample,
   downloadExample,
   tryRecording,
+  tryTrace,
   editMoment,
 }: Props) {
   const t = bilingual(locale)
@@ -281,6 +283,24 @@ export function Home({
             ))}
           </div>
         </section>
+        <nav className="worked-examples" aria-label={t('Worked examples', '操作示例')}>
+          <button type="button" className="text-button" onClick={tryTrace}>
+            {t('Try a Playwright trace', '试用 Playwright 跟踪文件')} <ArrowRight size={14} />
+          </button>
+          {location.protocol !== 'file:' && (
+            <>
+              <a className="text-button" href={'./learn/' + (locale === 'zh' ? 'zh.html' : '')}>
+                {t('From video to five steps', '录屏变成五步指南')}
+              </a>
+              <a className="text-button" href={'./bug-report/' + (locale === 'zh' ? 'zh.html' : '')}>
+                {t('Catch a flickering switch', '记录一闪而过的开关状态')}
+              </a>
+              <a className="text-button" href={'./playwright/' + (locale === 'zh' ? 'zh.html' : '')}>
+                {t('From test to README', '从测试生成 README')}
+              </a>
+            </>
+          )}
+        </nav>
       </main>
       <footer className="container home-footer">
         <span>
