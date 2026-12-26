@@ -39,12 +39,23 @@ test('offline VP9 sampling and manual seeks paint the selected tabs without a pr
     let started = 0
     let completed = 0
     let earlyReads = 0
+    const stale: number[][] = []
     document.addEventListener('seeking', () => ++started, true)
     document.addEventListener('seeked', () => ++completed, true)
     const { frames, sampled } = await detectVideo(file, {
       onProgress() {
         // The detector reports progress as it reads each thumbnail or JPEG.
         if (started !== completed) ++earlyReads
+        const video = document.querySelector('video')
+        if (!video || video.readyState < 2 || typeof VideoFrame !== 'function') return
+        const frame = new VideoFrame(video)
+        const { timestamp, duration } = frame
+        frame.close()
+        if (duration === null) return
+        // The checked-in sample is 15 fps. A previous seek's picture can lag
+        // the clock by 200+ ms even though readyState and seeked look correct.
+        const offset = video.currentTime - timestamp / 1e6
+        if (offset < -0.01 || offset > 0.08) stale.push([video.currentTime, timestamp / 1e6])
       },
     })
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
@@ -62,9 +73,10 @@ test('offline VP9 sampling and manual seeks paint the selected tabs without a pr
     const found = []
     for (const frame of frames) found.push(await selected(frame))
     found.push(await selected(await frameAt(file, 7)), await selected(await frameAt(file, 3)))
-    return { found, sampled, started, completed, earlyReads }
+    return { found, sampled, started, completed, earlyReads, stale }
   })
   expect(result.found).toEqual([[115], [220], [220], [350], [115], [350], [220]])
+  expect(result.stale).toEqual([])
   expect(result.earlyReads).toBe(0)
   expect(result.completed).toBe(result.started)
   expect(result.completed).toBeGreaterThanOrEqual(result.sampled + result.found.length)
