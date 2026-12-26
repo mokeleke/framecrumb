@@ -165,17 +165,20 @@ async function open<T>(
   }
 }
 
-// A seek can finish before a busy compositor has replaced the previous image.
-// An image may legitimately cover a long interval in low-frame-rate recordings.
-async function waitForFrame(video: HTMLVideoElement, target: number, signal?: AbortSignal) {
+// Under load Chromium can fire seeked while the compositor still holds the
+// previous image, or has no image yet. Give a late frame a few turns to arrive.
+// A sparse recording can legitimately hold one image longer than advertised.
+async function waitForFrame(video: HTMLVideoElement, signal?: AbortSignal) {
   if (typeof VideoFrame !== 'function') return
   for (const delay of [0, 4, 12, 20]) {
     try {
       const frame = new VideoFrame(video)
-      const lag = target - frame.timestamp / 1e6
-      const coverage = Math.max(0.1, (frame.duration ?? 0) / 1e6 + 0.002)
+      const { timestamp, duration } = frame
       frame.close()
-      if (lag >= -0.01 && lag < coverage) return
+      // Some engines expose no duration and a timestamp on a different clock.
+      if (duration === null || !Number.isFinite(timestamp)) return
+      const lag = video.currentTime - timestamp / 1e6
+      if (lag >= -0.01 && lag < Math.max(0.1, duration / 1e6 + 0.002)) return
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'InvalidStateError')) return
     }
@@ -200,7 +203,7 @@ async function seek({ video, duration, signal }: Source, time: number) {
     },
   )
   check(signal)
-  await waitForFrame(video, target, signal)
+  await waitForFrame(video, signal)
   return target
 }
 
@@ -260,16 +263,6 @@ export async function detectVideo(
     try {
       const samples = await readSamples(video, context, times, (time) => seek(source, time), progress, signal)
       scenes = selectScenes(samples, detail, limit)
-      Object.assign(window, {
-        scans: samples.map(({ time, pixels }) => {
-          const tab = [115, 220, 350].filter(
-            (x) => pixels[31 * SCAN_WIDTH + Math.floor((x * SCAN_WIDTH) / 800)] >>> 11 < 13,
-          )
-          let sum = 0
-          for (const pixel of pixels) sum = (sum * 31 + pixel) | 0
-          return [Math.round(time * 1000), tab.join('+'), sum.toString(16)]
-        }),
-      })
     } finally {
       context.canvas.width = 0
     }

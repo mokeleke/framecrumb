@@ -22,7 +22,6 @@ jobs:
         run: |
           status=0
           npm run e2e -- tests/media.spec.ts -g "offline VP9" --repeat-each 48 --workers 3 > /tmp/recording-log 2>&1 || status=$?
-          tail -12 /tmp/recording-log
-          grep '^Scene' /tmp/recording-log | sort | uniq -c | tail -20 || true
-          grep '^Sampling' /tmp/recording-log | sort -u | tail -6 || true
+          tail -45 /tmp/recording-log
+          grep -q '48 passed' /tmp/recording-log
           exit "$status"
