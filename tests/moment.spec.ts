@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { unzipSync } from 'fflate'
@@ -7,15 +8,32 @@ import { unzipSync } from 'fflate'
 test.use({ trace: 'off' })
 const app = pathToFileURL(resolve('dist/index.html')).href
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const pngReader = createRequire(import.meta.url)('pngjs').PNG.sync as {
+  read(bytes: Buffer): { width: number; height: number; data: Buffer }
+}
+// Decode the downloaded file independently of the preview and its browser canvas.
+function checkMaskedPNG(file: Buffer) {
+  const { width, height, data } = pngReader.read(file)
+  expect(width).toBe(1664)
+  expect(height).toBeGreaterThan(650)
+  for (const x of [296, 832, 1368]) {
+    const from = (321 * width + x) * 4
+    expect(Array.from(data.subarray(from, from + 4))).toEqual([23, 26, 33, 255])
+  }
+  // The entire sheet is drawn on opaque paper, including the three close-ups.
+  expect(data.every((value, i) => i % 4 !== 3 || value === 255)).toBe(true)
+}
 
 async function pixels(page: Page) {
-  return page.locator('.report-paper img').evaluate(async (node) => {
+  const preview = page.locator('.report-paper img')
+  await expect(preview).toBeVisible({ timeout: 26000 })
+  return preview.evaluate(async (node) => {
     const img = node as HTMLImageElement
     await img.decode()
     const canvas = document.createElement('canvas')
-    const context = canvas.getContext('2d', { willReadFrequently: true })!
     canvas.width = img.naturalWidth
     canvas.height = img.naturalHeight
+    const context = canvas.getContext('2d', { willReadFrequently: true })!
     context.drawImage(img, 0, 0)
     const panels = [40, 576, 1112].map((left) => {
       // Inspect actual pixels in the enlarged switch, independent of headings.
@@ -26,7 +44,9 @@ async function pixels(page: Page) {
       }
       return { green, center: Array.from(context.getImageData(left + 256, 321, 1, 1).data) }
     })
-    return { width: canvas.width, height: canvas.height, panels }
+    const result = { width: canvas.width, height: canvas.height, panels }
+    canvas.width = 1
+    return result
   })
 }
 
@@ -54,7 +74,6 @@ for (const locale of ['en', 'zh'] as const) {
       )
       await page.goto(app + '?lang=' + locale + '&demo=moment')
       await button(page, t('Find changes', '提取变化画面')).click({ timeout: 26000 })
-      await expect(page.locator('.report-paper img')).toBeVisible({ timeout: 26000 })
       const output = await pixels(page)
       expect(output.width).toEqual(1664)
       expect(output.height).toBeGreaterThan(650)
@@ -99,8 +118,16 @@ for (const locale of ['en', 'zh'] as const) {
         'Flashes <img src=x> @example',
       )
       await expect(page.locator('.report-under input')).not.toBeChecked()
+      const [maskedDownload] = await Promise.all([page.waitForEvent('download'), button(page, 'PNG').click()])
+      const saved = await readFile(await maskedDownload.path())
+      checkMaskedPNG(saved)
       const masked = await pixels(page)
       for (const frame of masked.panels) expect(frame.center).toEqual([23, 26, 33, 255])
+      const [maskedZip] = await Promise.all([
+        page.waitForEvent('download'),
+        button(page, t('Save ZIP', '保存 ZIP')).click(),
+      ])
+      expect(saved.equals(unzipSync(await readFile(await maskedZip.path()))['frames.png'])).toBe(true)
       expect(calls).toEqual([])
     },
   )
