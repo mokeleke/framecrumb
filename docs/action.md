@@ -91,11 +91,17 @@ jobs:
           config: examples/playwright/steps.json
           output: docs/demo.gif
           zoom: 'true'
+          max_gif_mb: '1'
           mode: write
       - run: wc -c docs/demo.gif
 ```
 
 At least one step needs a hotspot. Omit `config` to try the automatic labels.
+The example sets a 1 MB [file limit](reel.md#fit-a-gif-to-a-file-limit).
+The GIF can be narrower or have fewer zoom frames. If no attempt fits,
+the step fails. To render a [project saved by a test](../examples/capture/),
+use its `.crumb` path for `input` and omit `config`.
+
 Inspect the GIF before sharing. To check an existing GIF, use `mode: check`
 on the same runner and browser version that produced it.
 
@@ -113,6 +119,7 @@ on the same runner and browser version that produced it.
 | `locale` | `en` | Generated labels in English (`en`) or Chinese (`zh`). |
 | `timestamps` | `'false'` | Set to `'true'` to include recorded times in the guide. |
 | `zoom` | `'false'` | Set to `'true'` to animate GIFs toward hotspots. Requires a `.gif` output. |
+| `max_gif_mb` | Empty | Limit GIF output to 1–100 whole MB (1 MB = 1,000,000 bytes). Requires a `.gif` output. |
 | `credit` | `'true'` | Set to `'false'` to omit the optional Framecrumb credit. |
 
 Supply `output`, `embed` or both. **Use `embed` for a handwritten README.**
@@ -202,6 +209,6 @@ actual Bash step against a temporary consumer project, checks a generated
 guide, changes the README and verifies that check mode fails without
 overwriting the change. Use `--lint-only` to skip runtime installation and
 rendering. Set `ACTIONLINT_BIN` to a local
-[actionlint](https://github.com/rhysd/actionlint) executable to lint both
+[actionlint](https://github.com/rhysd/actionlint) executable to lint all three
 workflow examples as well. A local run does not exercise GitHub’s runner or
 its expression evaluation.

@@ -79,6 +79,8 @@ test('release CLI is reproducible, executable and independent of checkout paths 
     'package/bin/framecrumb.mjs',
     'package/lib/browser.js',
     'package/package.json',
+    'package/playwright.d.mts',
+    'package/playwright.mjs',
   ])
   for (const source of files.values()) {
     assert.ok(!source.includes(root) && !source.includes(root.replaceAll('\\', '/')))
@@ -90,7 +92,14 @@ test('release CLI is reproducible, executable and independent of checkout paths 
   assert.deepEqual(release.dependencies, {
     fflate: pkg.dependencies.fflate,
     playwright: pkg.devDependencies.playwright,
+    pngjs: pkg.devDependencies.pngjs,
   })
+  assert.deepEqual(release.exports['./playwright'], {
+    types: './playwright.d.mts',
+    default: './playwright.mjs',
+  })
+  assert.match(files.get('package/playwright.mjs')!, /export function createGuide/)
+  assert.match(files.get('package/playwright.d.mts')!, /export function createGuide/)
   assert.equal(release.version, pkg.version)
   assert.equal(release.name, 'framecrumb')
   assert.equal(release.private, true)
@@ -102,7 +111,7 @@ test('release CLI is reproducible, executable and independent of checkout paths 
   assert.doesNotMatch(cli, /esbuild|browser\.ts|sourceMappingURL/)
   assert.match(files.get('package/lib/browser.js')!, /FramecrumbCLI/)
   assert.match(files.get('package/LICENSE')!, /MIT License/)
-  for (const name of ['fflate', 'gifenc', 'esbuild', 'playwright'])
+  for (const name of ['fflate', 'gifenc', 'esbuild', 'playwright', 'pngjs'])
     assert.ok(files.get('package/THIRD_PARTY_NOTICES.txt')!.includes(name + ' '))
   assert.ok(
     files

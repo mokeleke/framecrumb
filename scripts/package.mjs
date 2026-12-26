@@ -125,7 +125,7 @@ try {
     assert.equal(await result.locator('section:visible h2').innerText(), headings.at(-1))
   }
   await buildBugReports(page, release('Framecrumb.html'), site('bug-report'))
-  await buildTraceLesson(page, site('playwright'))
+  await buildTraceLesson(page, site('playwright'), release('Framecrumb.html'))
   for (const [lang, lesson] of [
     ['en', 'index.html'],
     ['zh', 'zh.html'],
@@ -137,6 +137,11 @@ try {
     await page.locator('#motion').click()
     await movie.evaluate((img) => img.decode())
     assert.match(await movie.getAttribute('src'), /\.png$/)
+    assert.equal(await page.locator('.capture-test a[download]').count(), 2)
+    const snapshot = page.locator('.capture-link img')
+    await snapshot.scrollIntoViewIfNeeded()
+    await snapshot.evaluate((img) => img.decode())
+    assert.equal(await snapshot.evaluate((img) => img.naturalWidth), 1080)
     await page.locator('a.cta').click()
     await page.locator('.step-row').last().waitFor()
     assert.equal(await page.locator('.step-row').count(), 4)
@@ -240,6 +245,16 @@ await verify(site('playwright'), [
   'demo.zh.gif',
   'poster.png',
   'poster.zh.png',
+  'compact.gif',
+  'compact.zh.gif',
+  'export.crumb',
+  'export.zh.crumb',
+  'export.gif',
+  'export.zh.gif',
+  'export.html',
+  'export.zh.html',
+  'export.png',
+  'export.zh.png',
 ])
 const base = 'https://mokeleke.github.io/framecrumb/'
 const pages = [

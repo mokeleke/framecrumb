@@ -87,6 +87,7 @@ try {
   assert.deepEqual(installed.dependencies, {
     fflate: pkg.dependencies.fflate,
     playwright: pkg.devDependencies.playwright,
+    pngjs: pkg.devDependencies.pngjs,
   })
   assert.ok(!existsSync(file('node_modules/esbuild')))
   const bin = file('node_modules/.bin/framecrumb')
@@ -165,6 +166,49 @@ try {
   assert.equal(gif.at(-1), 0x3b)
   run([...gifCommand, '--check'])
   console.log('Rendered and rechecked the four-step trace as a zoom GIF.')
+  writeFileSync(
+    file('capture.mjs'),
+    `
+    import { chromium } from 'playwright'
+    import { createGuide } from 'framecrumb/playwright'
+    const browser = await chromium.launch()
+    try {
+      const page = await browser.newPage({ offline: true, viewport: { width: 800, height: 500 } })
+      await page.setContent('<div>Sample account</div><button onclick="this.textContent=42">Start</button>')
+      const guide = createGuide(page,{title:'Save an example', mask:[page.locator('div')]})
+      const button = page.getByRole('button')
+      await guide.capture('Press Start',{target:button})
+      await button.click()
+      await guide.capture('Check the new value')
+      await guide.save('demo.crumb')
+    } finally {
+      await browser.close()
+    }
+  `,
+  )
+  run([process.execPath, 'capture.mjs'])
+  const frames = JSON.parse(read('demo.crumb')).frames
+  assert.equal(frames.length, 2)
+  assert.ok(frames[0].pin && !frames[1].pin)
+  assert.ok(frames.every((f) => f.burned.length === 1))
+  const direct = [
+    ...cli,
+    'demo.crumb',
+    '--zoom',
+    '--max-gif-mb',
+    '1',
+    '-o',
+    'capture.gif',
+    '-o',
+    'captured.md',
+  ]
+  run(direct)
+  assert.ok(statSync(file('capture.gif')).size <= 1_000_000)
+  assert.match(read('captured.md'), /Press Start/)
+  run([...direct, '--check'])
+  console.log(
+    'Used framecrumb/playwright in an offline consumer, rendered the captured project and checked both outputs.',
+  )
   assert.equal(read('package.json'), original)
   assert.ok(!existsSync(file('package-lock.json')))
   console.log('Rendered HTML and Markdown with the installed command and detected drift without rewriting.')

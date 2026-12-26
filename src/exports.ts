@@ -14,6 +14,7 @@ export type ExportOptions = {
   credit: boolean
   delayMs?: number
   zoom?: boolean
+  maxGifBytes?: number
   width?: number
   signal?: AbortSignal
   onProgress?: (fraction: number) => void

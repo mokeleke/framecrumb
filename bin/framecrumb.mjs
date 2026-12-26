@@ -34,6 +34,7 @@ const help = [
   '  --width PIXELS          Target GIF or step sheet width, subject to canvas limits.',
   '  --delay MS              GIF delay per step, 100–60000 (default 2200).',
   '  --zoom                  Zoom GIFs to hotspots. Needs at least 1000 ms per step.',
+  '  --max-gif-mb N          Fit GIFs within 1–100 MB (decimal), or fail without saving.',
   '  --no-credit             Omit the optional credit.',
   '  --no-pins               Omit all pins while retaining masks and marks.',
   '  --no-timestamps         Omit variable recording times from published files.',
@@ -104,6 +105,7 @@ async function main() {
       'max-steps': { type: 'string', default: '48' },
       delay: { type: 'string' },
       zoom: { type: 'boolean' },
+      'max-gif-mb': { type: 'string' },
       width: { type: 'string' },
       'no-credit': { type: 'boolean' },
       'no-pins': { type: 'boolean' },
@@ -182,8 +184,12 @@ async function main() {
     maxSteps: integer(v['max-steps'], 'max-steps', 1, 48),
     delayMs: integer(v.delay, 'delay', 100, 60000),
     zoom: !!v.zoom,
+    maxGifBytes:
+      v['max-gif-mb'] === undefined ? undefined : integer(v['max-gif-mb'], 'max-gif-mb', 1, 100) * 1_000_000,
     width: integer(v.width, 'width', 320, 6400),
   }
+  if (settings.maxGifBytes !== undefined && !outputs.some((out) => out.type === 'gif'))
+    throw new Error('--max-gif-mb requires a .gif output.')
   if (v.zoom) {
     if (!outputs.some((out) => out.type === 'gif')) throw new Error('--zoom requires a .gif output.')
     if (v['no-pins']) throw new Error('--zoom needs hotspots. Remove --no-pins.')

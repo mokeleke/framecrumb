@@ -29,6 +29,25 @@ GIF export. The [animated example](https://mokeleke.github.io/framecrumb/playwri
 includes inputs for reproducing it. These are camera moves over still images.
 Original pointer motion and pauses are not preserved.
 
+## Fit a GIF to a file limit
+
+Choose **Export → Animated GIF → File limit**, then select 1, 2, 5 or 10 MB.
+Leave it off to keep the usual export. One MB here means 1,000,000 bytes.
+[See a test export under 1 MB](https://mokeleke.github.io/framecrumb/playwright/#capture)
+or [download the GIF](https://mokeleke.github.io/framecrumb/playwright/compact.gif).
+
+Framecrumb measures the encoded file. If it fits, you get the original bytes.
+Otherwise it tries smaller widths and, during zoom, fewer intermediate frames.
+It keeps every step, its playback time and the final close-up. Review text
+legibility at the new width. A limit on GIF size does not shrink a separate
+HTML guide, PNG sheet or editable project.
+
+The encoder makes up to four attempts. If none fits, the editor shows the
+smallest measured size and keeps your settings. Try a higher limit, split the
+guide or turn off zoom. The CLI stops before writing any of the requested
+outputs. Use `--max-gif-mb 1` or the [Action input](action.md#inputs)
+`max_gif_mb: '1'` for the same check in CI.
+
 ## Browser API
 
 Import `makeGif` or `makeSheet` from `src/reel/index.ts`. Both take an ordered array of 1–48 `ReelFrame` objects and a `ReelOptions` object. They resolve to a local `Blob`. The caller handles downloads and owns any input object URLs.
@@ -45,6 +64,7 @@ The exporter never opens the original recording.
 | `credit` | Set to `false` to omit the Framecrumb logo and wordmark. |
 | `delayMs` | GIF only. The default is 2,200 ms per step. The GIF format rounds to 10 ms. |
 | `zoom` | GIF only. Defaults to `false`. Uses `frame.pin` as the target. Requires 1,000–60,000 ms per step. |
+| `maxGifBytes` | GIF only. Optional positive integer limit in bytes. A failed fit rejects with `GifSizeError`. |
 | `width` | Preferred output width in pixels. Large exports are scaled down to fit memory limits. |
 | `signal`, `onProgress` | Optional abort signal and callback receiving a fraction from 0 to 1. |
 
@@ -56,4 +76,4 @@ keep the animation within 96 million sampled pixels. These bounds control
 rendering work. File size varies with image content. A GIF has a limited
 palette, so fine gradients can show bands. The PNG preserves more color detail.
 
-The focused tests are `tests/reel.test.ts`, `tests/reel.spec.ts`, `tests/zoom.test.ts` and `tests/zoom.spec.ts`. The browser tests decode exported files, including individual GIF frames, and check masked pixels, timing, looping, cancellation, local inputs and the maximum step count.
+The focused tests are `tests/reel.test.ts`, `tests/reel.spec.ts`, `tests/zoom.test.ts`, `tests/zoom.spec.ts`, `tests/fit.test.ts` and `tests/fit.spec.ts`. The browser tests decode exported files, including individual GIF frames, and check masked pixels, timing, looping, cancellation, local inputs and the maximum step count.

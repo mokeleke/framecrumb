@@ -79,6 +79,18 @@ omit `--config` the first time. Use `--write-config my-steps.json` to get a
 template to edit. You can also add hotspots in the editor and save a `.crumb`
 project. Keep original traces and private images out of the repository.
 
+To keep the file within 1,000,000 bytes, add `--max-gif-mb 1`. It can
+reduce the requested width and zoom smoothness. All steps keep their timing.
+See [how the limit works](reel.md#fit-a-gif-to-a-file-limit).
+
+If the trace misses a quick transition, [capture selected screens in your
+test](../examples/capture/) and render its editable project directly.
+
+```sh
+node bin/framecrumb.mjs tour.crumb --zoom --max-gif-mb 1 -o tour.gif -o tour.html
+node bin/framecrumb.mjs tour.crumb --zoom --max-gif-mb 1 -o tour.gif -o tour.html --check
+```
+
 ## Compare two versions
 
 Add `--before` for the old input and `--report` for a script-free HTML
@@ -285,6 +297,7 @@ Read through your instructions before sharing. Masks only cover pixels.
 | `--max-steps N` | Limits detected steps to 1–48. Defaults to 48. |
 | `--delay MS` | GIF time per step, 100–60,000 ms. Defaults to 2,200 ms. Use at least 1,000 ms with `--zoom`. |
 | `--zoom` | Animate moves to hotspots in GIF output. Requires at least one hotspot and a `.gif` target. Incompatible with `--no-pins`. |
+| `--max-gif-mb N` | Require a GIF of at most N × 1,000,000 bytes. Accepts integers from 1 to 100. Needs a `.gif` target. Omit for no file limit. |
 | `--width PX` | Target GIF or sheet width. The renderer applies [canvas limits](reel.md). |
 | `--no-credit` | Removes the optional project credit. |
 | `--before FILE` | Baseline for a direct comparison. Repeat for ordered screenshots. |

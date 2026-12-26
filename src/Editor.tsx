@@ -32,6 +32,7 @@ import { CaptionDialog } from './CaptionDialog'
 import { Stage } from './Stage'
 import { GitHubLink, LocaleButton, Logo, Modal, type AlertMessage } from './ui'
 import { generate, type Output } from './exports'
+import { GifSizeError } from './reel/fit'
 import { downloadFile } from './images'
 import {
   bilingual,
@@ -99,7 +100,14 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
   const source = step.videoId ? videos.get(step.videoId) : undefined
   const [tool, setTool] = useState<Tool>('select')
   const [panel, setPanel] = useState<
-    'export' | 'report' | 'frames' | 'keys' | 'update' | 'captions' | { gif: GifSettings } | null
+    | 'export'
+    | 'report'
+    | 'frames'
+    | 'keys'
+    | 'update'
+    | 'captions'
+    | { gif: GifSettings; error?: string }
+    | null
   >(null)
   const [preview, setPreview] = useState<{ file: Blob; name: string; gif?: GifSettings } | null>(null)
   const [credit, setCredit] = useState(session.reportCredit ?? true)
@@ -202,8 +210,13 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
         onProgress,
         ...gif,
         preciseTimes,
+      }).catch((error: unknown) => {
+        if (!(error instanceof GifSizeError) || !gif) throw error
+        if (!signal.aborted) setPanel({ gif, error: error.message })
+        return null
       })
       signal.throwIfAborted()
+      if (!result) return
       if (view) {
         setPreview({ ...result, gif })
         return
@@ -625,6 +638,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
       {(panel === 'export' || (panel && typeof panel === 'object')) && (
         <ExportDialog
           initialGif={panel === 'export' ? undefined : panel.gif}
+          initialError={panel === 'export' ? undefined : panel.error}
           report={() => setPanel('report')}
           guide={guide}
           locale={locale}

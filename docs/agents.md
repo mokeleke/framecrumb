@@ -26,6 +26,10 @@ To turn a passing test into a [README GIF](reel.md#zoom-in-on-a-click), start wi
 
 > Use Framecrumb on examples/playwright/checklist.zip with the steps.json beside it. Make an 800-pixel-wide zoom GIF with timestamps hidden. Save it under .local/review. Check the three targets and the final state. Give me a Markdown link I can use if I put the GIF beside my README. Leave the repository files alone.
 
+If your test trace misses the last state, [capture selected screens](../examples/capture/) around the existing assertions.
+
+> Use the installed framecrumb/playwright helper to capture the visible control before the click and the result after the assertion. Keep the test behavior and assertions intact. Run with sample data. Save the project in the test output directory, export a zoom GIF under 1 MB and show me its size and dimensions. Keep the files local.
+
 For a bug that disappears quickly, [capture a short sequence](bug-reports.md). If you prefer to keep the video out of the agent's workspace, make the image locally, inspect it and attach just that PNG.
 
 > Look at the three samples in frames.png. I clicked Weekly digest once and expected it to stay on. Describe what you can verify in each image. Keep observations separate from possible causes. Suggest a test for the reset before changing any code.

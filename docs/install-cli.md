@@ -61,6 +61,24 @@ Use `--force` to replace existing outputs. For a handwritten README, use
 Review the screenshots for private information before sharing. Rendering uses
 a fresh offline browser context.
 
-The package contains the command, a precompiled browser bundle, this guide,
-the MIT license and third-party notices. Only `playwright` and `fflate` are
-direct runtime dependencies. There are no installation scripts.
+## Capture selected screens in Playwright
+
+The release archive also supplies `framecrumb/playwright`. In a Playwright
+test, import `createGuide` from that path and call `await tour.capture(...)`
+at the steps readers need. [Run a complete test](https://github.com/mokeleke/framecrumb/blob/main/tests/readme-tour.spec.ts)
+or [see how to mask fields and capture the result](https://github.com/mokeleke/framecrumb/tree/main/examples/capture).
+Keep your own test runner. The helper uses the page you pass to it.
+
+When you have saved a project, substitute its path for `tour.crumb` below.
+The GIF can shrink in width and use fewer zoom frames to fit 1,000,000 bytes.
+The HTML keeps the full step sequence. The command stops before writing
+either file if it cannot fit the GIF.
+
+```sh
+npm exec --offline -- framecrumb tour.crumb --zoom --max-gif-mb 1 -o small.gif -o guide.html
+```
+
+The package contains the command, a precompiled browser bundle, the Playwright
+capture helper and its type declarations, this guide, the MIT license and
+third-party notices. Its direct dependencies are `playwright`, `fflate` and
+`pngjs`. There are no installation scripts.

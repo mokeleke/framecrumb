@@ -6,21 +6,27 @@ export type View = { amount: number; ms: number }
 // Reserve a full view per step and at least four samples per direction.
 // Limit the total work even if every one of 48 steps has a hotspot.
 const SAMPLE_PIXELS = 96_000_000
-const MIN_SAMPLES = 4
+export const MIN_SAMPLES = 4
 export function zoomArea(steps: number, moves: number) {
   return SAMPLE_PIXELS / (steps + 2 * MIN_SAMPLES * moves)
 }
 
 // Round once for the GIF's centisecond clock, then divide the time between
 // wide view, two moves, and a longer hold on the control.
-export function zoomViews(delayMs: number, area: number, moves: number, count = moves): View[] {
+export function zoomViews(
+  delayMs: number,
+  area: number,
+  moves: number,
+  count = moves,
+  maxSamples = 9,
+): View[] {
   const ticks = Math.round(delayMs / 10)
   if (!Number.isFinite(delayMs) || delayMs < 1000 || delayMs > 60000)
     throw new RangeError('Invalid GIF step duration.')
   // A long guide should not multiply the default render cost by 20. Always
   // preserve both holds and both endpoints when we reduce the sampling rate.
   const budget = Math.floor((SAMPLE_PIXELS / area - count) / (2 * moves))
-  const frames = Math.max(MIN_SAMPLES, Math.min(9, budget, Math.floor(ticks / 14)))
+  const frames = Math.max(MIN_SAMPLES, Math.min(maxSamples, budget, Math.floor(ticks / 14)))
   const motion = Math.min(40, Math.round(ticks * 0.2))
   const beat = Math.round(motion / frames)
   const wide = Math.round(ticks * 0.2)

@@ -34,7 +34,12 @@ normally retain traces only on failure, `--trace on` keeps successful runs too.
 ### When the test is faster than the recording
 
 A test can pass before the recorder sees a menu, a click or even the final
-page. If a guide skips these states, try a slower **documentation run**.
+page. To choose the exact screens, [call `capture` before the action and after
+your assertion](../examples/capture/). This saves an editable `.crumb`
+with captions and optional masks, and needs no trace. Existing traces and
+test videos remain separate and may contain private information.
+
+If you prefer to keep using the trace importer, try a slower **documentation run**.
 Set [`slowMo`](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-option-slow-mo)
 inside your existing [`use.launchOptions`](https://playwright.dev/docs/api/class-testoptions#test-options-launch-options).
 Keep your other launch options.

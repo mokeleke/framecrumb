@@ -131,6 +131,8 @@ function integration() {
   run({ ...inputs, input: '' }, /Supply an input/)
   run({ ...inputs, mode: 'check --force' }, /mode must be/)
   run({ ...inputs, zoom: 'yes' }, /zoom must be/)
+  for (const max_gif_mb of ['5 --force', '1.5', '0', '101'])
+    run({ ...inputs, max_gif_mb }, /max_gif_mb must be/)
   run({ ...inputs, output: '../outside.html' }, /parent directory/)
   run({ ...inputs, output: '.github/workflows/test.html' }, /Protected path/)
   run({ ...inputs, output: 'node_modules/something.html' }, /Protected path/)
@@ -188,10 +190,17 @@ function integration() {
   console.log('Generated separate HTML and PNG reviews while failing the check on drift.')
   for (const name of ['checklist.zip', 'steps.json'])
     copyFileSync(join(root, 'examples/playwright', name), file(name))
-  const demo = { input: 'checklist.zip', config: 'steps.json', output: 'demo.gif', zoom: 'true' }
+  const demo = {
+    input: 'checklist.zip',
+    config: 'steps.json',
+    output: 'demo.gif',
+    zoom: 'true',
+    max_gif_mb: '1',
+  }
   run({ ...demo, mode: 'write' })
   const gif = readFileSync(file('demo.gif'))
   assert.equal(gif.toString('ascii', 0, 3), 'GIF')
+  assert.ok(gif.length <= 1_000_000 && gif.readUInt16LE(6) >= 320 && gif.readUInt16LE(6) < 960)
   run({ ...demo, zoom: 'false' }, /Missing or outdated output files/)
   assert.deepEqual(readFileSync(file('demo.gif')), gif)
   console.log('Checked that the zoom option changes the test GIF without rewriting it in check mode.')

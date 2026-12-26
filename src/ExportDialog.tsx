@@ -13,13 +13,13 @@ import {
   Save,
 } from 'lucide-react'
 import { Modal } from './ui'
-import { bilingual, cleanTitle, formatSize, slug } from './model'
+import { bilingual, cleanTitle, slug } from './model'
 import { REPOSITORY, type Guide, type Locale } from './types'
 import { reusableConfig } from './config'
 import { downloadFile } from './images'
 import { literalMarkdown, type Output } from './exports'
 
-export type GifSettings = { delayMs: number; width?: number; zoom: boolean }
+export type GifSettings = { delayMs: number; width?: number; zoom: boolean; maxGifBytes?: number }
 
 interface Props {
   guide: Guide
@@ -29,6 +29,7 @@ interface Props {
   close: () => void
   report: () => void
   initialGif?: GifSettings
+  initialError?: string
   launch: (type: Output, gif?: GifSettings, preview?: boolean) => void
 }
 
@@ -41,6 +42,7 @@ export function ExportDialog({
   launch,
   report,
   initialGif,
+  initialError,
 }: Props) {
   const t = bilingual(locale)
   const [type, setType] = useState<Output | 'config'>(initialGif ? 'gif' : 'html')
@@ -48,7 +50,14 @@ export function ExportDialog({
   const [width, setWidth] = useState(initialGif?.width ?? 0)
   const targets = guide.steps.filter((s) => s.pin).length
   const [zoom, setZoom] = useState(initialGif?.zoom ?? false)
-  const gif = { delayMs: delay, width: width || undefined, zoom: zoom && targets > 0 }
+  const [limit, setLimit] = useState(initialGif?.maxGifBytes ?? 0)
+  const [error, setError] = useState(initialError)
+  const gif = {
+    delayMs: delay,
+    width: width || undefined,
+    zoom: zoom && targets > 0,
+    maxGifBytes: limit || undefined,
+  }
   const config = reusableConfig(guide)
   const sources = {
     video: t(
@@ -141,7 +150,12 @@ export function ExportDialog({
                 {type === key && <Check size={18} />}
               </button>
               {key === 'gif' && type === 'gif' && (
-                <div className="gif-settings" role="group" aria-label={t('GIF settings', '动图设置')}>
+                <div
+                  className="gif-settings"
+                  role="group"
+                  aria-label={t('GIF settings', '动图设置')}
+                  onChange={() => setError(undefined)}
+                >
                   <label className="switch-line gif-zoom">
                     <input
                       type="checkbox"
@@ -165,6 +179,17 @@ export function ExportDialog({
                       </select>
                     </label>
                     <label>
+                      {t('File limit', '体积上限')}
+                      <select value={limit} onChange={(e) => setLimit(+e.target.value)}>
+                        <option value={0}>{t('None', '不限')}</option>
+                        {[1, 2, 5, 10].map((m) => (
+                          <option value={m * 1_000_000} key={m}>
+                            {m} MB
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
                       {t('Width', '宽度')}
                       <select value={width} onChange={(e) => setWidth(+e.target.value)}>
                         <option value={0}>{t('Auto', '自动')}</option>
@@ -176,6 +201,18 @@ export function ExportDialog({
                       </select>
                     </label>
                   </div>
+                  {error ? (
+                    <p className="fit-note" role="alert">
+                      {error}
+                    </p>
+                  ) : limit > 0 ? (
+                    <p className="fit-note">
+                      {t(
+                        'May reduce width and motion smoothness. All steps and timing stay intact.',
+                        '可能缩小宽度、减少过渡帧。保留全部步骤和时长。',
+                      )}
+                    </p>
+                  ) : null}
                 </div>
               )}
             </Fragment>
@@ -257,6 +294,13 @@ export function GifPreview({
   const [still, setStill] = useState('')
   const [playing, play] = useState(true)
   const [size, resize] = useState('')
+  const byteCount = file.size.toLocaleString(locale) + t(' bytes', ' 字节')
+  const fileSize =
+    file.size < 1000
+      ? byteCount
+      : file.size < 1_000_000
+        ? (file.size / 1000).toFixed(1) + ' kB'
+        : (file.size / 1_000_000).toFixed(2) + ' MB'
   const [copied, setCopied] = useState<'idle' | 'ok' | 'manual'>('idle')
   const alt = literalMarkdown(cleanTitle(title, locale).replace(/\s+/g, ' '))
   const snippet = `![${alt}](./${filename})`
@@ -302,8 +346,8 @@ export function GifPreview({
         )}
       </div>
       <div className="gif-meta">
-        <span>
-          {size} · {formatSize(file.size)}
+        <span title={byteCount}>
+          {size} · {fileSize}
         </span>
         <button type="button" className="text-button" disabled={!still} onClick={() => play(!playing)}>
           {playing ? t('Show first frame', '查看首帧') : t('Play again', '重新播放')}
@@ -315,8 +359,8 @@ export function GifPreview({
       {file.size > 10_000_000 && (
         <p className="gif-tip">
           {t(
-            'For a smaller attachment, reduce the width or use fewer steps.',
-            '想缩小附件，可以调低宽度或减少步骤。',
+            'Choose Adjust settings and set a file limit for a smaller GIF.',
+            '想缩小动图，请点击“调整设置”，选择体积上限。',
           )}
         </p>
       )}

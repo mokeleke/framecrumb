@@ -31,10 +31,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium firefox webkit
       - run: npm run check
-      - name: Check recordings and GIF previews in Firefox and WebKit
+      - name: Check recordings, capture masks and GIF previews in Firefox and WebKit
         run: |
-          npm run e2e -- tests/vp8.spec.ts tests/zoom.spec.ts --browser=firefox --workers=1
-          npm run e2e -- tests/vp8.spec.ts tests/zoom.spec.ts --browser=webkit --workers=1
+          npm run e2e -- tests/vp8.spec.ts tests/zoom.spec.ts tests/capture.spec.ts --browser=firefox --workers=1
+          npm run e2e -- tests/vp8.spec.ts tests/zoom.spec.ts tests/capture.spec.ts --browser=webkit --workers=1
       - name: Re-record the checklist twice and compare its documentation
         run: node examples/playwright/run.mjs --verify
       - name: Check the offline sample recording
@@ -93,6 +93,7 @@ jobs:
           config: examples/playwright/steps.json
           output: .local/checklist.gif
           zoom: 'true'
+          max_gif_mb: '1'
           mode: write
       - name: Check the generated GIF signature and dimensions
         run: |
@@ -101,8 +102,9 @@ jobs:
           import assert from 'node:assert/strict'
           const gif = readFileSync('.local/checklist.gif')
           assert.equal(gif.toString('ascii', 0, 3), 'GIF')
-          assert.equal(gif.readUInt16LE(6), 960)
-          assert.ok(gif.readUInt16LE(8) > 600)
+          assert.ok(gif.length <= 1_000_000)
+          assert.ok(gif.readUInt16LE(6) >= 320 && gif.readUInt16LE(6) < 960)
+          assert.ok(gif.readUInt16LE(8) >= 240)
           assert.equal(gif.at(-1), 0x3b)
           JS
       - name: Verify clean comparison reports

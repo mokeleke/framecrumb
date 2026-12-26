@@ -1,9 +1,16 @@
 {
   "name": "framecrumb",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
-  "description": "Turn a screen recording into an interactive guide, Markdown and a GIF. All in your browser.",
+  "description": "Turn screen recordings, screenshots and Playwright tests into interactive guides, Markdown and GIFs.",
   "type": "module",
+  "exports": {
+    "./playwright": {
+      "types": "./src/playwright/capture.d.mts",
+      "default": "./src/playwright/capture.mjs"
+    },
+    "./package.json": "./package.json"
+  },
   "license": "MIT",
   "repository": "github:mokeleke/framecrumb",
   "engines": {
@@ -18,8 +25,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "e2e": "playwright test",
-    "format": "prettier --write \"src/**/*.{ts,tsx,css,mjs}\" \"scripts/*.mjs\" \"tests/*.ts\" \"bin/*.mjs\" \"examples/**/*.mjs\" playwright.config.ts",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css,mjs}\" \"scripts/*.mjs\" \"tests/*.ts\" \"bin/*.mjs\" \"examples/**/*.mjs\" playwright.config.ts",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css,mjs,mts}\" \"scripts/*.mjs\" \"tests/*.ts\" \"bin/*.mjs\" \"examples/**/*.mjs\" playwright.config.ts",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css,mjs,mts}\" \"scripts/*.mjs\" \"tests/*.ts\" \"bin/*.mjs\" \"examples/**/*.mjs\" playwright.config.ts",
     "check": "npm run typecheck && npm test && npm run build && npm run e2e"
   },
   "dependencies": {

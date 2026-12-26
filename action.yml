@@ -42,6 +42,10 @@ inputs:
     description: Animate GIFs around hotspots. Requires a .gif output and at least one click target.
     required: false
     default: 'false'
+  max_gif_mb:
+    description: Fit GIFs within this many decimal MB (1–100). Leave empty for the original export.
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
@@ -60,6 +64,7 @@ runs:
         FC_TIMESTAMPS: ${{ inputs.timestamps }}
         FC_CREDIT: ${{ inputs.credit }}
         FC_ZOOM: ${{ inputs.zoom }}
+        FC_MAX_GIF_MB: ${{ inputs.max_gif_mb }}
       run: |
         set -euo pipefail
         fail() { printf 'Framecrumb: %s\n' "$1" >&2; exit 1; }
@@ -95,6 +100,10 @@ runs:
           true) ;;
           *) fail 'timestamps must be true or false.' ;;
         esac
+        if [[ -n "$FC_MAX_GIF_MB" ]]; then
+          [[ "$FC_MAX_GIF_MB" =~ ^([1-9][0-9]?|100)$ ]] || fail 'max_gif_mb must be an integer from 1 to 100.'
+          args+=("--max-gif-mb=$FC_MAX_GIF_MB")
+        fi
         case "$FC_ZOOM" in
           true) args+=(--zoom) ;;
           false) ;;

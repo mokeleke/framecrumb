@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { escape, lessonStyle } from './lesson-theme.mjs'
+import { captureLesson } from './capture-lesson.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const repo = 'https://github.com/mokeleke/framecrumb'
@@ -12,8 +13,9 @@ const site = 'https://mokeleke.github.io/framecrumb/playwright/'
 const run = promisify(execFile)
 const input = (name) => join(root, 'examples', 'playwright', name)
 
-export async function buildTraceLesson(browserPage, folder) {
+export async function buildTraceLesson(browserPage, folder, app) {
   await mkdir(folder, { recursive: true })
+  const snippet = (await readFile(join(root, 'tests/readme-tour.spec.ts'), 'utf8')).trim()
   await copyFile(input('checklist.zip'), join(folder, 'checklist.zip'))
   const style =
     (await lessonStyle('lesson.css')) + '\n' + (await readFile(join(root, 'src/trace-lesson.css'), 'utf8'))
@@ -74,6 +76,7 @@ export async function buildTraceLesson(browserPage, folder) {
     assert.ok(height > 580 && frames > 25)
     assert.equal(ms, 8800)
     await writeFile(join(folder, poster), Buffer.from(png, 'base64'))
+    const capture = await captureLesson(browserPage.context(), app, folder, lang)
     await writeFile(
       join(folder, lang === 'zh' ? 'zh.html' : 'index.html'),
       lesson({
@@ -88,12 +91,28 @@ export async function buildTraceLesson(browserPage, folder) {
         config,
         cli,
         size: (bytes.length / 1e6).toFixed(1),
+        capture,
+        snippet,
       }),
     )
   }
 }
 
-function lesson({ lang, style, copy, gif, poster, width, height, html, config, cli, size }) {
+function lesson({
+  lang,
+  style,
+  copy,
+  gif,
+  poster,
+  width,
+  height,
+  html,
+  config,
+  cli,
+  size,
+  capture,
+  snippet,
+}) {
   const t = (en, zh) => (lang === 'zh' ? zh : en)
   const more = t('index.html', 'zh.html')
   const title = t(
@@ -167,7 +186,29 @@ function lesson({ lang, style, copy, gif, poster, width, height, html, config, c
    </div>
    <pre><code>![${alt}](${gif})</code></pre>
    <details><summary>${t('Read all four steps', '阅读完整的四个步骤')}</summary><ol>${copy.steps.map((step) => '<li><strong>' + escape(step.title) + '</strong> · ' + escape(step.note) + '</li>').join('')}</ol></details>
-   <h2>${t('Regenerate the demo from a terminal', '用命令行重新生成演示')}</h2>
+ <section class="capture-test" id="capture">
+   <div>
+    <span class="kicker">framecrumb/playwright</span>
+    <h2>${t('A test that documents itself', '让测试为自己生成教程')}</h2>
+    <p>${t('This test opened the editor, set a 1 MB limit and downloaded the result. It also captured six screenshots along the way. Open the guide to follow the same steps.', '这条测试打开编辑器，设置 1 MB 上限，再下载成品。运行时，它还记录了六个操作画面。打开交互指南，可以跟着做一遍。')}</p>
+    <p class="actual">${t('Test download', '测试实际下载')} · ${capture.width} px · ${capture.bytes.toLocaleString(t('en-US', 'zh-CN'))} ${t('bytes', '字节')}</p>
+    <div class="files">
+      <a href="${capture.compact}" download>${t('Get the small GIF', '下载小动图')} ↓</a>
+      <a href="${repo}/blob/main/examples/capture/walkthrough.mjs">${t('Read the test', '阅读测试代码')} ↗</a>
+    </div>
+   </div>
+   <div class="capture-sample">
+    <a class="capture-link" href="${capture.guide}">
+      <img loading="lazy" width="1080" height="760" src="${capture.image}" alt="${t('Framecrumb export settings with a 1 MB limit', '已选中 1 MB 体积上限的导出设置')}">
+      <span>${t('Follow the six steps', '跟着做这六步')} <b aria-hidden="true">→</b></span>
+    </a>
+    <div class="files">
+      <a href="${capture.movie}">${t('Watch as a GIF', '看教程动图')}</a>
+      <a href="${capture.project}" download>${t('Edit the .crumb file', '下载可编辑的 .crumb 文件')} ↓</a>
+    </div>
+   </div>
+ </section>
+ <h2>${t('Regenerate the demo from a terminal', '用命令行重新生成演示')}</h2>
    <p>${t('Download the two inputs. After', '下载这两个输入文件。按说明')} <a href="${repo}/blob/main/docs/install-cli.md">${t('installing the CLI and Chromium', '安装命令行工具和 Chromium')}</a>${t(', run this command in their folder. It writes both the GIF and the interactive guide.', '，然后在文件所在目录执行下面的命令，可同时生成动图和交互指南。')}</p>
    <div class="files"><a href="checklist.zip" download>checklist.zip ↓</a><a href="${config}" download>${config} ↓</a><a href="${repo}/tree/main/examples/playwright">${t('Read the test and README', '查看测试脚本和 README')} ↗</a></div>
    <pre><code>${escape(['npm exec --offline -- framecrumb', ...cli].join(' '))}</code></pre>
@@ -176,6 +217,11 @@ function lesson({ lang, style, copy, gif, poster, width, height, html, config, c
    <p>${t('Use sample data and run one test with tracing enabled. Drop the resulting', '使用示例数据，开启跟踪并运行一条测试。把生成的')} <code>trace.zip</code> ${t('into', '拖入')} <a href="../index.html?lang=${lang}">Framecrumb</a>${t('. Review every step and cover private details. Keep the original ZIP private. It may contain cookies, page content and network traffic.', '，核对每步并遮挡隐私信息。原始跟踪包可能包含 Cookie、网页内容与网络请求，请勿公开。')}</p>
    <pre><code>npx playwright test tests/onboarding.spec.ts --trace on --workers=1</code></pre>
    <p>${t('Replace the path with your test. Choose Export → CLI config to save your wording. Reuse it with a new trace of the same flow, then recheck positions and masks.', '请将路径替换成自己的测试。选择“导出 → 命令行配置”保存文案。用同一流程的新跟踪文件重新生成后，再检查点击位置与遮挡。')} <a href="${repo}/blob/main/docs/traces.md">${t('Trace requirements and limits', '跟踪文件要求与限制')} ↗</a></p>
+   <p>${t('If a fast test skips a screen in the trace, use', '如果测试太快，跟踪文件里缺少画面，可以用')} <a href="${repo}/tree/main/examples/capture">framecrumb/playwright</a> ${t('to capture the control right before a click. Include only the screens you want to share.', '在点击前直接记录控件。只选择打算分享的页面。')}</p>
+   <p class="small">${t('This test opens the', '下面的测试打开')} <a href="${repo}/blob/main/examples/playwright/index.html">${t('sample checklist', '示例清单')}</a>${t(' from the repository root. Keep the All tab selected so the task stays visible after the click.', '。请从仓库根目录运行，保留 All 视图，勾选后仍能看到这项任务。')}</p>
+   <pre><code>${escape(snippet)}</code></pre>
+   <p class="small">${t('The test prints the project path in its output directory. Replace the path below with that value before running the CLI.', '测试会在自己的输出目录里保存项目，并打印完整路径。请将下面的示例路径替换成打印出的路径，再执行命令。')}</p>
+   <pre><code>npm exec --offline -- framecrumb "path/to/tour.crumb" --zoom --max-gif-mb 1 -o demo.gif</code></pre>
  </article>
 </main>
 <footer><a href="../learn/${more}">${t('Recording to guide', '从录屏制作操作指南')}</a><a href="../bug-report/${more}">${t('Video to bug report', '从录屏提取问题画面')}</a><a href="${repo}/blob/main/docs/privacy.md">${t('Privacy and file handling', '隐私与文件处理')} ↗</a></footer>

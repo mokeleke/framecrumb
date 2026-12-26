@@ -26,6 +26,7 @@ type Settings = {
   width?: number
   delayMs?: number
   zoom?: boolean
+  maxGifBytes?: number
 }
 
 let guide: Guide

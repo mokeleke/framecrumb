@@ -19,6 +19,7 @@ const mime = {
   '.txt': 'text/plain',
   '.xml': 'application/xml; charset=utf-8',
   '.zip': 'application/zip',
+  '.crumb': 'application/octet-stream',
 }
 
 if (process.argv.includes('--watch')) {

@@ -12,7 +12,7 @@ const defaultOutput = join(root, 'dist/release/framecrumb-cli.tgz')
 const executable = 'bin/framecrumb.mjs'
 
 // Only regular files with short, fixed ASCII names are needed here. Encode the
-// six ustar entries in memory so neither npm config, checkout permissions nor
+// ustar entries in memory so neither npm config, checkout permissions nor
 // filesystem timestamps affect the package, even when building on Windows.
 function tarEntry(name, source) {
   const data = Buffer.from(source.replaceAll('\r\n', '\n'))
@@ -34,7 +34,7 @@ function tarEntry(name, source) {
 
 async function notices(dependencies) {
   const blocks = []
-  for (const name of ['fflate', 'gifenc', 'esbuild', 'playwright']) {
+  for (const name of ['fflate', 'gifenc', 'esbuild', 'playwright', 'pngjs']) {
     const dir = 'node_modules/' + name + '/'
     const { version } = JSON.parse(await read(dir + 'package.json'))
     if (dependencies[name] !== version)
@@ -68,7 +68,11 @@ export async function packCli({ output = defaultOutput } = {}) {
   const path = resolve(output)
   if (!/\.(tgz|tar\.gz)$/.test(path)) throw new Error('Choose a .tgz or .tar.gz output file.')
   const pkg = JSON.parse(await read('package.json'))
-  const dependencies = { fflate: pkg.dependencies.fflate, playwright: pkg.devDependencies.playwright }
+  const dependencies = {
+    fflate: pkg.dependencies.fflate,
+    playwright: pkg.devDependencies.playwright,
+    pngjs: pkg.devDependencies.pngjs,
+  }
   const manifest = {
     name: 'framecrumb',
     version: pkg.version,
@@ -79,9 +83,15 @@ export async function packCli({ output = defaultOutput } = {}) {
     repository: pkg.repository,
     engines: pkg.engines,
     bin: { framecrumb: executable },
+    exports: {
+      './playwright': { types: './playwright.d.mts', default: './playwright.mjs' },
+      './package.json': './package.json',
+      './bin/framecrumb.mjs': './bin/framecrumb.mjs',
+      './lib/browser.js': './lib/browser.js',
+    },
     dependencies,
   }
-  const [cli, browser, thirdParty, readme, license] = await Promise.all([
+  const [cli, browser, thirdParty, readme, license, capture, captureTypes] = await Promise.all([
     build({
       absWorkingDir: root,
       entryPoints: [executable],
@@ -101,12 +111,16 @@ export async function packCli({ output = defaultOutput } = {}) {
     notices({ ...pkg.dependencies, ...pkg.devDependencies }),
     read('docs/install-cli.md'),
     read('LICENSE'),
+    read('src/playwright/capture.mjs'),
+    read('src/playwright/capture.d.mts'),
   ])
   checkBundles(cli, browser, dependencies)
   const tar = Buffer.concat([
     ...tarEntry('package.json', JSON.stringify(manifest, null, 2) + '\n'),
     ...tarEntry(executable, cli.outputFiles[0].text),
     ...tarEntry('lib/browser.js', browser.outputFiles[0].text),
+    ...tarEntry('playwright.mjs', capture),
+    ...tarEntry('playwright.d.mts', captureTypes),
     ...tarEntry('LICENSE', license),
     ...tarEntry('THIRD_PARTY_NOTICES.txt', thirdParty),
     ...tarEntry('README.md', readme),

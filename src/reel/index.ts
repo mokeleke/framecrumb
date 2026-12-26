@@ -1,5 +1,6 @@
 import { encoder } from './encode.ts'
 import { motionEncoder } from './motion-encode.ts'
+import { fitGif } from './fit.ts'
 import { zoomViews } from './zoom.ts'
 import { checkFrames, gifLayout, sheetLayout, validSize, type ReelFrame, type ReelOptions } from './layout.ts'
 import { noteLines, paintCell, paintGif, paintHeader } from './paint.ts'
@@ -55,7 +56,7 @@ function png(canvas: HTMLCanvasElement, opt: ReelOptions) {
   })
 }
 
-async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boolean) {
+async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boolean, samples?: number) {
   opt.signal?.throwIfAborted()
   checkFrames(frames, opt.locale)
   opt.onProgress?.(0)
@@ -79,7 +80,9 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
       throw new Error(
         opt.locale === 'zh' ? '请先在至少一个步骤添加点击点。' : 'Add at least one hotspot for a zoom GIF.',
       )
-    const views = moves ? zoomViews(opt.delayMs ?? 2200, width * height, moves, frames.length) : undefined
+    const views = moves
+      ? zoomViews(opt.delayMs ?? 2200, width * height, moves, frames.length, samples)
+      : undefined
     if (!gif) paintHeader(ctx, layout.w, layout.h, opt, frames.length)
     for (const [i, frame] of frames.entries()) {
       const image = await decode(frame, opt, i)
@@ -114,17 +117,22 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
     const result = gif ? gif.finish() : await png(canvas, opt)
     opt.signal?.throwIfAborted()
     opt.onProgress?.(1)
-    return result
+    return { file: result, width, samples: views ? (views.length - 1) / 2 : 0 }
   } finally {
     canvas.width = canvas.height = 0
   }
 }
 
 /** Supply already flattened frames. This exporter never loads the source video. */
-export function makeGif(frames: readonly ReelFrame[], options: ReelOptions): Promise<Blob> {
-  return render(frames, options, true)
+export async function makeGif(frames: readonly ReelFrame[], options: ReelOptions): Promise<Blob> {
+  const { maxGifBytes } = options
+  if (maxGifBytes === undefined) return (await render(frames, options, true)).file
+  const moves = options.zoom ? frames.filter((f) => f.pin).length : 0
+  return fitGif({ ...options, maxGifBytes }, frames.length, moves, ({ width, samples }, onProgress) =>
+    render(frames, { ...options, width, onProgress }, true, samples),
+  )
 }
 
-export function makeSheet(frames: readonly ReelFrame[], options: ReelOptions): Promise<Blob> {
-  return render(frames, options, false)
+export async function makeSheet(frames: readonly ReelFrame[], options: ReelOptions): Promise<Blob> {
+  return (await render(frames, options, false)).file
 }

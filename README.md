@@ -11,6 +11,8 @@
 
 *The GIF shows the real editor with a highlighted pointer and shorter pauses. [Recording, subtitles and text instructions](examples/recording/).*
 
+**[See the test that wrote its own tutorial](https://mokeleke.github.io/framecrumb/playwright/#capture).** Our [Playwright test](examples/capture/walkthrough.mjs) checks that a GIF fits in 1 MB. The same run makes a [six-step guide](https://mokeleke.github.io/framecrumb/playwright/export.html) to the export controls.
+
 ## Try it without your own footage
 
 1. Open the [recording example](https://mokeleke.github.io/framecrumb/?lang=en&demo=recording) and choose **Extract steps**. The browser scans a real WebM. The instructions come from the included SRT.
@@ -27,7 +29,7 @@ Prefer the keyboard? Outside a text field, press **R** then **Enter** to place a
 | --- | --- | --- |
 | A tutorial someone can follow at their own pace | Standalone HTML with hotspots, arrow keys, swipe, zoom and print to PDF | [Click through a postcard design](https://mokeleke.github.io/framecrumb/examples/postcard.html) |
 | A version-controlled how-to | Markdown with numbered PNGs | [Read a generated README](examples/playwright/README.md) · [Download a ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
-| A short demo for a README | GIF with optional zoom on each hotspot, adjustable timing and a Markdown link | [Edit a sample trace](https://mokeleke.github.io/framecrumb/?lang=en&demo=trace) · [View the GIF](examples/playwright/demo.gif) |
+| A short demo for a README | GIF with optional zoom, a file size limit and a Markdown link | [Edit a sample trace](https://mokeleke.github.io/framecrumb/?lang=en&demo=trace) · [View the GIF](examples/playwright/demo.gif) |
 | A bug report for a developer or coding agent | Up to six frames with timestamps, a zoomed detail when possible and an editable Markdown report | [Watch the switch reset](https://mokeleke.github.io/framecrumb/bug-report/) |
 | A handout with the full sequence | One long PNG with steps in order | [View the step sheet](https://mokeleke.github.io/framecrumb/examples/steps.png) |
 | A UI change to review in a pull request | A before-and-after PNG or a script-free HTML report | [See the changes](https://mokeleke.github.io/framecrumb/examples/review.html) · [View the PNG](https://mokeleke.github.io/framecrumb/examples/review.png) |
@@ -45,6 +47,21 @@ framecrumb bug.webm --moment 1.25 --strip frames.png
 ```
 
 [Install the CLI](docs/install-cli.md) · [Reproduce this example](examples/moment/) · [How to read the timestamps](docs/bug-reports.md#what-the-image-establishes)
+
+## Capture the exact step in a Playwright test
+
+If a fast trace misses a screen, import `createGuide` from `framecrumb/playwright`. In your test, capture the control before the click and the result after the assertion.
+
+```ts
+const tour = createGuide(page, { title: 'Complete a task' })
+await tour.capture('Check off the task', { target: task })
+await task.click()
+await expect(task).toBeChecked()
+await tour.capture('Review the list')
+await tour.save(testInfo.outputPath('tour.crumb'))
+```
+
+[Run the full test](tests/readme-tour.spec.ts) · [Install the helper, mask fields and render a GIF](examples/capture/) · [Already have a trace?](docs/traces.md)
 
 ## When the UI changes
 

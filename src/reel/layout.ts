@@ -11,6 +11,7 @@ export type ReelOptions = {
   signal?: AbortSignal
   delayMs?: number
   zoom?: boolean
+  maxGifBytes?: number
   width?: number
 }
 

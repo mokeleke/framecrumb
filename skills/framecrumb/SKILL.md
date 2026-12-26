@@ -11,6 +11,7 @@ Use the local `framecrumb` CLI or `node /path/to/framecrumb/bin/framecrumb.mjs` 
 ## Choose the evidence
 
 - Use one Playwright `trace.zip` with screenshots, one browser-decodable recording, one `.crumb` project or several screenshots in the intended order. Keep source media and trace archives out of public commits.
+- When a trace misses a screen and the task includes editing the test, consider [selective capture](https://github.com/mokeleke/framecrumb/tree/main/examples/capture). Use the installed `framecrumb/playwright` helper before actions and after assertions. Keep assertions intact. Check masks on every saved image and keep separate traces private.
 - Prefer recorded trace coordinates when explaining clicks. A video's inferred change location can be a menu that has just disappeared. Check the visible control before assigning a pin.
 - For video with timed instructions, add `--captions narration.srt` or a `.vtt` track when preparing the first config. Check mismatched times and clipped instructions. Explicit JSON notes take precedence over subtitles.
 - For a bug report, distinguish the observed action and result from the expected outcome. For a tutorial, name the visible control and the next state. Use the user's language and `--locale zh` for Chinese labels.
@@ -54,7 +55,7 @@ Inspect the whole HTML report. The PNG summarizes at most six changes. Outlines 
 
 ## Deliver only the requested files
 
-- For a GIF that zooms toward the recorded clicks, use `--zoom -o demo.gif --no-timestamps`. Confirm at least one hotspot and allow 1,000 ms or more per step. Inspect the motion and file size. To embed the GIF, use a path relative to the Markdown file and a short description of the task.
+- For a GIF that zooms toward the recorded clicks, use `--zoom -o demo.gif --no-timestamps`. Confirm at least one hotspot and allow 1,000 ms or more per step. For a whole-MB limit, use `--max-gif-mb N` (1–100). Inspect the motion, text readability and file size. If the export cannot fit, report that and keep the requested limit. To embed the GIF, use a path relative to the Markdown file and a short description of the task.
 - Supply `-o guide.html` for a standalone interactive walkthrough, `-o guide.md` for Markdown plus `guide.assets/`, `-o guide.gif` for a short loop, `-o steps.png` for a sheet or `-o guide.crumb` to continue editing locally. Multiple `-o` flags share the same frames.
 - For an existing README, place one pair of markers on separate lines around the section the user wants generated. Keep surrounding content intact. A level 2–5 heading directly above the markers names the guide. Review any leftover numbered images before sharing the directory.
 
