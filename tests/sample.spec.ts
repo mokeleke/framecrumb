@@ -5,6 +5,26 @@ import { resolve } from 'node:path'
 import { unzipSync } from 'fflate'
 
 const app = pathToFileURL(resolve('dist/index.html')).href
+
+test('the arrow at the outer edge of the recording link is clickable at laptop widths', async ({ page }) => {
+  await page.goto('/?lang=en')
+  const sample = page.locator('.privacy-line button')
+  await page.locator('.demo img').waitFor()
+  for (const width of [950, 1024, 1080, 1160, 1440]) {
+    await page.setViewportSize({ width, height: 860 })
+    const box = (await sample.boundingBox())!
+    const inside = await sample.evaluate((el) => {
+      const rect = el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(rect.right - 2, rect.top + rect.height / 2))
+    })
+    expect(inside).toBe(true)
+    if (width === 1080) {
+      await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2)
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await page.keyboard.press('Escape')
+    }
+  }
+})
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 
 for (const lang of ['en', 'zh'] as const) {

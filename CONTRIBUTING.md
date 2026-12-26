@@ -45,6 +45,6 @@ Keep test data synthetic. A small failing fixture and the expected output make a
 | Guide formats | [src/exports.ts](src/exports.ts), [src/tour.ts](src/tour.ts) and [src/reel](src/reel/) |
 | Command line and config validation | [bin/framecrumb.mjs](bin/framecrumb.mjs) and [src/cli](src/cli/) |
 
-`npm run assets` refreshes the repository GIF and link preview from an actual browser session. `npm run package` creates the offline app, checksum and site in `dist/`. Run these when changing the corresponding outputs. Do not commit recordings from local tests, browser reports, caches or `dist/`.
+`npm run assets` refreshes the repository GIF and link preview from an actual browser session. After a build, `node scripts/refresh-image.mjs` captures the comparison example. `npm run package` creates the offline app, CLI archive, checksums, worked examples and site in `dist/`. Run `npm run preview` and open [the packaged site](http://127.0.0.1:4265/site/) to try the recording lesson. Do not commit recordings from local tests, browser reports, caches or `dist/`.
 
 Please explain your change and how you verified it in the pull request. Mention new dependencies, any new network access and anything you could not test.

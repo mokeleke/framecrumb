@@ -39,7 +39,7 @@ article{display:flex;align-items:flex-start;justify-content:space-between;paddin
   body>header h1{min-width:0}
   article small{flex-wrap:wrap;letter-spacing:.04em}
   nav button{white-space:nowrap}
-  figure>div{container-type:inline-size;width:min(100%,calc(max(124px,100svh - 284px)*var(--ratio)))}
+  figure>div{container-type:inline-size;width:min(100%,calc(max(124px,100svh - 296px)*var(--ratio)))}
   .pin{width:clamp(23px,4.9cqw,42px);font-size:clamp(12px,2.35cqw,17px)}
   figure img{cursor:zoom-in}
   figure{overflow:hidden}
@@ -73,8 +73,9 @@ article{display:flex;align-items:flex-start;justify-content:space-between;paddin
   section{margin-bottom:10px}
   section figure>div{width:min(100%,calc(max(122px,100svh - 172px)*var(--ratio)))}
 }
-@media screen and (min-width:661px) and (max-width:734px) and (max-height:599px){
-  section figure>div{width:min(100%,calc(max(100px,100svh - 242px)*var(--ratio)))}
+@media screen and (min-width:661px) and (max-width:734px) and (max-height:599px),
+       screen and (min-width:735px) and (max-aspect-ratio:4/3) and (max-height:599px){
+  section figure>div{width:min(100%,calc(max(100px,100svh - 270px)*var(--ratio)))}
   article{padding:12px 16px}
 }
 @media screen and (max-width:660px){

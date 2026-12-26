@@ -7,7 +7,9 @@
 
 [![Framecrumb extracts five steps from a checklist recording, adds click targets, masks a project name and previews the guide](docs/assets/walkthrough.gif)](https://mokeleke.github.io/framecrumb/?lang=en&demo=recording)
 
-*The walkthrough uses [this recording and its subtitles](examples/recording/). The pointer is highlighted and pauses are shortened. [Read the steps in text](examples/recording/README.md).*
+**[Compare the original clip and the five-step guide](https://mokeleke.github.io/framecrumb/learn/)** · [Follow a clickable editor tutorial](https://mokeleke.github.io/framecrumb/examples/first-guide.html)
+
+*The GIF shows the real editor with a highlighted pointer and shorter pauses. [Recording, subtitles and text instructions](examples/recording/).*
 
 ## Try it without your own footage
 
@@ -30,7 +32,11 @@ Save an editable **`.crumb`** before closing the tab. It contains the selected i
 
 ## When the UI changes
 
-Open your project and choose **Refresh screenshots**. Give it a new recording, trace or set of images. Compare each proposed replacement side by side. Your titles, instructions and annotations stay with the old steps. Skip an uncertain match or choose a different frame. [How matching works](docs/refresh.md)
+Open your project and choose **Refresh screenshots**. Give it a new recording, trace or set of images. Compare each proposed replacement side by side. Skip an uncertain match or choose a different frame. [How matching works](docs/refresh.md)
+
+[![The updated checklist adds a button and a due date. Framecrumb highlights both changes and keeps the step instructions.](docs/assets/refresh.png)](docs/refresh.md)
+
+*The new checklist has an Add task button and a due date. Replacing the second screenshot keeps its instructions and hotspot. If a control moves, adjust its hotspot and check all masks again.*
 
 For a repeatable test, **Export → CLI config** saves the instructions and annotation positions as JSON without the images. Use it with a new trace in CI. A course author can edit the words in the browser and a developer can regenerate the screenshots from the test.
 

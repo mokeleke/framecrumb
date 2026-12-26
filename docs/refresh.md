@@ -14,6 +14,10 @@ No replacement is selected by default. **Select close matches** selects a subset
 
 Turn on **Highlight changes** to outline regions that differ on the proposed screen. Both images must have a similar aspect ratio. The overlay ignores old mask locations and tries to suppress compression noise. Tiny changes can be missed, while scrolling can highlight much of a page. The outlines are for review only and never appear in an export.
 
+![Two differences outlined in the replacement image above the preserved step description](assets/refresh.png)
+
+The top crop shows the comparison before accepting a new screenshot. The bottom crop shows the same step in the editor after the update. The [capture script](../scripts/refresh-image.mjs) changes a synthetic checklist and verifies that each step's title, instructions and hotspot stay intact.
+
 ## What carries over
 
 | Item | After a replacement |

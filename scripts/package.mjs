@@ -7,6 +7,8 @@ import { chromium } from 'playwright'
 import { unzipSync } from 'fflate'
 import { buildApp } from './build.mjs'
 import { packCli } from './pack-cli.mjs'
+import { buildFirstGuide } from './first-guide.mjs'
+import { buildLesson } from './learn.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dist = (path) => resolve(root, 'dist', path)
@@ -29,6 +31,9 @@ await Promise.all([
   copyFile(app, site('index.html')),
   copyFile(resolve(root, 'docs/assets/social.png'), site('social.png')),
 ])
+
+await buildLesson(site('learn'))
+await buildFirstGuide({ app: release('Framecrumb.html'), outDir: site('examples') })
 
 const browser = await chromium.launch()
 try {
@@ -70,34 +75,67 @@ try {
     await page.getByRole('heading', { name: second, exact: true }).waitFor()
     assert.ok(page.url().endsWith('#step-2'))
   }
+  for (const lesson of ['index.html', 'zh.html']) {
+    await page.goto(url(site('learn/' + lesson)))
+    const result = page.frameLocator('iframe')
+    const headings = []
+    for (let i = 0; i < 5; i++) {
+      const step = result.locator('section:visible')
+      headings.push(await step.locator('h2').innerText())
+      if (i < 4) await step.locator('.pin').click()
+    }
+    assert.equal(new Set(headings).size, 5)
+    await page.locator('[data-panel=before]').click()
+    assert.ok(await page.locator('video').isVisible())
+    await page.locator('[data-panel=after]').click()
+    assert.equal(await result.locator('section:visible h2').innerText(), headings.at(-1))
+  }
   assert.deepEqual(unexpected, [])
 } finally {
   await browser.close()
 }
 
 // Do not deploy stale development files or anything placed alongside a build.
-async function verify(folder, allowlist) {
+async function verify(folder, allowlist, directories = []) {
   const names = []
   for (const entry of await readdir(folder, { withFileTypes: true })) {
     assert.ok(!entry.isSymbolicLink(), 'Unexpected symbolic link ' + entry.name)
-    if (entry.isDirectory()) assert.equal(entry.name, 'examples')
+    assert.equal(
+      entry.isDirectory(),
+      directories.includes(entry.name),
+      'Unexpected directory or file ' + entry.name,
+    )
     names.push(entry.name)
   }
   assert.deepEqual(
     names.sort(),
-    allowlist.sort(),
+    [...allowlist, ...directories].sort(),
     'Unexpected files in ' + folder + '. Start from a clean build folder.',
   )
 }
 await verify(site('examples'), [
+  'first-guide.html',
+  'first-guide.zh.html',
   'postcard.html',
   'postcard.zh.html',
   'postcard.gif',
   'steps.png',
   'postcard.zip',
 ])
-await verify(site(''), ['index.html', 'social.png', 'examples'])
+await verify(site('learn'), [
+  'index.html',
+  'zh.html',
+  'guide.html',
+  'guide.zh.html',
+  'sample.webm',
+  'sample.vtt',
+  'sample.zh.vtt',
+  'steps.json',
+])
+await verify(site(''), ['index.html', 'social.png'], ['examples', 'learn'])
 await verify(release(''), ['Framecrumb.html', 'framecrumb-cli.tgz', 'SHA256SUMS'])
 assert.deepEqual(await readFile(site('index.html')), await readFile(release('Framecrumb.html')))
-console.log('Verified both interactive examples, GIF, PNG and Markdown offline.')
+console.log(
+  'Verified the editor tours, recording lessons, interactive examples, GIF, PNG and Markdown offline.',
+)
 console.log(sum.trim())

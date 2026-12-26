@@ -338,6 +338,16 @@ export function Home({
                 '关闭标签页前请保存 .crumb 项目。保存后的遮挡无法撤销。项目不自动上传或保存到云端。',
               )}
             </p>
+            <p>
+              <a
+                className="text-button"
+                href={'https://mokeleke.github.io/framecrumb/learn/' + (locale === 'zh' ? 'zh.html' : '')}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t('Compare the recording and finished guide', '对照原始录屏与成品指南')} ↗
+              </a>
+            </p>
             <button
               className="button dark"
               onClick={() => {

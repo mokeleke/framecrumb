@@ -13,6 +13,7 @@ const mime = {
   '.svg': 'image/svg+xml',
   '.gif': 'image/gif',
   '.webm': 'video/webm',
+  '.vtt': 'text/vtt; charset=utf-8',
   '.webp': 'image/webp',
   '.json': 'application/json',
   '.txt': 'text/plain',

@@ -7,6 +7,8 @@
 
 [![从一段任务清单录屏中提取五步，添加点击点，批量遮挡项目名，再预览导出的指南](docs/assets/walkthrough.gif)](https://mokeleke.github.io/framecrumb/?lang=zh&demo=recording)
 
+**[对照 10 秒原片和五步成品](https://mokeleke.github.io/framecrumb/learn/zh.html)** · [跟着交互教程做第一份指南](https://mokeleke.github.io/framecrumb/examples/first-guide.zh.html)
+
 *动图取自实际界面，突出显示了鼠标并缩短了等待时间。可以[下载原始示例录屏和中文字幕](examples/recording/)。*
 
 ## 没有录屏也能试
@@ -31,6 +33,10 @@
 ## 界面改版后，复用旧教程
 
 打开旧项目，点「更新截图」，再选择新录屏、跟踪文件或一组新截图。对照新旧画面，决定替换哪几步。原标题、说明和标记会跟着保留。匹配不准时，可以自己另选画面。详见[匹配规则](docs/refresh.md)。
+
+[![新清单多了添加按钮和到期提醒，编辑器标出差异，并在采用新图后保留了原有说明](docs/assets/refresh.png)](docs/refresh.md)
+
+*新版清单新增了按钮和到期提醒。这里只替换第 2 步的截图，说明和点击位置都保留了。实际改版如果移动了控件，需要调整点击点并复核遮挡。*
 
 如果流程已有自动化测试，可以在编辑器里选「导出 → 命令行配置」，得到只含文案、步骤选择和标记位置的 JSON。以后重新跑测试，就能用新的 trace 和这份配置生成文档。
 
