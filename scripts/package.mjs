@@ -55,16 +55,16 @@ try {
   await page.goto(url(release('Framecrumb.html')) + '?lang=en')
   await page.locator('.demo-screen img').waitFor()
   await page.evaluate(() => document.fonts.ready)
-  await save('Download example: Clickable guide', 'postcard.html')
-  const sheet = await save('Download example: Step sheet', 'steps.png')
+  await save(/^Download example Clickable guide /, 'postcard.html')
+  const sheet = await save(/^Download example Step sheet /, 'steps.png')
   assert.equal(sheet.readUInt32BE(0), 0x89504e47)
-  const gif = await save('Download example: Animated GIF', 'postcard.gif')
+  const gif = await save(/^Download example Animated GIF /, 'postcard.gif')
   assert.equal(gif.subarray(0, 3).toString(), 'GIF')
-  const zip = unzipSync(await save('Download example: Markdown', 'postcard.zip'))
+  const zip = unzipSync(await save(/^Download example Markdown /, 'postcard.zip'))
   assert.ok(zip['README.md'] && zip['images/step-04.png'])
   assert.equal(Object.keys(zip).length, 5)
   await lookup(page, '中文').click()
-  await save('下载示例文件 · 交互指南', 'postcard.zh.html')
+  await save(/^下载示例文件 交互指南 /, 'postcard.zh.html')
   for (const [name, first, second] of [
     ['postcard.html', 'Choose the twilight palette', 'Turn on the postmark'],
     ['postcard.zh.html', '选择暮色配色', '打开邮戳'],

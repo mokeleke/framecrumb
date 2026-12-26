@@ -155,7 +155,12 @@ async function capture(page, app, locale) {
   )
   await button('Dismiss', '知道了').click()
   assert.equal(await page.locator('.thumbnail span span').count(), 5)
-  const select = (n) => button('Select step ' + n, '选择第 ' + n + ' 步').click()
+  const select = (n) =>
+    page
+      .getByRole('listitem')
+      .nth(n - 1)
+      .getByRole('button')
+      .click()
   for (let i = 1; i < points.length; i++) {
     await select(i + 1)
     await hotspot.click()

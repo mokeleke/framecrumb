@@ -225,7 +225,7 @@ for (const setup of cases) {
             return red > 150 && blue < 90 ? 'menu' : red < 100 && blue > 150 ? 'done' : 'paper'
           })
       await expect(steps).toHaveCount(4)
-      await button('Select step 2').click()
+      await steps.nth(1).getByRole('button').click()
       await expect(button('Try suggested spot')).toBeVisible()
       expect(await color()).toBe('menu')
       await button('Choose frame').click()
@@ -239,11 +239,11 @@ for (const setup of cases) {
         .toBe(true)
       await button('Insert after').click()
       await expect(steps).toHaveCount(5)
-      await expect(button('Select step 3')).toHaveAttribute('aria-current', 'step')
+      await expect(steps.nth(2).getByRole('button')).toHaveAttribute('aria-current', 'step')
       expect(await color()).toBe('done')
       await button('Undo').click()
       await expect(steps).toHaveCount(4)
-      await expect(button('Select step 2')).toHaveAttribute('aria-current', 'step')
+      await expect(steps.nth(1).getByRole('button')).toHaveAttribute('aria-current', 'step')
       expect(await color()).toBe('menu')
     }
     expect(requests).toEqual([])

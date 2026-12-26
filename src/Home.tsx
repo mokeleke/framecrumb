@@ -88,7 +88,7 @@ function Example({ locale, open }: { locale: Locale; open: (index: number) => vo
             type="button"
             onClick={next}
             title={nextTitle}
-            aria-label={t('Follow hotspot', '点击标记继续')}
+            aria-label={t(`Hotspot ${index + 1}`, `标记 ${index + 1}`) + ' · ' + nextTitle}
             className="hotspot"
             style={{ left: samplePins[index][0] / 14 + '%', top: samplePins[index][1] / 8.28 + '%' }}
           >
@@ -249,12 +249,8 @@ export function Home({
           </div>
           <div className="outputs">
             {outputs.map(([key, Icon, title, detail]) => (
-              <button
-                key={key}
-                className={'sample ' + key}
-                onClick={() => downloadExample(key)}
-                aria-label={t('Download example: ', '下载示例文件 · ') + title}
-              >
+              <button key={key} className={'sample ' + key} onClick={() => downloadExample(key)}>
+                <span className="visually-hidden">{t('Download example', '下载示例文件')} </span>
                 <span className="file-icon">
                   <Icon size={21} />
                 </span>

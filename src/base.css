@@ -46,6 +46,14 @@ body {
   margin: 0;
   min-width: 300px;
 }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 button,
 input,
 textarea,
@@ -266,15 +274,15 @@ img {
 }
 .button.primary {
   color: white;
-  background: var(--orange);
-  border-color: #dd4225;
+  background: #d73518;
+  border-color: #c73117;
   box-shadow:
     0 2px 4px #bf3d211a,
     inset 0 1px 0 #fff2;
 }
 .button.primary:hover {
-  background: var(--hot);
-  border-color: #c6381f;
+  background: #c73117;
+  border-color: #b32a14;
 }
 .button.danger,
 .text-button.danger {

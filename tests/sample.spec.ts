@@ -81,7 +81,11 @@ for (const lang of ['en', 'zh'] as const) {
         .split(/\r?\n\r?\n/)
         .map((cue) => cue.split(/\r?\n/).at(-1)!)
       for (const [i, note] of notes.entries()) {
-        await button(page, zh ? `选择第 ${i + 1} 步` : `Select step ${i + 1}`).click()
+        const step = page.getByRole('listitem').nth(i).getByRole('button')
+        await expect(step).toHaveAccessibleName(
+          new RegExp(`^${zh ? '选择步骤' : 'Select step'} 0${i + 1} · `),
+        )
+        await step.click()
         await expect(page.getByRole('textbox', { name: zh ? '操作说明' : 'Instructions' })).toHaveValue(note)
       }
       for (const width of [320, 360, 390, 768, 850, 920, 1125, 1270, 1440]) {
@@ -113,7 +117,7 @@ test('users can opt out of sample captions, and leaving a sample restores the st
   await button(page, 'Extract steps').click()
   await expect(page.locator('.step-row')).toHaveCount(5)
   await expect(page.getByRole('textbox', { name: 'Instructions' })).toHaveValue('')
-  await button(page, 'Back to start').click()
+  await button(page, 'Framecrumb · Back to start').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(button(page, 'Try a 10s recording')).toBeVisible()
 })

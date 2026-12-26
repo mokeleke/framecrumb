@@ -271,7 +271,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
         <button
           className="back-home"
           title={t('Back to start', '返回首页')}
-          aria-label={t('Back to start', '返回首页')}
+          aria-label={'Framecrumb · ' + t('Back to start', '返回首页')}
           onClick={home}
         >
           <Logo small />
@@ -364,7 +364,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
                 draggable
                 aria-current={s.id === selected ? 'step' : undefined}
                 onClick={() => select(i)}
-                aria-label={t(`Select step ${i + 1}`, `选择第 ${i + 1} 步`)}
+                aria-labelledby={`step-position-${i} step-caption-${i}`}
                 onDragStart={(e) => {
                   e.dataTransfer.effectAllowed = 'move'
                   e.dataTransfer.setData('text/plain', String(i + 1))
@@ -392,11 +392,14 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
                 <GripVertical className="grip" size={15} />
                 <Thumbnail step={s} />
                 <span className="step-meta">
-                  <small>
+                  <small id={`step-position-${i}`}>
+                    <span className="visually-hidden">{t('Select step', '选择步骤')} </span>
                     {String(i + 1).padStart(2, '0')}
                     {s.time !== null ? ' · ' + clock(s.time) : ''}
-                  </small>
-                  <span>{s.title.trim() || s.note.trim() || stepTitle(s, i, locale)}</span>
+                  </small>{' '}
+                  <span id={`step-caption-${i}`}>
+                    {s.title.trim() || s.note.trim() || stepTitle(s, i, locale)}
+                  </span>
                 </span>
               </button>
             </div>
@@ -436,6 +439,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
         </div>
       </aside>
       <main className="workspace">
+        <h1 className="visually-hidden">{t('Guide editor', '指南编辑器')}</h1>
         <div className="tool-strip">
           <div className="tool-group" role="group" aria-label={t('Annotation tools', '标记工具')}>
             {tools.map(([key, Icon, label, shortcut]) => (

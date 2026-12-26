@@ -121,7 +121,12 @@ try {
   await snap(1050)
   const board = page.locator('.artboard')
   const pin = async (index, x, y, capture) => {
-    if (index > 1) await button(page, 'Select step ' + index).click()
+    if (index > 1)
+      await page
+        .getByRole('listitem')
+        .nth(index - 1)
+        .getByRole('button')
+        .click()
     await button(page, 'Hotspot').click()
     const box = await board.boundingBox()
     if (capture) await snap(650, board, [x, y])
@@ -135,7 +140,7 @@ try {
   await pin(2, 0.116, 0.451, false)
   await pin(3, 0.405, 0.314, false)
   await pin(4, 0.119, 0.314, false)
-  await button(page, 'Select step 1').click()
+  await page.getByRole('listitem').first().getByRole('button').click()
   await button(page, 'Redact').click()
   const box = await board.boundingBox()
   const to = (x, y) => page.mouse.move(box.x + x * box.width, box.y + y * box.height, { steps: 6 })

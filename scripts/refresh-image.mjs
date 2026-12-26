@@ -117,7 +117,7 @@ async function capture(context, old, updated) {
   await expect(page.locator('.step-row')).toHaveCount(4)
   await page.getByLabel('Guide title', { exact: true }).fill(fixture.title)
   for (const [i, frame] of old.entries()) {
-    await press(page, 'Select step ' + (i + 1))
+    await page.getByRole('listitem').nth(i).getByRole('button').click()
     await page.getByLabel('Step title', { exact: true }).fill(fixture.steps[i].title)
     await page.getByLabel('Instructions', { exact: true }).fill(fixture.steps[i].note)
     await press(page, 'Hotspot')
@@ -155,7 +155,7 @@ async function capture(context, old, updated) {
   })
   await press(page, 'Use this screen')
   await press(page, 'Apply changes (1)')
-  await press(page, 'Select step 2')
+  await page.getByRole('listitem').nth(1).getByRole('button').click()
   const image = page.getByRole('group', { name: 'Step image' }).locator('img')
   await expect(image).toHaveAttribute('src', replacement)
   await expect(page.getByLabel('Instructions', { exact: true })).toHaveValue(before.frames[1].note)

@@ -147,7 +147,7 @@ test('draw, batch-redact, undo, redo and reopen without recovering a covered pix
   for (const frame of data.frames) {
     expect((await colorAt(page, frame.src, 0.25, 0.32))[0]).toBeLessThan(32)
   }
-  await button(page, 'Back to start').click()
+  await button(page, 'Framecrumb · Back to start').click()
   await page
     .getByTestId('files')
     .setInputFiles({ buffer: project.bytes, name: project.name, mimeType: 'application/json' })
@@ -223,7 +223,7 @@ test('refresh keeps text, redacts replacement pixels after reopen and undoes in 
   const file = await download(page, 'Save project')
   const saved = JSON.parse(file.bytes.toString())
   expect(saved.frames[0].burned).toHaveLength(1)
-  await button(page, 'Back to start').click()
+  await button(page, 'Framecrumb · Back to start').click()
   await page
     .getByTestId('files')
     .setInputFiles({ buffer: file.bytes, name: file.name, mimeType: 'application/json' })
@@ -278,7 +278,7 @@ test('subtitle preview respects reordered video steps, existing notes and separa
     f.time = [6, 0, 3, 3][i]
     f.note = i === 1 ? 'Already written.' : ''
   })
-  await button(page, 'Back to start').click()
+  await button(page, 'Framecrumb · Back to start').click()
   await page.getByTestId('files').setInputFiles({
     name: 'guide.crumb',
     buffer: Buffer.from(JSON.stringify(saved)),
@@ -301,7 +301,7 @@ test('subtitle preview respects reordered video steps, existing notes and separa
   const note = page.getByRole('textbox', { name: 'Instructions' })
   await expect(note).toHaveValue('Finish')
   for (const [i, value] of ['Finish', 'Already written.', '', 'Continue'].entries()) {
-    await button(page, 'Select step ' + (i + 1)).click()
+    await page.getByRole('listitem').nth(i).getByRole('button').click()
     await expect(note).toHaveValue(value)
   }
   await button(page, 'Undo').click()
@@ -311,6 +311,8 @@ test('subtitle preview respects reordered video steps, existing notes and separa
 test('compact editor fits small screens and can cancel a replacement', async ({ page }, info) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await openExample(page)
+  await expect(page.getByRole('heading', { level: 1, name: 'Guide editor' })).toHaveCount(1)
+  await expect(button(page, 'Select step 02 Turn on the postmark')).toBeVisible()
   const before = await page.locator('.artboard img').getAttribute('src')
   const files = (
     await page

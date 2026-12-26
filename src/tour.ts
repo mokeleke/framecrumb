@@ -241,7 +241,7 @@ export function tourDocument(title: string, frames: TourStep[], locale: Locale, 
       const next = last ? t('Restart', '从头查看') : t('Next', '下一步')
       const ratio = f.width / f.height
       if (!Number.isFinite(ratio) || ratio <= 0) throw new Error('Invalid dimensions.')
-      const pin = marker(f, i + 1, next)
+      const pin = marker(f, i + 1, t(`Step ${i + 1}`, `第 ${i + 1} 步`) + ' · ' + next)
       return `<section>
     <figure><div style="--ratio:${ratio.toFixed(5)}">
       <img src="${safeImage(f.src)}" width="${Number(f.width)}" height="${Number(f.height)}" alt="${esc(f.title)}">${pin}</div></figure>
