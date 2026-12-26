@@ -16,6 +16,7 @@ export type Imported = {
   guide: Guide
   video?: VideoSource
   saved?: boolean
+  review?: string
   kind: 'image' | 'trace' | 'video' | 'project'
 }
 export const accept =
@@ -64,13 +65,21 @@ export async function importFiles(
     }
   }
   if (one && isTrace(file)) {
-    const frames = await importTrace(file, { signal, locale, maxSteps: capacity })
+    let review: string | undefined
+    const frames = await importTrace(file, {
+      signal,
+      locale,
+      maxSteps: capacity,
+      onReview: (message) => {
+        review = message
+      },
+    })
     const id = uid()
     const steps = createSteps(frames, undefined, true).map((step, i) => ({
       ...step,
       trace: { id, position: i + 1, length: frames.length, action: step.title, locale },
     }))
-    return { guide: { title: '', steps }, kind: 'trace' }
+    return { guide: { title: '', steps }, kind: 'trace', review }
   }
   if (!files.every(isImage))
     throw new Error(

@@ -21,6 +21,51 @@ npx playwright test tests/onboarding.spec.ts --trace on --workers=1
 Choose the `trace.zip` inside that test's folder under `test-results/`. If you
 normally retain traces only on failure, `--trace on` keeps successful runs too.
 
+### When the test is faster than the recording
+
+A test can pass before the recorder sees a menu, a click or even the final
+page. If a guide skips these states, try a slower **documentation run**.
+Set [`slowMo`](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-option-slow-mo)
+inside your existing [`use.launchOptions`](https://playwright.dev/docs/api/class-testoptions#test-options-launch-options).
+Keep your other launch options.
+
+```ts
+// playwright.config.ts
+import { defineConfig } from '@playwright/test'
+
+export default defineConfig({
+  use: {
+    launchOptions: {
+      slowMo: process.env.FRAMECRUMB_DOCS === '1' ? 120 : 0,
+    },
+  },
+})
+```
+
+```sh
+FRAMECRUMB_DOCS=1 npx playwright test tests/onboarding.spec.ts --trace on --workers=1
+```
+
+In PowerShell, set `$env:FRAMECRUMB_DOCS = '1'` before the test command and
+`Remove-Item Env:FRAMECRUMB_DOCS` afterwards. The 120 ms delay is a starting
+point. Keep assertions for the states your readers need to see. If a control
+is far down the page, explicitly [scroll it into view](https://playwright.dev/docs/api/class-locator#locator-scroll-into-view-if-needed)
+and let the layout settle before clicking.
+
+```ts
+const submit = page.getByRole('button', { name: 'Create workspace' })
+await submit.scrollIntoViewIfNeeded()
+await expect(submit).toBeInViewport()
+await submit.click()
+await expect(page.getByRole('heading', { name: 'Workspace created' })).toBeVisible()
+```
+
+Review the baseline alongside the test before enabling `--check`. Two runs
+can miss the same screen and still produce identical files. If the trace
+lacks a view, a DOM snapshot alone cannot supply those pixels.
+
+### Record without the test runner
+
 For the [Playwright library](https://playwright.dev/docs/api/class-tracing),
 enable screenshots. Snapshots help match input events to the right tab.
 This example records a small local page without loading a website.
@@ -65,6 +110,13 @@ the trace. Very fast transitions can finish between two recorded images.
 - Titles come from a small English or Chinese vocabulary. For example,
   `Click the button` can be renamed to `Create workspace`. The importer leaves
   out form values, selectors, page URLs, user-defined titles and log messages.
+- A check or uncheck that produced no recorded interaction is skipped. When
+  root scroll metadata shows that a screenshot predates a scroll, the importer
+  labels it **Page before scrolling** and omits the click marker. Nested scrolling
+  and traces without this metadata can still have misplaced markers.
+- The editor and CLI can flag repeated or missing action images and a missing
+  final view. A warning is a prompt for visual review. No warning guarantees
+  that every screen was captured.
 - The importer reads event metadata and the selected JPEG or PNG images. It
   re-encodes pixels to discard image metadata. It does not run scripts, replay
   actions, fetch URLs, open network archives or reconstruct the recorded DOM.

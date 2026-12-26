@@ -106,6 +106,76 @@ test('aligns independent monotonic clocks and keeps call IDs isolated across con
   assert.equal(selectSteps([first], 1, 'en')[0].point?.x, 600)
 })
 
+test('suppresses stale click points only when the main viewport changed after its screenshot', async () => {
+  const state = (timestamp: number, top?: string, extra: Record<string, unknown> = {}) => ({
+    type: 'frame-snapshot',
+    snapshot: {
+      callId: 'wait',
+      pageId: 'A',
+      timestamp,
+      isMainFrame: true,
+      html: ['HTML', top ? { __playwright_scroll_top_: top } : {}],
+      ...extra,
+    },
+  })
+  const [before, input, after] = click(100, 'op', 'A')
+  const evaluate = async (
+    extra: ReturnType<typeof state>[],
+    phase: Record<string, unknown> = { callId: 'op', phase: 'action' },
+  ) =>
+    selectSteps(
+      [
+        await trace([
+          state(10),
+          ...extra.filter((event) => event.snapshot.timestamp < 80),
+          cast('A', 80, 'image.jpeg'),
+          ...extra.filter((event) => event.snapshot.timestamp >= 80),
+          before,
+          input,
+          state(104, '1876', phase),
+          after,
+          cast('A', 130, 'result.jpeg'),
+        ]),
+      ],
+      48,
+      'en',
+    )
+  for (const phase of [
+    { callId: 'op', phase: 'action' },
+    { callId: 'op', snapshotName: 'input@op' },
+  ]) {
+    const [auto, end] = await evaluate([], phase)
+    assert.equal(auto.point, undefined)
+    assert.equal(auto.caption, 'Page before scrolling')
+    assert.equal(end.caption, 'Review the result')
+    const [manual] = await evaluate([state(50, '1876'), state(56, undefined, { html: [[2, 3]] })], phase)
+    assert.deepEqual(manual.point, { x: 600, y: 300 })
+    const [lateAssertion] = await evaluate(
+      [state(95, '1876', { callId: 'assertion', phase: 'before' })],
+      phase,
+    )
+    assert.deepEqual(lateAssertion.point, { x: 600, y: 300 })
+  }
+  for (const attr of [
+    { isMainFrame: false },
+    { html: ['HTML', { __playwright_scroll_top_: 'invalid' }] },
+    { html: [[2, 3]] },
+  ]) {
+    const [step] = await evaluate([], { callId: 'op', phase: 'action', ...attr })
+    assert.deepEqual(step.point, { x: 600, y: 300 })
+  }
+})
+
+test('skips check and uncheck on an already matching control without discarding real input', async () => {
+  for (const method of ['check', 'uncheck']) {
+    const [op, input, done] = click(30, 'cb', 'A')
+    const before = { ...op, method }
+    assert.equal((await trace([before, done])).actions.length, 0)
+    assert.equal((await trace([before, input, done])).actions.length, 1)
+    assert.equal((await trace([before, { ...done, point: { x: 12, y: 12 } }])).actions.length, 1)
+  }
+})
+
 test('prefers explicit action screenshots and includes the destination of a popup', async () => {
   const timeline = await trace([
     cast('A', 10, 'old.jpeg'),

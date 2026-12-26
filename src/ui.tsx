@@ -124,11 +124,15 @@ export function Progress({ job, locale }: { job: Job; locale: Locale }) {
 export interface AlertMessage {
   message: string
   error?: boolean
+  warning?: boolean
 }
 export function Toast({ info, close, locale }: { info: AlertMessage; close: () => void; locale: Locale }) {
   return (
-    <div className={'toast' + (info.error ? ' error' : '')} role={info.error ? 'alert' : 'status'}>
-      {info.error ? <CircleAlert size={19} /> : <Check size={18} />}
+    <div
+      className={'toast' + (info.error ? ' error' : info.warning ? ' warning' : '')}
+      role={info.error ? 'alert' : 'status'}
+    >
+      {info.error || info.warning ? <CircleAlert size={19} /> : <Check size={18} />}
       <span>{info.message}</span>
       <button type="button" onClick={close} aria-label={bilingual(locale)('Dismiss', '知道了')}>
         <X size={17} />

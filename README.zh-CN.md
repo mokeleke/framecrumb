@@ -72,4 +72,4 @@ node bin/framecrumb.mjs recording.webm --locale zh --detail more -o steps.png
 
 需要 Node.js 22.19 或更新版本。安装依赖后，`npm run dev` 启动[本地编辑器](http://127.0.0.1:4265)，`npm run build` 生成 `dist/index.html`。按上面的方法安装 Chromium 后，运行 `npm run check` 检查类型并执行单元和浏览器测试。
 
-[参与贡献](CONTRIBUTING.md) · [反馈问题](https://github.com/mokeleke/framecrumb/issues/new/choose) · [MIT 许可证](LICENSE)
+[更新记录](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md) · [反馈问题](https://github.com/mokeleke/framecrumb/issues/new/choose) · [MIT 许可证](LICENSE)

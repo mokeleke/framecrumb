@@ -16,6 +16,8 @@ type Action = {
   point?: Point
   label: string
   navigation?: boolean
+  toggle?: boolean
+  scrolledAt?: number
   before?: Shot
   after?: Shot
 }
@@ -119,6 +121,21 @@ function imageFile(event: Row) {
     : undefined
 }
 
+// Only compare the two recorded root offsets on full, top-level snapshots.
+// Do not walk the DOM, resolve snapshot references, or keep attribute values.
+function rootScroll(meta: Row) {
+  if (meta.isMainFrame !== true || !Array.isArray(meta.html) || meta.html[0] !== 'HTML') return
+  const attrs = row(meta.html[1])
+  const offset = (v: unknown) => {
+    if (v === undefined) return 0
+    if (typeof v === 'string' && /^-?\d{1,10}(?:\.\d{1,16})?$/.test(v)) return Number(v)
+    if (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e10) return v
+  }
+  const x = offset(attrs.__playwright_scroll_left_)
+  const y = offset(attrs.__playwright_scroll_top_)
+  if (x !== undefined && y !== undefined) return { x, y }
+}
+
 export async function readTimeline(
   bytes: Uint8Array,
   has: (file: string) => boolean,
@@ -127,6 +144,7 @@ export async function readTimeline(
 ): Promise<Timeline> {
   const timeline: Timeline = { pages: new Map(), popups: new Map(), actions: [] }
   const calls = new Map<string, Action>()
+  const offsets = new Map<string, Point>()
   const decoder = new TextDecoder('utf-8', { fatal: true })
   let last = 0
   let rows = 0
@@ -169,13 +187,23 @@ export async function readTimeline(
       timeline.pages.set(page, shots)
       continue
     }
-    // Recent Playwright traces associate the page with the snapshot, not
-    // with the 'before' event. Only use its identifiers and timing.
+    // The page id may appear only on the snapshot. Scrolls can also occur
+    // in between actions, including during waits and assertions.
     const meta = event.type === 'frame-snapshot' ? row(event.snapshot) : event
-    const legacy = id(meta.snapshotName)?.match(/^(before|action|after)-(.+)$/)
+    const legacy = id(meta.snapshotName)?.match(/^(before|action|input|after)[-@](.+)$/)
+    const page = id(meta.pageId)
+    const stamp = number(meta.timestamp)
+    let changedViewport = false
+    if (event.type === 'frame-snapshot' && page && stamp !== undefined) {
+      const scroll = rootScroll(meta)
+      if (scroll) {
+        const previous = offsets.get(page)
+        changedViewport = !!previous && (previous.x !== scroll.x || previous.y !== scroll.y)
+        offsets.set(page, scroll)
+      }
+    }
     const callId = id(meta.callId) ?? legacy?.[2]
     if (!callId) continue
-    const page = id(meta.pageId)
     if (event.type === 'before') {
       const start = number(event.startTime)
       const label = describe(event.method, params, locale)
@@ -184,7 +212,8 @@ export async function readTimeline(
       const navigation = ['goto', 'reload', 'goBack', 'goForward'].includes(event.method as string)
       const point =
         event.method === 'mouseClick' || event.method === 'touchscreenTap' ? position(params) : undefined
-      calls.set(callId, { start, page, label, point, navigation })
+      const toggle = event.method === 'check' || event.method === 'uncheck'
+      calls.set(callId, { start, page, label, point, navigation, toggle })
       continue
     }
     const action = calls.get(callId)
@@ -201,8 +230,13 @@ export async function readTimeline(
       }
     } else if (event.type === 'frame-snapshot' || event.type === 'screenshot') {
       const phase = id(meta.phase) ?? legacy?.[1]
-      const stamp = number(meta.timestamp)
-      if (phase === 'action' && stamp !== undefined) action.input = stamp
+      if ((phase === 'action' || phase === 'input') && stamp !== undefined) {
+        action.input = stamp
+        // A preceding assertion can first report an earlier manual scroll
+        // after a correct frame has already arrived. Only act on a change
+        // first observed in the interaction itself.
+        if (changedViewport) action.scrolledAt = stamp
+      }
       if (event.type !== 'screenshot' || stamp === undefined) continue
       const file = imageFile(event)
       if (!file || !has(file)) continue
@@ -211,7 +245,11 @@ export async function readTimeline(
       if (phase === 'action' || (phase === 'before' && !action.before)) action.before = shot
     }
   }
-  timeline.actions = [...calls.values()].filter((a) => a.end !== undefined && a.end >= a.start)
+  // A successful check() can return immediately when the checkbox is
+  // already selected. Require a recorded interaction for a toggle step.
+  timeline.actions = [...calls.values()].filter(
+    (a) => a.end !== undefined && a.end >= a.start && (!a.toggle || a.input !== undefined || !!a.point),
+  )
   timeline.actions.sort((a, b) => a.start - b.start)
   for (const shots of timeline.pages.values()) shots.sort((a, b) => a.at - b.at)
   return timeline

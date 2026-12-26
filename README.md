@@ -77,4 +77,4 @@ The web app is a single HTML file with its fonts and code included. No account, 
 
 Use Node.js 22.19 or newer. After `npm ci`, run `npm run dev` to serve the editor at [localhost:4265](http://127.0.0.1:4265). `npm run build` writes `dist/index.html`. Install Chromium as above and run `npm run check` for type checks, unit tests and browser tests.
 
-[Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/mokeleke/framecrumb/issues/new/choose) · [MIT license](LICENSE)
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/mokeleke/framecrumb/issues/new/choose) · [MIT license](LICENSE)

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
 import { copyFile, lstat, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join, resolve } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { unzipSync, zipSync } from 'fflate'
 
 const identity = (info) => String(info.dev) + '/' + String(info.ino)
@@ -63,18 +64,40 @@ export async function outputBatch(inputs, { check, force }) {
       throw error
     }
   }
+  async function ensureUnchanged({ path, info }) {
+    const current = await existing(path)
+    if (
+      info
+        ? !current ||
+          identity(info) !== identity(current) ||
+          current.mtimeNs !== info.mtimeNs ||
+          current.size !== info.size
+        : current
+    )
+      throw new Error('Output changed during rendering. Retry after checking ' + path)
+  }
   async function commit() {
     if (changes.length) throw new Error('Missing or outdated output files\n' + changes.join('\n'))
-    for (const { path, info } of staged) {
-      const current = await existing(path)
-      if (
-        info ? !current || identity(info) !== identity(current) || current.mtimeNs !== info.mtimeNs : current
-      )
-        throw new Error('Output changed during rendering. Retry after checking ' + path)
-    }
+    for (const item of staged) await ensureUnchanged(item)
     for (const item of staged) {
       if (item.info) {
-        await rename(item.tmp, item.path)
+        // On Windows a short-lived preview or indexer can lock a file.
+        // Never remove the original or retry over a concurrent edit.
+        for (let attempt = 0; ; attempt++) {
+          try {
+            await rename(item.tmp, item.path)
+            break
+          } catch (error) {
+            if (
+              process.platform !== 'win32' ||
+              !['EPERM', 'EBUSY', 'EACCES'].includes(error.code) ||
+              attempt >= 3
+            )
+              throw error
+            await delay(50 * 2 ** attempt)
+            await ensureUnchanged(item)
+          }
+        }
         item.tmp = undefined
       } else {
         // Even a new file created by someone else during the run is protected.

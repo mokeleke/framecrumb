@@ -84,6 +84,22 @@ for (const protocol of ['http', 'file']) {
     })
     await tab.goto(pathToFileURL(info.outputPath('downloaded.html')).href)
     await expect(tab.getByRole('heading', { name: 'Choose the twilight palette' })).toBeVisible()
+    await tab.setViewportSize({ width: 390, height: 844 })
+    const target = tab.locator('section:visible .pin')
+    const label = target.locator('b')
+    await expect(label).toHaveText('1')
+    const icon = (await label.boundingBox())!
+    const hit = (await target.boundingBox())!
+    expect(icon.width).toBeGreaterThanOrEqual(17)
+    expect(
+      Math.hypot(
+        hit.x + hit.width / 2 - icon.x - icon.width / 2,
+        hit.y + hit.height / 2 - icon.y - icon.height / 2,
+      ),
+    ).toBeGreaterThan(icon.width / 2)
+    await label.click()
+    await expect(tab.getByRole('heading', { name: 'Turn on the postmark' })).toBeVisible()
+    await tab.setViewportSize({ width: 1280, height: 820 })
     await tab.keyboard.press('End')
     await expect(tab.getByRole('heading', { name: 'Export your postcard' })).toBeVisible()
     await expect(tab).toHaveURL(/#step-4$/)

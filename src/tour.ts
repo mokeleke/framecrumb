@@ -1,4 +1,5 @@
 import type { Locale, Point } from './types'
+import type { pinLayout } from './pin'
 import { REPOSITORY } from './types'
 import { bilingual, clock } from './model'
 
@@ -10,6 +11,7 @@ export interface TourStep {
   width: number
   height: number
   pin?: Point
+  layout?: ReturnType<typeof pinLayout>
 }
 
 export const htmlEscape = (value: string) =>
@@ -101,6 +103,42 @@ article{display:flex;align-items:flex-start;justify-content:space-between;paddin
 @page{margin:14mm}
 @media print{html{background:white;print-color-adjust:exact}#bar,#list,#actions,nav,.wide{display:none!important}body>header,main,footer{width:100%}h1{font-size:21px}section,section[hidden]{display:block!important;break-inside:avoid;box-shadow:none;border:0;border-radius:0;overflow:visible;margin-bottom:24px}figure{display:flex;justify-content:center;padding:0;background:none}figure>div{max-width:100%;width:auto!important}img{width:auto;height:auto;max-width:100%;max-height:64vh}article{padding:12px 0;min-height:0}h2{font-size:17px}p{font-size:13px}.pin{animation:none;box-shadow:none;color:white;background:#c30}body>header{padding:0 0 16px}footer a{color:#666}}
 `
+
+const markerCSS = `
+.target-line{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.target-line path{fill:none;stroke-linecap:round}
+.target-line path:first-child{stroke:white;stroke-width:var(--border)}
+.target-line path:last-child{stroke:#d63b20;stroke-width:var(--ink)}
+figure .pin[data-callout]{background:transparent;animation:none;box-shadow:none;border:0;overflow:visible;min-width:28px;min-height:28px}
+.pin[data-callout] b{background:#de3d20;color:#fff;display:grid;place-items:center;position:absolute;
+  top:calc(50% + var(--dy));left:calc(50% + var(--dx));transform:translate(-50%,-50%);width:clamp(18px,var(--badge),42px);aspect-ratio:1;
+  border-radius:50%;border:clamp(1px,.23cqw,2px) solid #fff;font-size:clamp(11px,calc(var(--badge) * .53),19px);line-height:1;
+  font-weight:700;box-shadow:0 1px 4px #4e140d38,0 0 0 4px #fe4c2c32}
+.pin[data-callout]:is(:hover,:focus-visible) b{background:#ad2c15;box-shadow:0 0 0 5px #fe4c2c45}
+@media screen and (prefers-reduced-motion:no-preference){.pin[data-callout] b{animation:beacon 2.2s infinite}}
+@keyframes beacon{0%,100%{box-shadow:0 0 0 3px #fe4c2c45}50%{box-shadow:0 0 0 7px #fe4c2c22}}
+@media print{figure>div{container-type:inline-size}.pin[data-callout] b{box-shadow:none}}
+`
+
+// Leave the control itself legible. Both the original click area and
+// its numbered badge activate the same real, keyboard-accessible button.
+function marker(f: TourStep, order: number, label: string) {
+  if (!f.pin || ![f.pin.x, f.pin.y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1)) return ''
+  const pos = `left:${100 * f.pin.x}%;top:${100 * f.pin.y}%`
+  const simple = `<button class="pin" aria-label="${label}" style="${pos}">${order}</button>`
+  if (!f.layout) return simple
+  const { x, y, ring, radius, gap, badge } = f.layout
+  if (![x, y, ring, radius, gap, badge.x, badge.y, f.width, f.height].every(Number.isFinite)) return simple
+  const num = (n: number) => Number(n.toFixed(4))
+  const point = (angle: number) => num(x + Math.cos(angle) * ring) + ' ' + num(y + Math.sin(angle) * ring)
+  const a = Math.atan2(badge.y - y, badge.x - x)
+  const arc = (start: number) =>
+    `M${point(start + gap)} A${num(ring)} ${num(ring)} 0 0 1 ${point(start + Math.PI - gap)}`
+  const line = `M${point(a)} L${num(badge.x)} ${num(badge.y)} ${arc(0)} ${arc(Math.PI)}`
+  const cq = (v: number) => num((v / f.width) * 100) + 'cqw'
+  const offset = `--dx:${cq(badge.x - x)};--dy:${cq(badge.y - y)};--badge:${cq(2 * radius)}`
+  return `<svg aria-hidden="true" class="target-line" viewBox="0 0 ${f.width} ${f.height}" style="--border:${num(radius * 0.31)};--ink:${num(radius * 0.155)}"><path d="${line}"/><path d="${line}"/></svg><button class="pin" data-callout aria-label="${label}" style="${pos};${offset}"><b>${order}</b></button>`
+}
 
 const tourJS = `
 (() => {
@@ -198,10 +236,7 @@ export function tourDocument(title: string, frames: TourStep[], locale: Locale, 
       const next = last ? t('Restart', '从头查看') : t('Next', '下一步')
       const ratio = f.width / f.height
       if (!Number.isFinite(ratio) || ratio <= 0) throw new Error('Invalid dimensions.')
-      const pin =
-        f.pin && [f.pin.x, f.pin.y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1)
-          ? `<button class="pin" aria-label="${next}" style="left:${100 * f.pin.x}%;top:${100 * f.pin.y}%">${i + 1}</button>`
-          : ''
+      const pin = marker(f, i + 1, next)
       return `<section>
     <figure><div style="--ratio:${ratio.toFixed(5)}">
       <img src="${safeImage(f.src)}" width="${Number(f.width)}" height="${Number(f.height)}" alt="${esc(f.title)}">${pin}</div></figure>
@@ -218,7 +253,7 @@ export function tourDocument(title: string, frames: TourStep[], locale: Locale, 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
-<title>${esc(title)}</title><style>${tourCSS}</style></head><body>
+<title>${esc(title)}</title><style>${tourCSS}${markerCSS}</style></head><body>
 <header><h1>${esc(title)}</h1><span id="actions">
 <button id="expand" aria-label="${t('Full size', '查看原图')}">${arrow('M4 10V4h6 M14 4h6v6 M20 14v6h-6 M10 20H4v-6')}<b>${t('Full size', '原图')}</b></button>
 <button id="menu" aria-controls="list" aria-expanded="false" aria-label="${t('All steps', '所有步骤')}">${arrow('M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11')}<b>${t('Steps', '步骤')}</b></button>

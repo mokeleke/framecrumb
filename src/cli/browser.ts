@@ -31,13 +31,20 @@ export async function prepare(
   const files = Array.from(document.querySelector('input')!.files!)
   const recipe = validateRecipe(config, kind, options.maxSteps)
   let original: Guide
+  let review: string | undefined
   if (kind === 'project') {
     original = await openProject(files[0])
   } else {
     const frames: Frame[] = []
     if (kind === 'trace') {
       frames.push(
-        ...(await importTrace(files[0], { ...options, locale: recipe.trace?.locale ?? options.locale })),
+        ...(await importTrace(files[0], {
+          ...options,
+          locale: recipe.trace?.locale ?? options.locale,
+          onReview: (message) => {
+            review = message
+          },
+        })),
       )
     } else if (kind === 'images') {
       for (const file of files) frames.push(await still(file))
@@ -79,7 +86,12 @@ export async function prepare(
   guide = applyRecipe(original, recipe, options.title, options.hidePins)
   guide.title = cleanTitle(guide.title, options.locale)
   settings = options
-  const result = { count: guide.steps.length, config: template(original, guide, kind, recipe), captions }
+  const result = {
+    count: guide.steps.length,
+    config: template(original, guide, kind, recipe),
+    captions,
+    review,
+  }
   // Recorded test timings vary between CI runs. Keep cut points in the editing
   // template even when they are hidden in the published guide.
   if (options.hideTimes) guide.steps = guide.steps.map((step) => ({ ...step, time: null }))

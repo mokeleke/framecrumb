@@ -61,7 +61,16 @@ export async function generate(
   const files: Record<string, Uint8Array> = Object.create(null)
   for (const [i, step] of guide.steps.entries()) {
     opt.signal?.throwIfAborted()
-    const src = await bake(step, i + 1, type === 'html' ? 'annotated' : 'numbered', type === 'markdown')
+    let layout: TourStep['layout']
+    const src = await bake(
+      step,
+      i + 1,
+      type === 'html' ? 'annotated' : 'numbered',
+      type === 'markdown',
+      (value) => {
+        layout = value
+      },
+    )
     const { note, time, pin, width, height } = step
     const asTitle =
       !step.title.trim() && note.trim().length > 0 && note.trim().length <= 100 && !/[\r\n]/.test(note.trim())
@@ -70,6 +79,7 @@ export async function generate(
       note: asTitle ? '' : note.trim(),
       time,
       pin,
+      layout,
       width,
       height,
       src: type === 'markdown' ? '' : src,

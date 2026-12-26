@@ -89,7 +89,7 @@ export function App() {
   }, [dirty, stream])
   useEffect(() => {
     if (!toast) return
-    const id = setTimeout(() => setToast(null), toast.error ? 9500 : 4300)
+    const id = setTimeout(() => setToast(null), toast.error || toast.warning ? 9500 : 4300)
     const acknowledge = (event: Event) => {
       if (!toast.error && !(event.target as HTMLElement | null)?.closest?.('.toast')) setToast(null)
     }
@@ -216,10 +216,13 @@ export function App() {
           })
         if (kind === 'trace')
           setToast({
-            message: t(
-              'Trace imported. Review screenshots and click targets before sharing.',
-              '跟踪文件已导入。分享前请核对截图和点击标记。',
-            ),
+            warning: !!result.review,
+            message:
+              result.review ??
+              t(
+                'Trace imported. Review screenshots and click targets before sharing.',
+                '跟踪文件已导入。分享前请核对截图和点击标记。',
+              ),
           })
       })
     if (project && session) consider(start)

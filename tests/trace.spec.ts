@@ -234,6 +234,37 @@ test('an early white navigation paint cannot create an extra step between two id
   expect(afterClick.at(-1)?.background).toEqual([255, 255, 255])
 })
 
+test('opening a sparse trace in the editor warns that the final result is missing', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 300 })
+  await page.setContent('<body style="background:#216a51"><button>Finish</button>')
+  const media = await page.screenshot()
+  const fields = [
+    {
+      type: 'screencast-frame',
+      file: 'screencast/still.png',
+      timestamp: 10,
+      pageId: 'A',
+      width: 480,
+      height: 300,
+    },
+    { type: 'before', pageId: 'A', startTime: 50, callId: 'x', method: 'click' },
+    { type: 'input', callId: 'x', point: { x: 25, y: 16 }, timestamp: 62 },
+    { type: 'after', callId: 'x', endTime: 70 },
+  ]
+  const zip = zipSync({
+    'trace.trace': strToU8(fields.map((row) => JSON.stringify(row)).join('\n')),
+    'screencast/still.png': media,
+  })
+  await page.setViewportSize({ width: 1100, height: 760 })
+  await page.goto('/?lang=en')
+  await page
+    .getByTestId('files')
+    .setInputFiles({ name: 'trace.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) })
+  await expect(page.locator('.toast.warning')).toContainText('No separate result frame')
+  await expect(page.locator('.step-row')).toHaveCount(1)
+  await expect(page.locator('.hotspot.static')).toBeVisible()
+})
+
 test('uses a visible delayed paint instead of marking a white navigation frame', async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 240 })
   const blank = await page.screenshot()

@@ -27,7 +27,12 @@ const errors: Record<TraceError, Record<Locale, string>> = {
   },
 }
 
-export type TraceOptions = { signal?: AbortSignal; maxSteps?: number; locale?: Locale }
+export type TraceOptions = {
+  signal?: AbortSignal
+  maxSteps?: number
+  locale?: Locale
+  onReview?: (message: string) => void
+}
 
 export async function importTrace(file: Blob, options: TraceOptions = {}): Promise<Frame[]> {
   const { signal, locale = 'en', maxSteps = 24 } = options
@@ -52,8 +57,26 @@ export async function importTrace(file: Blob, options: TraceOptions = {}): Promi
       return image
     }
     const frames: Frame[] = []
+    const interactions = timelines.reduce(
+      (n, t) => n + t.actions.filter((action) => !action.navigation).length,
+      0,
+    )
+    const used = new Set<string>()
+    let shown = 0,
+      scrolled = 0,
+      results = 0
     let total = 0
-    for (const { shot, delayed, point, caption, time, result, navigation } of selection) {
+    for (const {
+      shot,
+      delayed,
+      point,
+      caption,
+      time,
+      result,
+      navigation,
+      interaction,
+      scrolled: outdated,
+    } of selection) {
       checkAbort(signal)
       let image = await readImage(shot.file)
       let hint = normalized(point, shot, image)
@@ -72,10 +95,35 @@ export async function importTrace(file: Blob, options: TraceOptions = {}): Promi
       total += image.src.length
       if (total > 64 * 1024 * 1024) throw new TraceProblem('limit')
       const { src, width, height } = image
+      if (interaction) {
+        shown++
+        used.add(src)
+        if (outdated) scrolled++
+      }
+      if (result) results++
       frames.push({ src, width, height, time, caption, ...(hint ? { hint } : {}) })
     }
     checkAbort(signal)
     if (!frames.length) throw new TraceProblem('empty')
+    if (scrolled) {
+      options.onReview?.(
+        locale === 'zh'
+          ? '有截图早于页面滚动，已省略对应点击点。请补充滚动后的截图。'
+          : 'A frame predates a scroll. The click target was omitted. Add a screenshot of the scrolled page.',
+      )
+    } else if (shown < interactions || used.size < shown) {
+      options.onReview?.(
+        locale === 'zh'
+          ? '部分操作缺少独立截图。请核对步骤，必要时放慢操作重新录制。'
+          : 'Some actions lack distinct screenshots. Review the steps or capture a slower run.',
+      )
+    } else if (interactions > 0 && !results) {
+      options.onReview?.(
+        locale === 'zh'
+          ? '没有单独的结果画面。需要时请在最后一次操作后等画面稳定再结束录制。'
+          : 'No separate result frame. To include one, wait for the final screen to settle before stopping the trace.',
+      )
+    }
     return frames
   } catch (error) {
     checkAbort(signal)

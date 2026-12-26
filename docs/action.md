@@ -47,6 +47,12 @@ resulting `trace.zip` with [screenshots enabled](traces.md), and set
 `config: docs/steps.json` to reuse reviewed copy and annotations. Keep the
 trace private. Use the same options when regenerating your baseline.
 
+If your test runs faster than the screenshot recorder, try a
+[slower documentation run](traces.md#when-the-test-is-faster-than-the-recording)
+and set `FRAMECRUMB_DOCS: "1"` on the **test step** that creates the trace.
+Visually review the first guide. A byte-for-byte match can miss an omission
+that recurs in both runs.
+
 ## Inputs
 
 | Name | Default | Meaning |

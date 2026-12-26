@@ -149,32 +149,39 @@ async function main() {
   }
   try {
     let steps
-    await withRenderer(inputs, kind, settings, recipe, async ({ count, config, captions }, render) => {
-      steps = count
-      if (captions) {
-        const { applied, overridden, unmatched, truncated } = captions
-        console.log('Captions · steps filled: ' + applied + ', notes kept from config: ' + overridden)
-        if (unmatched || truncated)
-          console.warn(
-            'Review captions · unmatched cues: ' + unmatched + ', clipped instructions: ' + truncated,
-          )
-      }
-      if (configPath) await batch.add(configPath, Buffer.from(JSON.stringify(config, null, 2) + '\n'))
-      for (const type of new Set(outputs.map((out) => out.type))) {
-        const data = await render(type)
-        const markdown = type === 'markdown' ? unpackMarkdown(data, count) : undefined
-        for (const out of outputs.filter((out) => out.type === type)) {
-          if (out.extension === '.md') {
-            const unused = await addMarkdown(batch, out.path, markdown, out.embed)
-            if (unused.length)
-              console.warn(
-                'Framecrumb · Review unused screenshots before sharing. Left untouched:\n' +
-                  unused.join('\n'),
-              )
-          } else await batch.add(out.path, markdown ? markdown.zip() : data)
+    await withRenderer(
+      inputs,
+      kind,
+      settings,
+      recipe,
+      async ({ count, config, captions, review }, render) => {
+        steps = count
+        if (review) console.warn('Framecrumb · ' + review)
+        if (captions) {
+          const { applied, overridden, unmatched, truncated } = captions
+          console.log('Captions · steps filled: ' + applied + ', notes kept from config: ' + overridden)
+          if (unmatched || truncated)
+            console.warn(
+              'Review captions · unmatched cues: ' + unmatched + ', clipped instructions: ' + truncated,
+            )
         }
-      }
-    })
+        if (configPath) await batch.add(configPath, Buffer.from(JSON.stringify(config, null, 2) + '\n'))
+        for (const type of new Set(outputs.map((out) => out.type))) {
+          const data = await render(type)
+          const markdown = type === 'markdown' ? unpackMarkdown(data, count) : undefined
+          for (const out of outputs.filter((out) => out.type === type)) {
+            if (out.extension === '.md') {
+              const unused = await addMarkdown(batch, out.path, markdown, out.embed)
+              if (unused.length)
+                console.warn(
+                  'Framecrumb · Review unused screenshots before sharing. Left untouched:\n' +
+                    unused.join('\n'),
+                )
+            } else await batch.add(out.path, markdown ? markdown.zip() : data)
+          }
+        }
+      },
+    )
     await batch.commit()
     console.log('Framecrumb · ' + steps + (steps === 1 ? ' step' : ' steps'))
     for (const path of paths) console.log((v.check ? 'Checked ' : 'Wrote ') + path)

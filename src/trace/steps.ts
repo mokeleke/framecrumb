@@ -8,6 +8,8 @@ export type Selection = {
   point?: Point
   delayed?: Shot
   navigation?: boolean
+  interaction?: boolean
+  scrolled?: boolean
   result?: boolean
 }
 
@@ -61,7 +63,20 @@ function plan({ pages, actions, popups }: Timeline, locale: Locale): Selection[]
       const late = preceding(shots, Math.min(end, input + 80))
       const later = preceding(shots, Math.min(end + 6000, next))
       const delayed = !action.before && late && late.at > input && later && later.at > end ? late : undefined
-      selected.push({ shot, delayed, time: input, caption: action.label, point: action.point })
+      // A click can cause Playwright to bring a distant element into view
+      // between filmstrip frames. Its point belongs to the new viewport.
+      const scrolled =
+        action.scrolledAt !== undefined && shot.at < action.scrolledAt && action.scrolledAt <= input
+      const caption = scrolled ? (locale === 'zh' ? '滚动前的页面' : 'Page before scrolling') : action.label
+      selected.push({
+        shot,
+        delayed,
+        time: input,
+        caption,
+        point: scrolled ? undefined : action.point,
+        interaction: true,
+        scrolled,
+      })
       previousNavigation = false
     }
 

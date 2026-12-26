@@ -420,6 +420,9 @@ progress::-webkit-progress-value {
 .toast.error > svg {
   color: #ff9d7c;
 }
+.toast.warning > svg {
+  color: #ffd38a;
+}
 .toast button {
   color: #bbb;
   display: flex;

@@ -2,6 +2,7 @@ import type { Frame, Guide, Mark, Point, Rect, Step } from './types'
 import { MAX_STEPS } from './types'
 import { maskAreas, pointInside, uid, validMark } from './model'
 import { checkRaster, rasterSize } from './raster'
+import { pinLayout } from './pin'
 
 export const MASK_COLOR = '#171a21'
 export const ACCENT = '#f34d2f'
@@ -122,41 +123,55 @@ export function drawMark(ctx: CanvasRenderingContext2D, mark: Mark) {
 }
 
 export function drawPin(ctx: CanvasRenderingContext2D, pin: Point, order: number) {
-  const { width, height } = ctx.canvas
-  const radius = Math.min(Math.max(10, Math.min(width, height) * 0.037), Math.min(width, height) * 0.23)
-  // Keep the number legible for controls attached to an edge.
-  const margin = radius * 1.1
-  const x = Math.min(width - margin, Math.max(margin, pin.x * width))
-  const y = Math.min(height - margin, Math.max(margin, pin.y * height))
+  const { x, y, radius, ring, gap, badge } = pinLayout(ctx, pin)
+  const angle = Math.atan2(badge.y - y, badge.x - x)
+  const ink = '#d63b20'
   ctx.save()
-  ctx.fillStyle = '#f34d2f4d'
+  ctx.lineCap = 'round'
   ctx.beginPath()
-  ctx.arc(x, y, radius * 1.6, 0, Math.PI * 2)
-  ctx.fill()
+  ctx.moveTo(x + Math.cos(angle) * ring, y + Math.sin(angle) * ring)
+  ctx.lineTo(badge.x, badge.y)
+  for (const start of [0, Math.PI]) {
+    ctx.moveTo(x + Math.cos(start + gap) * ring, y + Math.sin(start + gap) * ring)
+    ctx.arc(x, y, ring, start + gap, start + Math.PI - gap)
+  }
+  ctx.strokeStyle = 'white'
+  ctx.lineWidth = radius * 0.31
+  ctx.stroke()
+  ctx.strokeStyle = ink
+  ctx.lineWidth = radius * 0.155
+  ctx.stroke()
+
   ctx.beginPath()
-  ctx.arc(x, y, radius, 0, Math.PI * 2)
-  ctx.fillStyle = ACCENT
+  ctx.arc(badge.x, badge.y, radius, 0, Math.PI * 2)
+  ctx.fillStyle = ink
   ctx.fill()
-  ctx.lineWidth = radius * 0.14
   ctx.strokeStyle = 'white'
   ctx.stroke()
   ctx.fillStyle = 'white'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.font = `bold ${radius * (order > 9 ? 0.93 : 1.13)}px Arial, sans-serif`
-  ctx.fillText(String(order), x, y + radius * 0.065)
+  ctx.font = `bold ${radius * (order > 9 ? 1.02 : 1.22)}px Arial, sans-serif`
+  ctx.fillText(String(order), badge.x, badge.y + radius * 0.065)
   ctx.restore()
 }
 
 export type Layer = 'clean' | 'annotated' | 'numbered'
 
 /** All outward paths, including editable project files, pass through this function. */
-export async function bake(step: Step, order: number, mode: Layer, png = false): Promise<string> {
+export async function bake(
+  step: Step,
+  order: number,
+  mode: Layer,
+  png = false,
+  layout?: (value: ReturnType<typeof pinLayout>) => void,
+): Promise<string> {
   const img = await imageOf(step.src)
   const ctx = canvasOf(step.width, step.height)
   ctx.drawImage(img, 0, 0, step.width, step.height)
   for (const mark of step.marks) if (mark.kind === 'mask') drawMark(ctx, mark)
   if (mode !== 'clean') for (const mark of step.marks) if (mark.kind !== 'mask') drawMark(ctx, mark)
+  if (mode === 'annotated' && step.pin && layout) layout(pinLayout(ctx, step.pin))
   if (mode === 'numbered' && step.pin) drawPin(ctx, step.pin, order)
   const out = png ? ctx.canvas.toDataURL('image/png') : ctx.canvas.toDataURL('image/webp', 0.96)
   ctx.canvas.width = 1
