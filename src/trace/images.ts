@@ -14,14 +14,15 @@ type Raster = Pick<Frame, 'src' | 'width' | 'height'> & {
 // though it showed a control. Only keep a tiny copy for judging late paints.
 function preview(bitmap: ImageBitmap) {
   const canvas = document.createElement('canvas')
-  const w = canvas.width = 96, h = canvas.height = 64
+  const w = (canvas.width = 96),
+    h = (canvas.height = 64)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new TraceProblem('image')
   ctx.imageSmoothingQuality = 'high'
   ctx.drawImage(bitmap, 0, 0, w, h)
   const { data } = ctx.getImageData(0, 0, w, h)
   canvas.width = canvas.height = 0
-  const blank = data.every(channel => channel >= 249)
+  const blank = data.every((channel) => channel >= 249)
   function visibleNear(hint?: Point) {
     if (!hint) return false
     const cx = Math.min(w - 1, Math.floor(hint.x * w))
@@ -41,20 +42,27 @@ function preview(bitmap: ImageBitmap) {
 // Check dimensions before asking the browser to allocate a pixel buffer.
 // The Playwright recorder writes a JPEG filmstrip and optional PNG action shots.
 export async function renderImage(bytes: Uint8Array<ArrayBuffer>, signal?: AbortSignal): Promise<Raster> {
-  const info=rasterSize(bytes)
-  if(!info||info.type==='image/webp')throw new TraceProblem('image')
-  if (!info.width || !info.height || info.width > 8192 || info.height > 8192 ||
-      info.width * info.height > 12 * 1024 * 1024) throw new TraceProblem('limit')
+  const info = rasterSize(bytes)
+  if (!info || info.type === 'image/webp') throw new TraceProblem('image')
+  if (
+    !info.width ||
+    !info.height ||
+    info.width > 8192 ||
+    info.height > 8192 ||
+    info.width * info.height > 12 * 1024 * 1024
+  )
+    throw new TraceProblem('limit')
   checkAbort(signal)
-  const bitmap = await createImageBitmap(new Blob([bytes], { type: info.type }))
-    .catch(() => { throw new TraceProblem('image') })
+  const bitmap = await createImageBitmap(new Blob([bytes], { type: info.type })).catch(() => {
+    throw new TraceProblem('image')
+  })
   const canvas = document.createElement('canvas')
   try {
     checkAbort(signal)
     if (bitmap.width !== info.width || bitmap.height !== info.height) throw new TraceProblem('image')
     const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height))
-    const width = canvas.width = Math.max(1, Math.round(bitmap.width * scale))
-    const height = canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    const width = (canvas.width = Math.max(1, Math.round(bitmap.width * scale)))
+    const height = (canvas.height = Math.max(1, Math.round(bitmap.height * scale)))
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new TraceProblem('image')
     ctx.imageSmoothingQuality = 'high'
@@ -69,7 +77,11 @@ export async function renderImage(bytes: Uint8Array<ArrayBuffer>, signal?: Abort
   }
 }
 
-export function normalized(point: Point | undefined, shot: Shot, image: Pick<Raster, 'originalWidth' | 'originalHeight'>) {
+export function normalized(
+  point: Point | undefined,
+  shot: Shot,
+  image: Pick<Raster, 'originalWidth' | 'originalHeight'>,
+) {
   if (!point) return
   // Coordinates refer to CSS pixels. Filmstrip JPEGs can be much smaller.
   const x = point.x / (shot.width ?? image.originalWidth)

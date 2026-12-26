@@ -31,47 +31,76 @@ export type Timeline = {
 // Only captions from this vocabulary can leave the parser. In particular,
 // titles, selectors, log messages, key sequences and form values are private.
 function describe(method: unknown, params: Row, locale: Locale) {
-  const t = (en: string, zh: string) => locale === 'zh' ? zh : en
+  const t = (en: string, zh: string) => (locale === 'zh' ? zh : en)
   switch (method) {
-    case 'goto': return t('Open the page', '打开页面')
-    case 'reload': return t('Reload the page', '刷新页面')
-    case 'goBack': return t('Go back', '返回上一页')
-    case 'goForward': return t('Go forward', '前往下一页')
-    case 'click': case 'mouseClick':
+    case 'goto':
+      return t('Open the page', '打开页面')
+    case 'reload':
+      return t('Reload the page', '刷新页面')
+    case 'goBack':
+      return t('Go back', '返回上一页')
+    case 'goForward':
+      return t('Go forward', '前往下一页')
+    case 'click':
+    case 'mouseClick':
       if (params.button === 'right') return t('Right-click the control', '右键单击控件')
       if (params.clickCount === 2) return t('Double-click the control', '双击控件')
       switch (typeof params.selector === 'string' && /^internal:role=([a-z]+)\b/.exec(params.selector)?.[1]) {
-        case 'button': return t('Click the button', '点击按钮')
-        case 'link': return t('Follow the link', '点击链接')
-        case 'tab': return t('Switch tabs', '切换标签页')
-        case 'checkbox': return t('Toggle the checkbox', '切换复选框状态')
-        case 'menuitem': return t('Choose a menu item', '选择菜单项')
-        case 'textbox': return t('Click the text field', '点击输入框')
-        default: return t('Click the control', '点击控件')
+        case 'button':
+          return t('Click the button', '点击按钮')
+        case 'link':
+          return t('Follow the link', '点击链接')
+        case 'tab':
+          return t('Switch tabs', '切换标签页')
+        case 'checkbox':
+          return t('Toggle the checkbox', '切换复选框状态')
+        case 'menuitem':
+          return t('Choose a menu item', '选择菜单项')
+        case 'textbox':
+          return t('Click the text field', '点击输入框')
+        default:
+          return t('Click the control', '点击控件')
       }
-    case 'dblclick': case 'mouseDblClick': return t('Double-click the control', '双击控件')
-    case 'tap': case 'touchscreenTap': return t('Tap the control', '轻触控件')
-    case 'hover': return t('Hover over the control', '将指针移到控件上')
-    case 'dragAndDrop': return t('Drag the item', '拖动项目')
-    case 'fill': return t('Fill in the field', '填写输入框')
-    case 'type': case 'keyboardType': case 'keyboardInsertText': return t('Enter text', '输入文字')
-    case 'press': case 'keyboardPress':
+    case 'dblclick':
+    case 'mouseDblClick':
+      return t('Double-click the control', '双击控件')
+    case 'tap':
+    case 'touchscreenTap':
+      return t('Tap the control', '轻触控件')
+    case 'hover':
+      return t('Hover over the control', '将指针移到控件上')
+    case 'dragAndDrop':
+      return t('Drag the item', '拖动项目')
+    case 'fill':
+      return t('Fill in the field', '填写输入框')
+    case 'type':
+    case 'keyboardType':
+    case 'keyboardInsertText':
+      return t('Enter text', '输入文字')
+    case 'press':
+    case 'keyboardPress':
       if (params.key === 'Enter') return t('Press Enter', '按下回车键')
       if (params.key === 'Escape') return t('Press Escape', '按下 Esc 键')
       if (params.key === 'Tab') return t('Press Tab', '按下 Tab 键')
       return t('Press a key', '按下按键')
-    case 'check': return t('Select the checkbox', '勾选复选框')
-    case 'uncheck': return t('Clear the checkbox', '取消勾选')
-    case 'selectOption': return t('Choose an option', '选择选项')
-    case 'setInputFiles': return t('Choose a file', '选择文件')
-    default: return undefined
+    case 'check':
+      return t('Select the checkbox', '勾选复选框')
+    case 'uncheck':
+      return t('Clear the checkbox', '取消勾选')
+    case 'selectOption':
+      return t('Choose an option', '选择选项')
+    case 'setInputFiles':
+      return t('Choose a file', '选择文件')
+    default:
+      return undefined
   }
 }
 
 type Row = Record<string, unknown>
-const row = (v: unknown): Row => v && typeof v === 'object' && !Array.isArray(v) ? v as Row : {}
-const number = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e14 ? v : undefined
-const id = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 256 ? v : undefined
+const row = (v: unknown): Row => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Row) : {})
+const number = (v: unknown) =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1e14 ? v : undefined
+const id = (v: unknown) => (typeof v === 'string' && v.length > 0 && v.length <= 256 ? v : undefined)
 
 function position(value: unknown, box: boolean = false): Point | undefined {
   const { x, y, width, height } = row(value)
@@ -84,11 +113,16 @@ function position(value: unknown, box: boolean = false): Point | undefined {
 function imageFile(event: Row) {
   // Playwright v10 moved filmstrip files out of resources/ and replaced sha1.
   const file = id(event.file) ?? (id(event.sha1) ? 'resources/' + event.sha1 : '')
-  return /^(?:resources|screenshots|screencast)\/[a-zA-Z0-9_@-]+(?:\.(?:png|jpe?g))?$/i.test(file) ? file : undefined
+  return /^(?:resources|screenshots|screencast)\/[a-zA-Z0-9_@-]+(?:\.(?:png|jpe?g))?$/i.test(file)
+    ? file
+    : undefined
 }
 
 export async function readTimeline(
-  bytes: Uint8Array, has: (file: string) => boolean, locale: Locale, signal?: AbortSignal,
+  bytes: Uint8Array,
+  has: (file: string) => boolean,
+  locale: Locale,
+  signal?: AbortSignal,
 ): Promise<Timeline> {
   const timeline: Timeline = { pages: new Map(), popups: new Map(), actions: [] }
   const calls = new Map<string, Action>()
@@ -100,7 +134,7 @@ export async function readTimeline(
     if (++rows > 150000) throw new TraceProblem('limit')
     if (i - checkpoint >= 2 * 1024 * 1024 || rows % 4000 === 0) {
       checkpoint = i
-      await new Promise(resolve => setTimeout(resolve, 0))
+      await new Promise((resolve) => setTimeout(resolve, 0))
     }
     checkAbort(signal)
     const lf = bytes.indexOf(10, i)
@@ -144,9 +178,11 @@ export async function readTimeline(
     if (event.type === 'before') {
       const start = number(event.startTime)
       const label = describe(event.method, params, locale)
-      if (!label || start === undefined || params.trial === true || event.class === 'APIRequestContext') continue
+      if (!label || start === undefined || params.trial === true || event.class === 'APIRequestContext')
+        continue
       const navigation = ['goto', 'reload', 'goBack', 'goForward'].includes(event.method as string)
-      const point = event.method === 'mouseClick' || event.method === 'touchscreenTap' ? position(params) : undefined
+      const point =
+        event.method === 'mouseClick' || event.method === 'touchscreenTap' ? position(params) : undefined
       calls.set(callId, { start, page, label, point, navigation })
       continue
     }
@@ -174,7 +210,7 @@ export async function readTimeline(
       if (phase === 'action' || (phase === 'before' && !action.before)) action.before = shot
     }
   }
-  timeline.actions = [...calls.values()].filter(a => a.end !== undefined && a.end >= a.start)
+  timeline.actions = [...calls.values()].filter((a) => a.end !== undefined && a.end >= a.start)
   timeline.actions.sort((a, b) => a.start - b.start)
   for (const shots of timeline.pages.values()) shots.sort((a, b) => a.at - b.at)
   return timeline

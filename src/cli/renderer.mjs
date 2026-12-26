@@ -8,18 +8,28 @@ export async function buildBrowser() {
   const { build } = await import('esbuild')
   return build({
     absWorkingDir: fileURLToPath(new URL('../../', import.meta.url)),
-    entryPoints: ['src/cli/browser.ts'], metafile: true,
-    platform: 'browser', format: 'iife', globalName: 'FramecrumbCLI',
-    bundle: true, write: false, target: 'es2022', minify: true, logLevel: 'silent',
+    entryPoints: ['src/cli/browser.ts'],
+    metafile: true,
+    platform: 'browser',
+    format: 'iife',
+    globalName: 'FramecrumbCLI',
+    bundle: true,
+    write: false,
+    target: 'es2022',
+    minify: true,
+    logLevel: 'silent',
   })
 }
 
 async function collect(page, type) {
-  const size = await page.evaluate(type => globalThis.FramecrumbCLI.render(type), type)
+  const size = await page.evaluate((type) => globalThis.FramecrumbCLI.render(type), type)
   const data = Buffer.alloc(size)
   const chunk = 1024 * 1024
   for (let start = 0; start < size; start += chunk) {
-    const base64 = await page.evaluate(([i, length]) => globalThis.FramecrumbCLI.chunk(i, length), [start, chunk])
+    const base64 = await page.evaluate(
+      ([i, length]) => globalThis.FramecrumbCLI.chunk(i, length),
+      [start, chunk],
+    )
     const written = data.write(base64, start, 'base64')
     if (written !== Math.min(chunk, size - start)) throw new Error('Interrupted artifact transfer.')
   }
@@ -28,13 +38,18 @@ async function collect(page, type) {
 
 export async function withRenderer(inputs, kind, settings, recipe, callback) {
   const { chromium } = await import('playwright')
-  const content = typeof FRAMECRUMB_RELEASE === 'undefined'
-    ? (await buildBrowser()).outputFiles[0].text
-    : await readFile(new URL('../lib/browser.js', import.meta.url), 'utf8')
-  const browser = await chromium.launch({ headless: true }).catch(error => {
+  const content =
+    typeof FRAMECRUMB_RELEASE === 'undefined'
+      ? (await buildBrowser()).outputFiles[0].text
+      : await readFile(new URL('../lib/browser.js', import.meta.url), 'utf8')
+  const browser = await chromium.launch({ headless: true }).catch((error) => {
     if (error.message.includes("Executable doesn't exist")) {
       const { version } = createRequire(import.meta.url)('playwright/package.json')
-      throw new Error('Chromium is missing. Run npx playwright@' + version + ' install --only-shell chromium and try again.')
+      throw new Error(
+        'Chromium is missing. Run npx playwright@' +
+          version +
+          ' install --only-shell chromium and try again.',
+      )
     }
     throw error
   })
@@ -44,13 +59,17 @@ export async function withRenderer(inputs, kind, settings, recipe, callback) {
     void browser.close().catch(() => {})
   }, 300_000)
   try {
-    const context = await browser.newContext({ offline: true, serviceWorkers: 'block', acceptDownloads: false })
-    await context.route('**/*', route => route.abort())
+    const context = await browser.newContext({
+      offline: true,
+      serviceWorkers: 'block',
+      acceptDownloads: false,
+    })
+    await context.route('**/*', (route) => route.abort())
     const page = await context.newPage()
     await page.setContent(
       '<!doctype html><meta http-equiv="Content-Security-Policy" content="' +
-      "default-src 'none'; script-src 'unsafe-inline'; img-src blob: data:; media-src blob:" +
-      '"><input type="file" multiple>',
+        "default-src 'none'; script-src 'unsafe-inline'; img-src blob: data:; media-src blob:" +
+        '"><input type="file" multiple>',
     )
     await page.addScriptTag({ content })
     await page.locator('input').setInputFiles(inputs)
@@ -58,7 +77,7 @@ export async function withRenderer(inputs, kind, settings, recipe, callback) {
       ({ kind, settings, recipe }) => globalThis.FramecrumbCLI.prepare(kind, settings, recipe),
       { kind, settings, recipe },
     )
-    await callback(result, type => collect(page, type))
+    await callback(result, (type) => collect(page, type))
     if (timedOut) throw new Error()
   } catch (error) {
     if (timedOut) throw new Error('Rendering exceeded five minutes. Use a shorter recording or fewer steps.')

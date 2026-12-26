@@ -1,4 +1,3 @@
-
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
@@ -6,65 +5,92 @@ import { resolve } from 'node:path'
 import { unzipSync } from 'fflate'
 
 const app = pathToFileURL(resolve('dist/index.html')).href
-const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
+const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 
-for (const lang of ['en','zh'] as const) {
-  test('sample runs the real video and caption pipeline offline in '+lang,async({page,context,browserName},info)=>{
-    const zh=lang==='zh'
-    const calls:string[]=[]
-    page.on('request',req=>{if(/^https?:/i.test(req.url()))calls.push(req.url())})
-    await context.setOffline(true)
-    await page.goto(app+'?lang='+lang+(zh?'':'&demo=recording'))
-    if(zh)await button(page,'试用 10 秒录屏').click()
-    const dialog=page.getByRole('dialog')
-    await Promise.race([
-      dialog.locator('video').evaluate((el:HTMLVideoElement)=>new Promise<void>(resolve=>{
-        if(el.readyState>=2||el.error)return resolve()
-        for(const evt of ['loadeddata','error'])el.addEventListener(evt,()=>resolve(),{once:true})
-      })).catch(()=>{}),
-      dialog.getByRole('alert').waitFor({timeout:6000}).catch(()=>{})
-    ])
-    const [input]=await Promise.all([page.waitForEvent('download'),button(page,zh?'下载视频和字幕':'Video + subtitles').click()])
-    const zip=unzipSync(await readFile(await input.path()))
-    for(const f of ['sample.webm','sample.srt','sample.zh.srt'])
-      expect(Buffer.from(zip[f]).equals(await readFile(resolve('examples/recording',f)))).toBe(true)
-    if(await dialog.getByRole('alert').isVisible()){
-      expect(browserName).toBe('webkit')
-      await dialog.getByRole('button',{name:zh?'编辑示例':'Edit example'}).click()
-      await expect(page.locator('.step-row')).toHaveCount(4)
+for (const lang of ['en', 'zh'] as const) {
+  test(
+    'sample runs the real video and caption pipeline offline in ' + lang,
+    async ({ page, context, browserName }, info) => {
+      const zh = lang === 'zh'
+      const calls: string[] = []
+      page.on('request', (req) => {
+        if (/^https?:/i.test(req.url())) calls.push(req.url())
+      })
+      await context.setOffline(true)
+      await page.goto(app + '?lang=' + lang + (zh ? '' : '&demo=recording'))
+      if (zh) await button(page, '试用 10 秒录屏').click()
+      const dialog = page.getByRole('dialog')
+      await Promise.race([
+        dialog
+          .locator('video')
+          .evaluate(
+            (el: HTMLVideoElement) =>
+              new Promise<void>((resolve) => {
+                if (el.readyState >= 2 || el.error) return resolve()
+                for (const evt of ['loadeddata', 'error'])
+                  el.addEventListener(evt, () => resolve(), { once: true })
+              }),
+          )
+          .catch(() => {}),
+        dialog
+          .getByRole('alert')
+          .waitFor({ timeout: 6000 })
+          .catch(() => {}),
+      ])
+      const [input] = await Promise.all([
+        page.waitForEvent('download'),
+        button(page, zh ? '下载视频和字幕' : 'Video + subtitles').click(),
+      ])
+      const zip = unzipSync(await readFile(await input.path()))
+      for (const f of ['sample.webm', 'sample.srt', 'sample.zh.srt'])
+        expect(Buffer.from(zip[f]).equals(await readFile(resolve('examples/recording', f)))).toBe(true)
+      if (await dialog.getByRole('alert').isVisible()) {
+        expect(browserName).toBe('webkit')
+        await dialog.getByRole('button', { name: zh ? '编辑示例' : 'Edit example' }).click()
+        await expect(page.locator('.step-row')).toHaveCount(4)
+        expect(calls).toEqual([])
+        return
+      }
+      await page.screenshot({ path: info.outputPath('recording.png') })
+      await button(page, zh ? '提取步骤' : 'Extract steps').click()
+      await expect(page.locator('.step-row')).toHaveCount(5)
+      const notes = (
+        await readFile(zh ? 'examples/recording/sample.zh.srt' : 'examples/recording/sample.srt', 'utf8')
+      )
+        .trim()
+        .split(/\r?\n\r?\n/)
+        .map((cue) => cue.split(/\r?\n/).at(-1)!)
+      for (const [i, note] of notes.entries()) {
+        await button(page, zh ? `选择第 ${i + 1} 步` : `Select step ${i + 1}`).click()
+        await expect(page.getByRole('textbox', { name: zh ? '操作说明' : 'Instructions' })).toHaveValue(note)
+      }
+      for (const width of [320, 360, 390, 768, 850, 920, 1125, 1270, 1440]) {
+        await page.setViewportSize({ width, height: 830 })
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+        expect(overflow, 'viewport ' + width).toBe(0)
+        if ([390, 1270].includes(width))
+          await page.screenshot({ path: info.outputPath('editor-' + width + '.png') })
+      }
+      await button(page, zh ? '更新截图' : 'Refresh screenshots').click()
+      await button(page, zh ? '较多' : 'More').click()
+      await button(page, zh ? '重新检测原录屏' : 'Rescan original recording').click()
+      await expect(page.locator('.comparison-frame img')).toHaveCount(2)
       expect(calls).toEqual([])
-      return
-    }
-    await page.screenshot({path:info.outputPath('recording.png')})
-    await button(page,zh?'提取步骤':'Extract steps').click()
-    await expect(page.locator('.step-row')).toHaveCount(5)
-    const notes=(await readFile(zh?'examples/recording/sample.zh.srt':'examples/recording/sample.srt','utf8')).trim().split(/\r?\n\r?\n/).map(cue=>cue.split(/\r?\n/).at(-1)!)
-    for(const [i,note] of notes.entries()){
-      await button(page,zh?`选择第 ${i+1} 步`:`Select step ${i+1}`).click()
-      await expect(page.getByRole('textbox',{name:zh?'操作说明':'Instructions'})).toHaveValue(note)
-    }
-    for (const width of [320,360,390,768,850,920,1125,1270,1440]) {
-      await page.setViewportSize({width,height:830})
-      const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)
-      expect(overflow,'viewport '+width).toBe(0)
-      if([390,1270].includes(width))await page.screenshot({path:info.outputPath('editor-'+width+'.png')})
-    }
-    await button(page,zh?'更新截图':'Refresh screenshots').click()
-    await button(page,zh?'较多':'More').click()
-    await button(page,zh?'重新检测原录屏':'Rescan original recording').click()
-    await expect(page.locator('.comparison-frame img')).toHaveCount(2)
-    expect(calls).toEqual([])
-  })
+    },
+  )
 }
 
-test('users can opt out of sample captions, and leaving a sample restores the start page',async({page,browserName})=>{
-  test.skip(browserName==='webkit','The Windows WebKit build has no decoder for this WebM.')
+test('users can opt out of sample captions, and leaving a sample restores the start page', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'The Windows WebKit build has no decoder for this WebM.')
   await page.goto('/?lang=en&demo=recording')
   await page.getByRole('checkbox').uncheck()
-  await button(page,'Extract steps').click()
+  await button(page, 'Extract steps').click()
   await expect(page.locator('.step-row')).toHaveCount(5)
-  await expect(page.getByRole('textbox',{name:'Instructions'})).toHaveValue('')
-  await button(page,'Back to start').click()
+  await expect(page.getByRole('textbox', { name: 'Instructions' })).toHaveValue('')
+  await button(page, 'Back to start').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(button(page,'Try a 10s recording')).toBeVisible()
+  await expect(button(page, 'Try a 10s recording')).toBeVisible()
 })

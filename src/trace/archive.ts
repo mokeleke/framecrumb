@@ -8,7 +8,9 @@ const utf8 = new TextDecoder('utf-8', { fatal: true })
 
 export type TraceError = 'invalid' | 'limit' | 'missing' | 'empty' | 'image'
 export class TraceProblem extends Error {
-  constructor(readonly code: TraceError) { super(code) }
+  constructor(readonly code: TraceError) {
+    super(code)
+  }
 }
 
 export function checkAbort(signal?: AbortSignal) {
@@ -21,7 +23,7 @@ function check(valid: unknown, code: TraceError = 'invalid'): asserts valid {
 
 // The CRC is an integrity check for corrupt or truncated ZIP entries.
 const table = Uint32Array.from({ length: 256 }, (_, n) => {
-  for (let i = 0; i < 8; i++) n = (n >>> 1) ^ ((n & 1) ? 0xedb88320 : 0)
+  for (let i = 0; i < 8; i++) n = (n >>> 1) ^ (n & 1 ? 0xedb88320 : 0)
   return n
 })
 
@@ -49,8 +51,12 @@ export async function openArchive(file: Blob, signal?: AbortSignal) {
   const tailOffset = Math.max(file.size - 65535 - 22, 0)
   const tail = new DataView(await slice(tailOffset, file.size - tailOffset))
   let end = tail.byteLength - 22
-  while (end >= 0 && (tail.getUint32(end, true) !== 0x06054b50 ||
-    end + 22 + tail.getUint16(end + 20, true) !== tail.byteLength)) end--
+  while (
+    end >= 0 &&
+    (tail.getUint32(end, true) !== 0x06054b50 ||
+      end + 22 + tail.getUint16(end + 20, true) !== tail.byteLength)
+  )
+    end--
   check(end >= 0 && !tail.getUint32(end + 4, true)) // no spanned archives
   const count = tail.getUint16(end + 10, true)
   const length = tail.getUint32(end + 12, true)
@@ -70,11 +76,18 @@ export async function openArchive(file: Blob, signal?: AbortSignal) {
     position += 46 + nameLength + dir.getUint16(p + 30, true) + dir.getUint16(p + 32, true)
     check(position <= length && nameLength > 0 && nameLength <= 1024)
     const name = utf8.decode(new Uint8Array(dir.buffer, p + 46, nameLength))
-    check(!name.startsWith('/') && !name.includes('\\') && !name.includes('\0') &&
-      !name.split('/').includes('..') && !entries.has(name))
+    check(
+      !name.startsWith('/') &&
+        !name.includes('\\') &&
+        !name.includes('\0') &&
+        !name.split('/').includes('..') &&
+        !entries.has(name),
+    )
     const entry = {
-      offset: dir.getUint32(p + 42, true), packed: dir.getUint32(p + 20, true),
-      size: dir.getUint32(p + 24, true), method: dir.getUint16(p + 10, true),
+      offset: dir.getUint32(p + 42, true),
+      packed: dir.getUint32(p + 20, true),
+      size: dir.getUint32(p + 24, true),
+      method: dir.getUint16(p + 10, true),
       crc: dir.getUint32(p + 16, true),
     }
     check(!(dir.getUint16(p + 8, true) & 1) && entry.offset + 30 + entry.packed <= start)
@@ -97,11 +110,17 @@ export async function openArchive(file: Blob, signal?: AbortSignal) {
     const { offset, packed, size, method, crc } = entry
     outputBytes += size
     const max = manifests.includes(name) ? MAX_MANIFEST : MAX_IMAGE
-    check(size <= max && packed <= max + 65536 &&
-      size <= Math.max(4096, packed * 400) && outputBytes <= 96 * MiB, 'limit')
+    check(
+      size <= max && packed <= max + 65536 && size <= Math.max(4096, packed * 400) && outputBytes <= 96 * MiB,
+      'limit',
+    )
     const header = new DataView(await slice(offset, 30))
-    check(header.getUint32(0, true) === 0x04034b50 && !(header.getUint16(6, true) & 1) &&
-      header.getUint16(8, true) === method && (method === 8 || method === 0))
+    check(
+      header.getUint32(0, true) === 0x04034b50 &&
+        !(header.getUint16(6, true) & 1) &&
+        header.getUint16(8, true) === method &&
+        (method === 8 || method === 0),
+    )
     const nameLength = header.getUint16(26, true)
     const dataStart = offset + 30 + nameLength + header.getUint16(28, true)
     check(nameLength <= 1024 && dataStart + packed <= start)
@@ -113,14 +132,14 @@ export async function openArchive(file: Blob, signal?: AbortSignal) {
       // when a forged central directory advertises a tiny uncompressed size.
       const output = new Uint8Array(size)
       let written = 0
-      const inflater = new Inflate(chunk => {
+      const inflater = new Inflate((chunk) => {
         check(written + chunk.length <= size, 'limit')
         output.set(chunk, written)
         written += chunk.length
       })
       for (let i = 0; i < packed; i += 8192) {
         if (i && i % MiB === 0) {
-          await new Promise(resolve => setTimeout(resolve, 0))
+          await new Promise((resolve) => setTimeout(resolve, 0))
           checkAbort(signal)
         }
         inflater.push(data.subarray(i, i + 8192), i + 8192 >= packed)

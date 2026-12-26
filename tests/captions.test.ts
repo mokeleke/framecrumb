@@ -7,15 +7,23 @@ function srt(...entries: [from: number, to: number, value: string][]) {
     const value = new Date(Math.round(seconds * 1000)).toISOString()
     return value.slice(11, 23).replace('.', ',')
   }
-  return entries.map(([from, to, value], i) =>
-    [String(i + 1), stamp(from) + ' --> ' + stamp(to), value].join('\n')).join('\n\n')
+  return entries
+    .map(([from, to, value], i) => [String(i + 1), stamp(from) + ' --> ' + stamp(to), value].join('\n'))
+    .join('\n\n')
 }
 
 test('SRT handles BOM, CRLF, wrapped text, numerals and out-of-order cues', () => {
-  const src = '\ufeff' + srt([4.3, 5.8, 'Choose <b>Save</b>.'], [0, 1.5, 'First, open\nthe folder.'], [1.5, 2, '2026'])
-    .replace(/\n/g, '\r\n')
+  const src =
+    '\ufeff' +
+    srt([4.3, 5.8, 'Choose <b>Save</b>.'], [0, 1.5, 'First, open\nthe folder.'], [1.5, 2, '2026']).replace(
+      /\n/g,
+      '\r\n',
+    )
   assert.deepEqual(mapCaptions(src, [1, 5]), {
-    notes: ['First, open the folder.\n2026', 'Choose Save.'], cues: 3, unmatched: 0, truncated: 0,
+    notes: ['First, open the folder.\n2026', 'Choose Save.'],
+    cues: 3,
+    unmatched: 0,
+    truncated: 0,
   })
 })
 
@@ -47,7 +55,10 @@ test('comments, styling, metadata, cue IDs and disguised note blocks never enter
 
 test('rejects declared metadata tracks even if their cues look like ordinary prose', () => {
   for (const header of ['WEBVTT\nKind: metadata', 'WEBVTT Metadata', 'WEBVTT\nKind: chapters']) {
-    assert.throws(() => mapCaptions(header + '\n\n00:00.000 --> 00:01.000\nConfidential', [1]), /caption track/)
+    assert.throws(
+      () => mapCaptions(header + '\n\n00:00.000 --> 00:01.000\nConfidential', [1]),
+      /caption track/,
+    )
   }
 })
 
@@ -64,8 +75,12 @@ test('unsafe HTML, entities and malformed tags are discarded without using a DOM
 
 test('overlapping roll-up captions retain new words once, including across steps', () => {
   const src = srt(
-    [0, 1.4, 'Open'], [0.6, 1.5, 'Open the file'], [1.4, 2.3, 'Open the file\nand click'],
-    [2.2, 3, 'and click\nSave'], [2.8, 3.2, 'Save.'], [2.9, 3.3, 'Save.'],
+    [0, 1.4, 'Open'],
+    [0.6, 1.5, 'Open the file'],
+    [1.4, 2.3, 'Open the file\nand click'],
+    [2.2, 3, 'and click\nSave'],
+    [2.8, 3.2, 'Save.'],
+    [2.9, 3.3, 'Save.'],
   )
   const out = mapCaptions(src, [0.8, 2.8])
   assert.deepEqual(out, { notes: ['Open the file', 'and click Save.'], cues: 6, unmatched: 0, truncated: 0 })
@@ -78,7 +93,9 @@ test('coincident speakers and repeated instructions after a pause are retained',
 
 test('Chinese punctuation and partial overlaps avoid duplicate words or extra spaces', () => {
   const src = srt(
-    [0, 1.2, '打开\n设置'], [1, 2.4, '设置\n然后点击'], [2.2, 3.5, '然后点击保存。'],
+    [0, 1.2, '打开\n设置'],
+    [1, 2.4, '设置\n然后点击'],
+    [2.2, 3.5, '然后点击保存。'],
     [3.6, 4.5, '完成！\n完成！'],
   )
   assert.deepEqual(mapCaptions(src, [2], 'zh').notes, ['打开设置然后点击保存。\n完成！'])
@@ -98,11 +115,20 @@ test('each cue uses its nearest midpoint, with earlier ties and stable duplicate
 
 test('outside cues and long gaps remain unmatched at millisecond precision', () => {
   const src = srt(
-    [0, 1, 'Outside.'], [7.999, 8.5, 'Before.'], [8, 9, 'First.'], [49, 51, 'Edge.'],
-    [49.001, 51.001, 'No anchor.'], [110, 112, 'Last.'], [111, 112.001, 'After.'], [0, 9999, 'Wrong movie.'],
+    [0, 1, 'Outside.'],
+    [7.999, 8.5, 'Before.'],
+    [8, 9, 'First.'],
+    [49, 51, 'Edge.'],
+    [49.001, 51.001, 'No anchor.'],
+    [110, 112, 'Last.'],
+    [111, 112.001, 'After.'],
+    [0, 9999, 'Wrong movie.'],
   )
   assert.deepEqual(mapCaptions(src, [20, 100]), {
-    notes: ['First.\nEdge.', 'Last.'], cues: 8, unmatched: 5, truncated: 0,
+    notes: ['First.\nEdge.', 'Last.'],
+    cues: 8,
+    unmatched: 5,
+    truncated: 0,
   })
 })
 
@@ -132,13 +158,15 @@ test('empty, undecodable or oversized input and invalid anchors give localized e
 
 test('the note limit is per step, counts once and never splits a surrogate pair', () => {
   const src = srt(
-    [0, 1, 'x'.repeat(1998) + '🐝 more'], [1, 2, 'additional text'],
-    [4, 5, 'z'.repeat(2000)], [6, 7, '野'.repeat(2010)],
+    [0, 1, 'x'.repeat(1998) + '🐝 more'],
+    [1, 2, 'additional text'],
+    [4, 5, 'z'.repeat(2000)],
+    [6, 7, '野'.repeat(2010)],
   )
   const out = mapCaptions(src, [0, 4, 7])
   assert.equal(out.truncated, 2)
   assert.equal(out.notes[0], 'x'.repeat(1998) + '…')
   assert.equal(out.notes[1], 'z'.repeat(2000))
   assert.equal(out.notes[2], '野'.repeat(1999) + '…')
-  assert.ok(out.notes.every(note => note.length <= 2000))
+  assert.ok(out.notes.every((note) => note.length <= 2000))
 })

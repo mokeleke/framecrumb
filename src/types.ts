@@ -12,9 +12,7 @@ export type Frame = {
 }
 
 export type Mark =
-  | (Rect & { kind: 'mask' })
-  | (Rect & { kind: 'box' })
-  | (Point & { kind: 'arrow'; end: Point })
+  (Rect & { kind: 'mask' }) | (Rect & { kind: 'box' }) | (Point & { kind: 'arrow'; end: Point })
 
 export type Step = Frame & {
   id: string
@@ -26,7 +24,7 @@ export type Step = Frame & {
   burned?: Rect[]
   videoId?: string
   /** In-memory provenance for a reusable CLI config. Never a locator or trace payload. */
-  trace?: { id:string; position:number; length:number; action:string; locale:Locale }
+  trace?: { id: string; position: number; length: number; action: string; locale: Locale }
 }
 
 export type Guide = {

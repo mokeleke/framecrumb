@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
-  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync,
-  rmSync, statSync, symlinkSync, writeFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -14,16 +22,21 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const metadata = readFileSync(join(root, 'action.yml'), 'utf8')
 const action = yaml.parse(metadata)
 const step = action.runs.steps[0]
-const bash = process.env.FRAMECRUMB_BASH || (process.platform === 'win32'
-  ? join(process.env.ProgramFiles ?? 'C:/Program Files', 'Git', 'bin', 'bash.exe')
-  : 'bash')
+const bash =
+  process.env.FRAMECRUMB_BASH ||
+  (process.platform === 'win32'
+    ? join(process.env.ProgramFiles ?? 'C:/Program Files', 'Git', 'bin', 'bash.exe')
+    : 'bash')
 const parent = realpathSync(tmpdir())
 const temp = mkdtempSync(join(parent, 'framecrumb-action-'))
 const consumer = join(temp, 'consumer project')
 
 function execute(command, args, options) {
   const result = spawnSync(command, args, {
-    encoding: 'utf8', windowsHide: true, timeout: 360_000, maxBuffer: 8 * 1024 * 1024,
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 360_000,
+    maxBuffer: 8 * 1024 * 1024,
     ...options,
   })
   if (result.error) throw result.error
@@ -47,7 +60,7 @@ function lint() {
   assert.equal(syntax.status, 0, syntax.log)
 
   const docs = readFileSync(join(root, 'docs/action.md'), 'utf8')
-  const workflows = [...docs.matchAll(/\x60{3}yaml\r?\n([\s\S]*?)\r?\n\x60{3}/g)].map(match => match[1])
+  const workflows = [...docs.matchAll(/\x60{3}yaml\r?\n([\s\S]*?)\r?\n\x60{3}/g)].map((match) => match[1])
   assert.equal(workflows.length, 2)
   // A project root lets actionlint resolve "uses: ./" and validate action.yml.
   mkdirSync(join(temp, '.git'))
@@ -63,7 +76,10 @@ function lint() {
       assert.equal(result.status, 0, result.log)
     }
   }
-  console.log('Checked metadata, Bash syntax and both examples' + (process.env.ACTIONLINT_BIN ? ' with actionlint.' : '.'))
+  console.log(
+    'Checked metadata, Bash syntax and both examples' +
+      (process.env.ACTIONLINT_BIN ? ' with actionlint.' : '.'),
+  )
 }
 
 // Supply only the explicit env bindings verified above. No expression evaluator
@@ -73,7 +89,9 @@ function run(inputs, error) {
   for (const [name, spec] of Object.entries(action.inputs))
     env['FC_' + name.toUpperCase()] = inputs[name] ?? spec.default ?? ''
   const result = execute(bash, ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-s'], {
-    cwd: consumer, env, input: step.run,
+    cwd: consumer,
+    env,
+    input: step.run,
   })
   if (error) {
     assert.notEqual(result.status, 0, 'Expected failure: ' + error)
@@ -84,8 +102,8 @@ function run(inputs, error) {
 }
 
 function integration() {
-  const file = path => join(consumer, path)
-  const read = path => readFileSync(file(path), 'utf8')
+  const file = (path) => join(consumer, path)
+  const read = (path) => readFileSync(file(path), 'utf8')
   mkdirSync(file('node_modules'), { recursive: true })
   const manifest = '{"name":"independent-consumer","private":true}\n'
   writeFileSync(file('package.json'), manifest)
@@ -95,12 +113,19 @@ function integration() {
     copyFileSync(join(root, 'examples/playwright/README.assets/step-0' + (index + 1) + '.png'), file(name))
   const readme = 'Manual introduction\n<!-- framecrumb:start -->\n<!-- framecrumb:end -->\nManual footer\n'
   writeFileSync(file('README.md'), readme)
-  writeFileSync(file('step copy.json'), JSON.stringify({
-    version: 1, steps: [{ title: 'Open settings' }, { title: 'Save changes' }],
-  }))
+  writeFileSync(
+    file('step copy.json'),
+    JSON.stringify({
+      version: 1,
+      steps: [{ title: 'Open settings' }, { title: 'Save changes' }],
+    }),
+  )
   const inputs = {
-    input: images.join('\r\n') + '\r\n', embed: 'README.md', config: 'step copy.json',
-    output: 'docs with spaces/guide.html\n\nwalkthrough.crumb\n', title: 'Guide $(exit 19) & "quotes"',
+    input: images.join('\r\n') + '\r\n',
+    embed: 'README.md',
+    config: 'step copy.json',
+    output: 'docs with spaces/guide.html\n\nwalkthrough.crumb\n',
+    title: 'Guide $(exit 19) & "quotes"',
   }
 
   run({ ...inputs, input: '' }, /Supply an input/)
@@ -126,7 +151,11 @@ function integration() {
   assert.ok(rendered.endsWith('<!-- framecrumb:end -->\nManual footer\n'))
   assert.ok(rendered.includes('Open settings') && rendered.includes('Save changes'))
   assert.equal(JSON.parse(read('walkthrough.crumb')).title, inputs.title)
-  for (const path of ['README.assets/step-01.png', 'README.assets/step-02.png', 'docs with spaces/guide.html'])
+  for (const path of [
+    'README.assets/step-01.png',
+    'README.assets/step-02.png',
+    'docs with spaces/guide.html',
+  ])
     assert.ok(statSync(file(path)).size > 1000, path)
   const before = statSync(file('README.md')).mtimeMs
   run(inputs)
@@ -144,8 +173,10 @@ function integration() {
 
 try {
   const options = process.argv.slice(2)
-  assert.ok(!options.length || (options.length === 1 && options[0] === '--lint-only'),
-    'Usage: node scripts/test-action.mjs [--lint-only]')
+  assert.ok(
+    !options.length || (options.length === 1 && options[0] === '--lint-only'),
+    'Usage: node scripts/test-action.mjs [--lint-only]',
+  )
   lint()
   if (!options.length) integration()
 } finally {

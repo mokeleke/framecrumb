@@ -19,8 +19,13 @@ function decode(frame: ReelFrame, opt: ReelOptions, index: number) {
     }
     const fail = () => {
       cleanup()
-      reject(new Error(opt.locale === 'zh'
-        ? `无法读取第 ${index + 1} 步的图片。` : `Could not read the image for step ${index + 1}.`))
+      reject(
+        new Error(
+          opt.locale === 'zh'
+            ? `无法读取第 ${index + 1} 步的图片。`
+            : `Could not read the image for step ${index + 1}.`,
+        ),
+      )
     }
     image.onload = () => {
       if (!validSize(image.naturalWidth, image.naturalHeight)) return fail()
@@ -36,9 +41,14 @@ function decode(frame: ReelFrame, opt: ReelOptions, index: number) {
 
 function png(canvas: HTMLCanvasElement, opt: ReelOptions) {
   return new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(blob => {
+    canvas.toBlob((blob) => {
       if (blob) resolve(blob)
-      else reject(new Error(opt.locale === 'zh' ? 'PNG 导出失败，请减少步骤后重试。' : 'PNG export failed. Try fewer steps.'))
+      else
+        reject(
+          new Error(
+            opt.locale === 'zh' ? 'PNG 导出失败，请减少步骤后重试。' : 'PNG export failed. Try fewer steps.',
+          ),
+        )
     }, 'image/png')
   })
 }
@@ -50,7 +60,8 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
   const canvas = document.createElement('canvas')
   try {
     const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: asGif })
-    if (!ctx) throw new Error(opt.locale === 'zh' ? '浏览器无法创建画布。' : 'Could not create an export canvas.')
+    if (!ctx)
+      throw new Error(opt.locale === 'zh' ? '浏览器无法创建画布。' : 'Could not create an export canvas.')
     const measure = noteLines.bind(null, ctx)
     const layout = asGif ? gifLayout(frames, opt.width, measure) : sheetLayout(frames, opt.width, measure)
     const { width, height, scale } = layout
@@ -76,7 +87,7 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
       }
       opt.onProgress?.((i + 1) / (frames.length + 1))
       // Leave time for the cancel button and the progress display.
-      await new Promise<void>(resolve => setTimeout(resolve, 0))
+      await new Promise<void>((resolve) => setTimeout(resolve, 0))
       opt.signal?.throwIfAborted()
     }
     const result = gif ? gif.finish() : await png(canvas, opt)

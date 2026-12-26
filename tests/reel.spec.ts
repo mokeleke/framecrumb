@@ -14,12 +14,18 @@ declare global {
 let bundle: string
 test.beforeAll(async () => {
   const buildResult = await build({
-    entryPoints: ['src/reel/index.ts'], bundle: true, write: false, format: 'iife', globalName: 'reel',
+    entryPoints: ['src/reel/index.ts'],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'reel',
   })
   bundle = buildResult.outputFiles[0].text
 })
 test.beforeEach(async ({ page }) => {
-  await page.route('http://localhost/reel-test', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }))
+  await page.route('http://localhost/reel-test', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }),
+  )
   await page.goto('http://localhost/reel-test')
   await page.addScriptTag({ content: bundle })
   await page.evaluate(() => {
@@ -33,10 +39,14 @@ test.beforeEach(async ({ page }) => {
       ctx.fillStyle = i === 0 ? '#ed551c' : '#2089cc'
       ctx.fillRect(width / 8, height / 8, width / 4, height / 4)
       ctx.fillStyle = 'black' // Already flattened by the caller.
-      ctx.fillRect(width * .4, height * .4, width * .2, height * .2)
+      ctx.fillRect(width * 0.4, height * 0.4, width * 0.2, height * 0.2)
       return {
-        width, height, src: canvas.toDataURL(), time: i * 1.25,
-        title: i + ' • Choose a file', note: '请核对日期和收件人。Check the date and recipient.',
+        width,
+        height,
+        src: canvas.toDataURL(),
+        time: i * 1.25,
+        title: i + ' • Choose a file',
+        note: '请核对日期和收件人。Check the date and recipient.',
       }
     }
   })
@@ -44,35 +54,55 @@ test.beforeEach(async ({ page }) => {
 
 test('Chromium decodes every looping GIF frame, including sparse and dense changes', async ({ page }) => {
   const layout = gifLayout([{ width: 640, height: 360, note: 'Note' } as ReelFrame], 640)
-  const result = await page.evaluate(async (top) => {
-    const frames = [window.reelFrame(0), window.reelFrame(1), window.reelFrame(2)]
-    const progress: number[] = []
-    const blob = await window.reel.makeGif(frames, {
-      title: 'Import a file', locale: 'en', credit: false, delayMs: 740, width: 640,
-      onProgress: n => progress.push(n),
-    })
-    const decoder = new ImageDecoder({ data: await blob.arrayBuffer(), type: blob.type })
-    await decoder.tracks.ready
-    const track = decoder.tracks.selectedTrack!
-    const canvas = document.createElement('canvas')
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-    const sample = (x: number, y: number) => [...ctx.getImageData(x, top + y, 1, 1).data]
-    const values = []
-    for (let i = 0; i < track.frameCount; i++) {
-      const { image } = await decoder.decode({ frameIndex: i })
-      canvas.width = image.displayWidth
-      canvas.height = image.displayHeight
-      ctx.drawImage(image, 0, 0)
-      values.push({ duration: image.duration, bg: sample(580, 180), patch: sample(150, 90), mask: sample(320, 180) })
-      image.close()
-    }
-    const loops = track.repetitionCount === Infinity
-    decoder.close()
-    return { type: blob.type, size: blob.size, progress, values, loops, width: canvas.width, height: canvas.height }
-  }, Math.round(layout.screen.y * layout.scale))
+  const result = await page.evaluate(
+    async (top) => {
+      const frames = [window.reelFrame(0), window.reelFrame(1), window.reelFrame(2)]
+      const progress: number[] = []
+      const blob = await window.reel.makeGif(frames, {
+        title: 'Import a file',
+        locale: 'en',
+        credit: false,
+        delayMs: 740,
+        width: 640,
+        onProgress: (n) => progress.push(n),
+      })
+      const decoder = new ImageDecoder({ data: await blob.arrayBuffer(), type: blob.type })
+      await decoder.tracks.ready
+      const track = decoder.tracks.selectedTrack!
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+      const sample = (x: number, y: number) => [...ctx.getImageData(x, top + y, 1, 1).data]
+      const values = []
+      for (let i = 0; i < track.frameCount; i++) {
+        const { image } = await decoder.decode({ frameIndex: i })
+        canvas.width = image.displayWidth
+        canvas.height = image.displayHeight
+        ctx.drawImage(image, 0, 0)
+        values.push({
+          duration: image.duration,
+          bg: sample(580, 180),
+          patch: sample(150, 90),
+          mask: sample(320, 180),
+        })
+        image.close()
+      }
+      const loops = track.repetitionCount === Infinity
+      decoder.close()
+      return {
+        type: blob.type,
+        size: blob.size,
+        progress,
+        values,
+        loops,
+        width: canvas.width,
+        height: canvas.height,
+      }
+    },
+    Math.round(layout.screen.y * layout.scale),
+  )
   expect(result.type).toBe('image/gif')
   expect(result.size).toBeLessThan(150_000)
-  expect(result.progress).toEqual([0, .25, .5, .75, 1])
+  expect(result.progress).toEqual([0, 0.25, 0.5, 0.75, 1])
   expect(result.loops).toBe(true)
   expect(result.width).toBe(640)
   expect(result.height).toBe(layout.height)
@@ -85,28 +115,49 @@ test('Chromium decodes every looping GIF frame, including sparse and dense chang
   }
 })
 
-test('PNG decodes with readable mixed-aspect frames in source order and no missing masks', async ({ page }) => {
-  const sizes = [[640, 360], [240, 500], [360, 360], [810, 425]]
-  const inputs = sizes.map(([width, height], i) => ({ width, height, note: i === 0 ? 'long' : 'short' } as ReelFrame))
-  const layout = sheetLayout(inputs, 1820, text => text === 'long' ? 2 : 1)
-  const result = await page.evaluate(async ({ sizes, layout }) => {
-    const frames = sizes.map(([width, height], i) => window.reelFrame(i, width, height))
-    frames.forEach((frame, i) => { frame.note = i === 0 ? '👨‍👩‍👧‍👦'.repeat(500) : 'Done' })
-    frames[1].title = '添加日程'.repeat(2000)
-    const blob = await window.reel.makeSheet(frames, { title: '安排例会', credit: true, locale: 'zh', width: 1820 })
-    const bitmap = await createImageBitmap(blob)
-    const canvas = document.createElement('canvas')
-    canvas.width = bitmap.width
-    canvas.height = bitmap.height
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-    ctx.drawImage(bitmap, 0, 0)
-    bitmap.close()
-    const values = layout.cells.map(({ x, y, w, h }) => {
-      const sample = (fraction: number) => [...ctx.getImageData((x + w * fraction) * layout.scale, (y + h * .5) * layout.scale, 1, 1).data]
-      return { center: sample(.5), edge: sample(.75) }
-    })
-    return { type: blob.type, values, w: canvas.width, h: canvas.height }
-  }, { sizes, layout })
+test('PNG decodes with readable mixed-aspect frames in source order and no missing masks', async ({
+  page,
+}) => {
+  const sizes = [
+    [640, 360],
+    [240, 500],
+    [360, 360],
+    [810, 425],
+  ]
+  const inputs = sizes.map(
+    ([width, height], i) => ({ width, height, note: i === 0 ? 'long' : 'short' }) as ReelFrame,
+  )
+  const layout = sheetLayout(inputs, 1820, (text) => (text === 'long' ? 2 : 1))
+  const result = await page.evaluate(
+    async ({ sizes, layout }) => {
+      const frames = sizes.map(([width, height], i) => window.reelFrame(i, width, height))
+      frames.forEach((frame, i) => {
+        frame.note = i === 0 ? '👨‍👩‍👧‍👦'.repeat(500) : 'Done'
+      })
+      frames[1].title = '添加日程'.repeat(2000)
+      const blob = await window.reel.makeSheet(frames, {
+        title: '安排例会',
+        credit: true,
+        locale: 'zh',
+        width: 1820,
+      })
+      const bitmap = await createImageBitmap(blob)
+      const canvas = document.createElement('canvas')
+      canvas.width = bitmap.width
+      canvas.height = bitmap.height
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+      ctx.drawImage(bitmap, 0, 0)
+      bitmap.close()
+      const values = layout.cells.map(({ x, y, w, h }) => {
+        const sample = (fraction: number) => [
+          ...ctx.getImageData((x + w * fraction) * layout.scale, (y + h * 0.5) * layout.scale, 1, 1).data,
+        ]
+        return { center: sample(0.5), edge: sample(0.75) }
+      })
+      return { type: blob.type, values, w: canvas.width, h: canvas.height }
+    },
+    { sizes, layout },
+  )
   expect(result.type).toBe('image/png')
   expect([result.w, result.h]).toEqual([layout.width, layout.height])
   result.values.forEach(({ center, edge }, i) => {
@@ -145,20 +196,32 @@ test('the credit toggle removes the mark and wordmark from both file formats', a
   expect(counts[3]).toBeGreaterThan(20)
 })
 
-test('both exporters cancel cleanly and reject corrupt or remote inputs without a request', async ({ page }) => {
+test('both exporters cancel cleanly and reject corrupt or remote inputs without a request', async ({
+  page,
+}) => {
   const requests: string[] = []
-  page.on('request', req => requests.push(req.url()))
+  page.on('request', (req) => requests.push(req.url()))
   const result = await page.evaluate(async () => {
     const step = window.reelFrame(0)
     const options = { title: 'Test', locale: 'en' as const, credit: false }
     const errors: string[] = []
     for (const create of [window.reel.makeGif, window.reel.makeSheet]) {
       const controller = new AbortController()
-      const abort = { ...options, signal: controller.signal, onProgress: (n: number) => { if (n > 0) controller.abort() } }
-      await create([step, step], abort).catch(error => errors.push(error.name))
-      await create([step], abort).catch(error => errors.push(error.name))
-      await create([{ ...step, src: 'data:image/png;base64,YQ==' }], options).catch(error => errors.push(error.name))
-      await create([{ ...step, src: 'https://example.invalid/test.png' }], options).catch(error => errors.push(error.name))
+      const abort = {
+        ...options,
+        signal: controller.signal,
+        onProgress: (n: number) => {
+          if (n > 0) controller.abort()
+        },
+      }
+      await create([step, step], abort).catch((error) => errors.push(error.name))
+      await create([step], abort).catch((error) => errors.push(error.name))
+      await create([{ ...step, src: 'data:image/png;base64,YQ==' }], options).catch((error) =>
+        errors.push(error.name),
+      )
+      await create([{ ...step, src: 'https://example.invalid/test.png' }], options).catch((error) =>
+        errors.push(error.name),
+      )
     }
     return errors
   })
@@ -173,7 +236,12 @@ test('48 steps fit, finish, and leave caller-owned object URLs usable', async ({
     const source = await (await fetch(step.src)).blob()
     const src = URL.createObjectURL(source)
     try {
-      const frames = Array.from({ length: 48 }, (_, i) => ({ ...step, src, time: i, title: 'Step ' + (i + 1) }))
+      const frames = Array.from({ length: 48 }, (_, i) => ({
+        ...step,
+        src,
+        time: i,
+        title: 'Step ' + (i + 1),
+      }))
       const opt = { title: 'Stress test', locale: 'en' as const, credit: false }
       const sheet = await window.reel.makeSheet(frames, opt)
       const png = await createImageBitmap(sheet)
@@ -187,7 +255,9 @@ test('48 steps fit, finish, and leave caller-owned object URLs usable', async ({
       last.image.close()
       decoder.close()
       return { pixels, count, bytes: gif.size, retained: (await fetch(src)).ok }
-    } finally { URL.revokeObjectURL(src) }
+    } finally {
+      URL.revokeObjectURL(src)
+    }
   })
   expect(sizes.pixels).toBeLessThanOrEqual(14_000_000)
   expect(sizes.count).toBe(48)

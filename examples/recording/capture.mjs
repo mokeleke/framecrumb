@@ -34,7 +34,7 @@ async function checklist(page) {
       <path d="M18 18L22 39 26 32 31 41 35 39 30 30 38 30Z" fill="#172022" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
     </svg>`
     document.body.append(pointer)
-    document.addEventListener('pointermove', e => {
+    document.addEventListener('pointermove', (e) => {
       pointer.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px)'
     })
     const ring = pointer.querySelector('circle')
@@ -46,10 +46,11 @@ async function checklist(page) {
 async function record(browser, path) {
   const page = await browser.newPage({ viewport, offline: true, locale: 'en-US', deviceScaleFactor: 1 })
   await checklist(page)
-  const tab = name => page.getByRole('tab', { name, exact: true })
+  const tab = (name) => page.getByRole('tab', { name, exact: true })
   const item = page.getByRole('checkbox', { name: 'Record the walkthrough' })
   const rows = page.getByRole('checkbox')
-  let x = 420, y = 118
+  let x = 420,
+    y = 118
   await page.mouse.move(x, y)
   await expect(rows).toHaveCount(4)
   await page.screencast.start({ path, size: viewport, fps: 15, quality: 90 })
@@ -60,9 +61,10 @@ async function record(browser, path) {
     const began = performance.now()
     const box = await target.boundingBox()
     assert.ok(box)
-    const endX = box.x + left, endY = box.y + box.height / 2
+    const endX = box.x + left,
+      endY = box.y + box.height / 2
     for (let i = 1; i <= 12; ++i) {
-      const fraction = (1 - Math.cos(i * Math.PI / 12)) / 2
+      const fraction = (1 - Math.cos((i * Math.PI) / 12)) / 2
       await page.mouse.move(x + (endX - x) * fraction, y + (endY - y) * fraction)
     }
     x = endX
@@ -97,36 +99,66 @@ async function record(browser, path) {
 async function compact(directory) {
   const metadata = new URL('browsers.json', import.meta.resolve('playwright-core/package.json'))
   const { browsers } = JSON.parse(await readFile(metadata, 'utf8'))
-  const { revision } = browsers.find(entry => entry.name === 'ffmpeg')
+  const { revision } = browsers.find((entry) => entry.name === 'ffmpeg')
   const cache = chromium.executablePath().split(/[\\/]chromium-\d+[\\/]/)[0]
   const binary = { win32: 'ffmpeg-win64.exe', darwin: 'ffmpeg-mac', linux: 'ffmpeg-linux' }[process.platform]
   const ffmpeg = join(cache, 'ffmpeg-' + revision, binary)
-  execFileSync(ffmpeg, [
-    '-loglevel', 'error', '-i', join(directory, 'capture.webm'), '-map_metadata', '-1', '-an',
-    '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '22', '-deadline', 'good', '-cpu-used', '3',
-    '-g', '75', '-y', join(directory, 'sample.webm'),
-  ], { windowsHide: true })
+  execFileSync(
+    ffmpeg,
+    [
+      '-loglevel',
+      'error',
+      '-i',
+      join(directory, 'capture.webm'),
+      '-map_metadata',
+      '-1',
+      '-an',
+      '-c:v',
+      'libvpx-vp9',
+      '-b:v',
+      '0',
+      '-crf',
+      '22',
+      '-deadline',
+      'good',
+      '-cpu-used',
+      '3',
+      '-g',
+      '75',
+      '-y',
+      join(directory, 'sample.webm'),
+    ],
+    { windowsHide: true },
+  )
 }
 
 function srt(times, language) {
-  const format = ms => new Date(ms).toISOString().slice(11, 23).replace('.', ',')
-  return captions.map((pair, i) =>
-    `${i + 1}\n${format(times[i])} --> ${format(times[i + 1])}\n${pair[language]}\n`).join('\n')
+  const format = (ms) => new Date(ms).toISOString().slice(11, 23).replace('.', ',')
+  return captions
+    .map((pair, i) => `${i + 1}\n${format(times[i])} --> ${format(times[i + 1])}\n${pair[language]}\n`)
+    .join('\n')
 }
 
 async function verify(browser, directory, boundaries) {
   const file = join(directory, 'sample.webm')
   const video = await readFile(file)
   const page = await browser.newPage({ offline: true, viewport: { width: 1440, height: 920 } })
-  const metadata = await page.evaluate(async src => {
-    const element = document.createElement('video')
-    element.src = src
-    await new Promise((resolve, reject) => {
-      element.onloadedmetadata = resolve
-      element.onerror = reject
-    })
-    return { width: element.videoWidth, height: element.videoHeight, ms: Math.round(element.duration * 1000) }
-  }, 'data:video/webm;base64,' + video.toString('base64'))
+  const metadata = await page.evaluate(
+    async (src) => {
+      const element = document.createElement('video')
+      element.src = src
+      await new Promise((resolve, reject) => {
+        element.onloadedmetadata = resolve
+        element.onerror = reject
+      })
+      return {
+        width: element.videoWidth,
+        height: element.videoHeight,
+        ms: Math.round(element.duration * 1000),
+      }
+    },
+    'data:video/webm;base64,' + video.toString('base64'),
+  )
   assert.equal(metadata.width, viewport.width)
   assert.equal(metadata.height, viewport.height)
   assert.ok(metadata.ms >= 8000 && metadata.ms <= 14000)
@@ -146,23 +178,31 @@ async function verify(browser, directory, boundaries) {
     const download = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Save project' }).click()
     const { frames } = JSON.parse(await readFile(await (await download).path(), 'utf8'))
-    assert.deepEqual(frames.map(frame => frame.note), captions.map(pair => pair[language]))
-    const cueTimes = [...(await readFile(subtitles, 'utf8')).matchAll(/(\d\d:\d\d:\d\d,\d{3}) --> (\d\d:\d\d:\d\d,\d{3})/g)]
-    const ms = stamp => Date.parse('1970-01-01T' + stamp.replace(',', '.') + 'Z')
+    assert.deepEqual(
+      frames.map((frame) => frame.note),
+      captions.map((pair) => pair[language]),
+    )
+    const cueTimes = [
+      ...(await readFile(subtitles, 'utf8')).matchAll(/(\d\d:\d\d:\d\d,\d{3}) --> (\d\d:\d\d:\d\d,\d{3})/g),
+    ]
+    const ms = (stamp) => Date.parse('1970-01-01T' + stamp.replace(',', '.') + 'Z')
     frames.forEach(({ time }, i) => {
       assert.ok(time * 1000 >= ms(cueTimes[i][1]) && time * 1000 < ms(cueTimes[i][2]))
     })
-    console.log(name, frames.map(f => f.time.toFixed(2)).join(', '), 's')
+    console.log(name, frames.map((f) => f.time.toFixed(2)).join(', '), 's')
   }
   await page.close()
 }
 
 const args = process.argv.slice(2)
-if (args.length && (args.length !== 1 || args[0] !== '--check')) throw new Error('Usage: node examples/recording/capture.mjs [--check]')
+if (args.length && (args.length !== 1 || args[0] !== '--check'))
+  throw new Error('Usage: node examples/recording/capture.mjs [--check]')
 const check = args[0] === '--check'
 const directory = check ? here : join(here, '.local')
 if (!check) await mkdir(directory, { recursive: true })
-const browser = await chromium.launch({ args: ['--disable-lcd-text', '--font-render-hinting=none', '--force-color-profile=srgb'] })
+const browser = await chromium.launch({
+  args: ['--disable-lcd-text', '--font-render-hinting=none', '--force-color-profile=srgb'],
+})
 try {
   const times = check ? undefined : await record(browser, join(directory, 'capture.webm'))
   if (!check) await compact(directory)

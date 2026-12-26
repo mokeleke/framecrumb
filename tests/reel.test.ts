@@ -1,9 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { MAX_STEPS } from '../src/types.ts'
-import {
-  HEADER, checkFrames, gifLayout, sheetLayout, timecode, type ReelFrame,
-} from '../src/reel/layout.ts'
+import { HEADER, checkFrames, gifLayout, sheetLayout, timecode, type ReelFrame } from '../src/reel/layout.ts'
 
 function frame(width = 1280, height = 720): ReelFrame {
   return { width, height, title: 'Title', note: 'Note', time: 1.5, src: 'blob:prepared' }
@@ -12,11 +10,16 @@ function frame(width = 1280, height = 720): ReelFrame {
 test('reel limits reject empty, oversized and non-local inputs before decoding', () => {
   assert.throws(() => checkFrames([], 'zh'), RangeError)
   assert.throws(() => checkFrames(Array(MAX_STEPS + 1).fill(frame()), 'en'), RangeError)
-  for (const width of [0, -2, .5, NaN, Infinity, 100_000]) {
+  for (const width of [0, -2, 0.5, NaN, Infinity, 100_000]) {
     assert.throws(() => checkFrames([frame(width)], 'en'), RangeError)
   }
   assert.throws(() => checkFrames([frame(12000, 12000)], 'zh'), RangeError)
-  for (const src of ['https://example.org/private.png', '//example.org', 'data:image/svg+xml;base64,AAAA', '']) {
+  for (const src of [
+    'https://example.org/private.png',
+    '//example.org',
+    'data:image/svg+xml;base64,AAAA',
+    '',
+  ]) {
     assert.throws(() => checkFrames([{ ...frame(), src }], 'en'), TypeError)
   }
   assert.doesNotThrow(() => checkFrames(Array(MAX_STEPS).fill(frame()), 'en'))

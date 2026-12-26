@@ -10,7 +10,7 @@ import { gunzipSync } from 'node:zlib'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const packer = new URL('../scripts/pack-cli.mjs', import.meta.url).href
 type Packed = { path: string; bytes: number; sha256: string }
-const { packCli } = await import(packer) as { packCli: (options: { output: string }) => Promise<Packed> }
+const { packCli } = (await import(packer)) as { packCli: (options: { output: string }) => Promise<Packed> }
 
 // Read the small, fixed ustar subset independently of the packer. No files from
 // the archive are extracted or executed by the unit suite.
@@ -26,11 +26,20 @@ function inspect(archive: Buffer) {
     assert.equal(header.toString('ascii', 257, 263), 'ustar\0')
     assert.equal(header[156], 48, 'only regular files')
     assert.equal(octal(100, 8), name === 'package/bin/framecrumb.mjs' ? 0o755 : 0o644)
-    for (const [at, width] of [[108, 8], [116, 8], [136, 12]]) assert.equal(octal(at, width), 0)
+    for (const [at, width] of [
+      [108, 8],
+      [116, 8],
+      [136, 12],
+    ])
+      assert.equal(octal(at, width), 0)
     const size = octal(124, 12)
     const checksum = octal(148, 8)
     header.fill(32, 148, 156)
-    assert.equal(header.reduce((sum, byte) => sum + byte, 0), checksum, name)
+    assert.equal(
+      header.reduce((sum, byte) => sum + byte, 0),
+      checksum,
+      name,
+    )
     assert.ok(size > 0 && size < 1024 * 1024)
     assert.ok(!files.has(name))
     offset += 512
@@ -41,22 +50,35 @@ function inspect(archive: Buffer) {
   return files
 }
 
-test('release CLI is reproducible, executable and independent of checkout paths and build dependencies', async t => {
+test('release CLI is reproducible, executable and independent of checkout paths and build dependencies', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'framecrumb cli package-'))
   const paths = [join(dir, 'first.tgz'), join(dir, 'second.tgz')]
   t.after(async () => {
-    await Promise.all(paths.map(path => unlink(path).catch(error => { if (error.code !== 'ENOENT') throw error })))
+    await Promise.all(
+      paths.map((path) =>
+        unlink(path).catch((error) => {
+          if (error.code !== 'ENOENT') throw error
+        }),
+      ),
+    )
     await rmdir(dir)
   })
-  const results = await Promise.all(paths.map(output => packCli({ output })))
-  const [archive, other] = await Promise.all(paths.map(path => readFile(path)))
+  const results = await Promise.all(paths.map((output) => packCli({ output })))
+  const [archive, other] = await Promise.all(paths.map((path) => readFile(path)))
   assert.deepEqual(archive, other)
   const sha256 = createHash('sha256').update(archive).digest('hex')
-  assert.deepEqual(results, paths.map(path => ({ path, bytes: archive.length, sha256 })))
+  assert.deepEqual(
+    results,
+    paths.map((path) => ({ path, bytes: archive.length, sha256 })),
+  )
   const files = inspect(archive)
   assert.deepEqual([...files.keys()].sort(), [
-    'package/LICENSE', 'package/README.md', 'package/THIRD_PARTY_NOTICES.txt',
-    'package/bin/framecrumb.mjs', 'package/lib/browser.js', 'package/package.json',
+    'package/LICENSE',
+    'package/README.md',
+    'package/THIRD_PARTY_NOTICES.txt',
+    'package/bin/framecrumb.mjs',
+    'package/lib/browser.js',
+    'package/package.json',
   ])
   for (const source of files.values()) {
     assert.ok(!source.includes(root) && !source.includes(root.replaceAll('\\', '/')))
@@ -65,7 +87,10 @@ test('release CLI is reproducible, executable and independent of checkout paths 
   const pkg = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
   const release = JSON.parse(files.get('package/package.json')!)
   assert.deepEqual(release.bin, { framecrumb: 'bin/framecrumb.mjs' })
-  assert.deepEqual(release.dependencies, { fflate: pkg.dependencies.fflate, playwright: pkg.devDependencies.playwright })
+  assert.deepEqual(release.dependencies, {
+    fflate: pkg.dependencies.fflate,
+    playwright: pkg.devDependencies.playwright,
+  })
   assert.equal(release.version, pkg.version)
   assert.equal(release.name, 'framecrumb')
   assert.equal(release.private, true)
@@ -79,6 +104,10 @@ test('release CLI is reproducible, executable and independent of checkout paths 
   assert.match(files.get('package/LICENSE')!, /MIT License/)
   for (const name of ['fflate', 'gifenc', 'esbuild', 'playwright'])
     assert.ok(files.get('package/THIRD_PARTY_NOTICES.txt')!.includes(name + ' '))
-  assert.ok(files.get('package/README.md')!.includes('playwright@' + release.dependencies.playwright + ' install --only-shell chromium'))
+  assert.ok(
+    files
+      .get('package/README.md')!
+      .includes('playwright@' + release.dependencies.playwright + ' install --only-shell chromium'),
+  )
   await assert.rejects(packCli({ output: join(dir, 'package.json') }), /Choose a .tgz/)
 })

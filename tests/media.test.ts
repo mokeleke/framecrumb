@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { sampleTimes, SCAN_HEIGHT as H, SCAN_WIDTH as W, selectScenes, thumbnail, type Sample } from '../src/media/detection.ts'
+import {
+  sampleTimes,
+  SCAN_HEIGHT as H,
+  SCAN_WIDTH as W,
+  selectScenes,
+  thumbnail,
+  type Sample,
+} from '../src/media/detection.ts'
 
 // All synthetic artwork is generated in memory. Coordinates use the detector's grid.
 type Box = [x: number, y: number, width: number, height: number, rgb: number]
@@ -42,8 +49,9 @@ test('sampling is bounded, ordered and stays inside even very short videos', () 
 })
 
 test('a static frame stays single despite codec noise, pointer movement and a one-frame flash', () => {
-  const pointer = Array.from({ length: 22 }, (_, i) => image(i % 2 ? 0xeeeeec : 0xf3f3f4,
-    [8 + 7 * i, 54, 3, 3, 0x111111]))
+  const pointer = Array.from({ length: 22 }, (_, i) =>
+    image(i % 2 ? 0xeeeeec : 0xf3f3f4, [8 + 7 * i, 54, 3, 3, 0x111111]),
+  )
   pointer[8] = done
   for (const detail of ['few', 'balanced', 'more'] as const) {
     assert.equal(selectScenes(timeline(pointer), detail, 24).length, 1)
@@ -68,8 +76,10 @@ test('a moving cursor never hides a real menu, even when crossing adjacent cells
   for (const size of [2, 3, 4]) {
     for (const stride of [2, 4, 7, 12, 17]) {
       const frames = Array.from({ length: 18 }, (_, i) => {
-        const pointer: Box = [8 + (i * stride) % 165, 56, size, size, 0]
-        return i >= 6 && i < 12 ? image(undefined, pointer, [135, 15, 12, 9, 0x17191d]) : image(undefined, pointer)
+        const pointer: Box = [8 + ((i * stride) % 165), 56, size, size, 0]
+        return i >= 6 && i < 12
+          ? image(undefined, pointer, [135, 15, 12, 9, 0x17191d])
+          : image(undefined, pointer)
       })
       assert.equal(selectScenes(timeline(frames), 'balanced', 24).length, 3)
     }
@@ -93,8 +103,9 @@ test('a series of small additions favors the completed text before submitting', 
 })
 
 test('long scrolling transitions and short modal flashes do not become instructions', () => {
-  const scrolling = Array.from({ length: 16 }, (_, i) => image(undefined,
-    [0, 5 * i, W, 20, 0x101325], [5, 2 + 5 * i, 36, 7, 0xff3344]))
+  const scrolling = Array.from({ length: 16 }, (_, i) =>
+    image(undefined, [0, 5 * i, W, 20, 0x101325], [5, 2 + 5 * i, 36, 7, 0xff3344]),
+  )
   const frames = timeline([...hold(idle), ...scrolling, ...hold(done)])
   const chosen = selectScenes(frames, 'balanced', 24)
   assert.equal(chosen.length, 2)
@@ -123,15 +134,23 @@ test('small hue changes remain detectable in More, and Few rejects short stops',
 
 test('full motion yields just the endpoints, and a capped selection covers the whole clip', () => {
   const moving = timeline([idle, menu, done, image(0x222222), image(0xceaa66)])
-  assert.deepEqual(selectScenes(moving, 'balanced', 24).map(scene => scene.time),
-    [moving[0].time, moving.at(-1)!.time])
-  const frames = timeline([idle, done, menu, idle, done, menu, idle].flatMap(sample => hold(sample)))
+  assert.deepEqual(
+    selectScenes(moving, 'balanced', 24).map((scene) => scene.time),
+    [moving[0].time, moving.at(-1)!.time],
+  )
+  const frames = timeline([idle, done, menu, idle, done, menu, idle].flatMap((sample) => hold(sample)))
   const all = selectScenes(frames, 'balanced', 24)
   const capped = selectScenes(frames, 'balanced', 3)
   assert.equal(all.length, 7)
   // The exact midpoint repeats the starting screen. The previous menu is more useful.
-  assert.deepEqual(capped.map(s => s.time), [all[0].time, all[2].time, all[6].time])
-  assert.deepEqual(selectScenes(frames, 'balanced', 2).map(s => s.time), [all[0].time, all[5].time])
+  assert.deepEqual(
+    capped.map((s) => s.time),
+    [all[0].time, all[2].time, all[6].time],
+  )
+  assert.deepEqual(
+    selectScenes(frames, 'balanced', 2).map((s) => s.time),
+    [all[0].time, all[5].time],
+  )
   assert.equal(selectScenes(frames, 'balanced', 1).length, 1)
   assert.deepEqual(selectScenes([idle], 'balanced', 24), [{ time: 0 }])
   assert.deepEqual(selectScenes([], 'balanced', 24), [])

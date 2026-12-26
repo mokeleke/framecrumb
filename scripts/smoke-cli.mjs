@@ -1,7 +1,18 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { accessSync, constants, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync,
-  realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  accessSync,
+  constants,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,13 +25,14 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const parent = realpathSync(tmpdir())
 const temp = mkdtempSync(join(parent, 'framecrumb-release-'))
 const consumer = join(temp, 'consumer project')
-const file = path => join(consumer, path)
-const read = path => readFileSync(file(path), 'utf8')
+const file = (path) => join(consumer, path)
+const read = (path) => readFileSync(file(path), 'utf8')
 const windows = process.platform === 'win32'
 // Avoid a shell and its quoting rules for the path to the tarball. npm.cmd on
 // Windows is a wrapper around the same Node program.
 const npmCli = process.env.npm_execpath?.endsWith('npm-cli.js')
-  ? process.env.npm_execpath : join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js')
+  ? process.env.npm_execpath
+  : join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js')
 const npm = windows ? [process.execPath, npmCli] : ['npm']
 const env = {
   ...process.env,
@@ -35,7 +47,11 @@ delete env.NODE_PATH
 
 function run([command, ...args], { error, extraEnv } = {}) {
   const result = spawnSync(command, args, {
-    cwd: consumer, encoding: 'utf8', windowsHide: true, env: { ...env, ...extraEnv }, timeout: 300_000,
+    cwd: consumer,
+    encoding: 'utf8',
+    windowsHide: true,
+    env: { ...env, ...extraEnv },
+    timeout: 300_000,
   })
   if (result.error) throw result.error
   const log = result.stdout + result.stderr
@@ -53,12 +69,25 @@ try {
   for (const path of [env.npm_config_userconfig, env.npm_config_globalconfig]) writeFileSync(path, '')
   const original = '{"name":"test-consumer","private":true}\n'
   writeFileSync(file('package.json'), original)
-  run([...npm, 'install', '--prefix', consumer, '--no-save', '--no-package-lock',
-    '--no-audit', '--no-fund', '--ignore-scripts', archive])
+  run([
+    ...npm,
+    'install',
+    '--prefix',
+    consumer,
+    '--no-save',
+    '--no-package-lock',
+    '--no-audit',
+    '--no-fund',
+    '--ignore-scripts',
+    archive,
+  ])
   const installed = JSON.parse(read('node_modules/framecrumb/package.json'))
   assert.equal(installed.version, pkg.version)
   assert.equal(installed.scripts, undefined)
-  assert.deepEqual(installed.dependencies, { fflate: pkg.dependencies.fflate, playwright: pkg.devDependencies.playwright })
+  assert.deepEqual(installed.dependencies, {
+    fflate: pkg.dependencies.fflate,
+    playwright: pkg.devDependencies.playwright,
+  })
   assert.ok(!existsSync(file('node_modules/esbuild')))
   const bin = file('node_modules/.bin/framecrumb')
   if (windows) {
@@ -77,8 +106,10 @@ try {
   copyFileSync(join(root, 'examples/playwright/README.assets/step-01.png'), file(image))
   const command = [...cli, image, '--title', 'Quick start', '-o', 'guide.md', '-o', 'guide.html']
   const missing = join(temp, 'missing browsers')
-  run(command, { extraEnv: { PLAYWRIGHT_BROWSERS_PATH: missing },
-    error: /Chromium is missing\. Run npx playwright@[\d.]+ install --only-shell chromium/ })
+  run(command, {
+    extraEnv: { PLAYWRIGHT_BROWSERS_PATH: missing },
+    error: /Chromium is missing\. Run npx playwright@[\d.]+ install --only-shell chromium/,
+  })
   assert.ok(!existsSync(missing) && !existsSync(file('guide.md')))
   console.log('Missing Chromium reports a manual installation command without downloading anything.')
 

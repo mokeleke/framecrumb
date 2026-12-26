@@ -16,15 +16,18 @@ const ROLL_MS = 250
 type Anchor = { time: number; index: number }
 
 function closest(cue: Cue, anchors: Anchor[]) {
-  if (!anchors.length || cue.start < anchors[0].time - EDGE_MS || cue.end > anchors.at(-1)!.time + EDGE_MS) return
+  if (!anchors.length || cue.start < anchors[0].time - EDGE_MS || cue.end > anchors.at(-1)!.time + EDGE_MS)
+    return
   const midpoint = (cue.start + cue.end) / 2
-  let lo = 0, hi = anchors.length
+  let lo = 0,
+    hi = anchors.length
   while (lo < hi) {
     const middle = Math.floor((lo + hi) / 2)
     if (anchors[middle].time < midpoint) lo = middle + 1
     else hi = middle
   }
-  const left = anchors[lo - 1], right = anchors[lo]
+  const left = anchors[lo - 1],
+    right = anchors[lo]
   const winner = left && (!right || midpoint - left.time <= right.time - midpoint) ? left : right
   if (Math.abs(winner.time - midpoint) <= GAP_MS) return winner.index
 }
@@ -72,7 +75,11 @@ export function mapCaptions(text: string, times: readonly number[], locale: Loca
   for (const [index, time] of times.entries()) {
     const ms = Math.round(time * 1000)
     if (!Number.isFinite(time) || !Number.isSafeInteger(ms) || time < 0 || time < previousTime) {
-      throw new RangeError(locale === 'zh' ? '步骤时间必须为按升序排列的非负秒数。' : 'Step times must be non-negative seconds in ascending order.')
+      throw new RangeError(
+        locale === 'zh'
+          ? '步骤时间必须为按升序排列的非负秒数。'
+          : 'Step times must be non-negative seconds in ascending order.',
+      )
     }
     if (anchors.at(-1)?.time !== ms) anchors.push({ time: ms, index })
     previousTime = time
@@ -95,8 +102,12 @@ export function mapCaptions(text: string, times: readonly number[], locale: Loca
     const seenUntil = seen.get(cue.text) ?? -Infinity
     seen.set(cue.text, Math.max(cue.end, seenUntil))
     const rolling = previous && cue.start <= previous.end + ROLL_MS
-    const value = cue.start <= seenUntil + ROLL_MS ? '' :
-      rolling && previous ? newWords(previous.text, cue.text) : cue.text
+    const value =
+      cue.start <= seenUntil + ROLL_MS
+        ? ''
+        : rolling && previous
+          ? newWords(previous.text, cue.text)
+          : cue.text
     previous = cue
     if (!value) continue
     // A final punctuation-only update belongs with the phrase it completes.

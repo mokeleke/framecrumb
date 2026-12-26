@@ -9,21 +9,41 @@ import { applyRecipe, template, validateRecipe } from '../src/cli/recipe'
 import type { Guide } from '../src/types'
 
 const cli = fileURLToPath(new URL('../bin/framecrumb.mjs', import.meta.url))
-const run = (...args: string[]) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf-8', windowsHide: true })
+const run = (...args: string[]) =>
+  spawnSync(process.execPath, [cli, ...args], { encoding: 'utf-8', windowsHide: true })
 const original: Guide = {
   title: 'A guide',
-  steps: [{
-    id: 'a', title: 'Click the button', note: '', marks: [], width: 100, height: 60,
-    pin: { x: 0.6, y: 0.8 }, time: 4.1, src: 'pixels-must-stay-out-of-the-config',
-  }],
+  steps: [
+    {
+      id: 'a',
+      title: 'Click the button',
+      note: '',
+      marks: [],
+      width: 100,
+      height: 60,
+      pin: { x: 0.6, y: 0.8 },
+      time: 4.1,
+      src: 'pixels-must-stay-out-of-the-config',
+    },
+  ],
 }
 
 test('config keeps source pixels and inferred positions out of editable copy', () => {
-  const recipe = validateRecipe({
-    title: 'Save time',
-    marks: [{ kind: 'mask', x: 0, y: 0, w: 0.1, h: 0.2 }],
-    steps: [{ title: 'Save', note: 'Check the result', marks: [{ kind: 'arrow', x: 0.5, y: 0.4, end: { x: 0.2, y: 0.2 } }] }],
-  }, 'trace', 48)
+  const recipe = validateRecipe(
+    {
+      title: 'Save time',
+      marks: [{ kind: 'mask', x: 0, y: 0, w: 0.1, h: 0.2 }],
+      steps: [
+        {
+          title: 'Save',
+          note: 'Check the result',
+          marks: [{ kind: 'arrow', x: 0.5, y: 0.4, end: { x: 0.2, y: 0.2 } }],
+        },
+      ],
+    },
+    'trace',
+    48,
+  )
   const edited = applyRecipe(original, recipe)
   assert.equal(edited.title, 'Save time')
   assert.equal(edited.steps[0].marks.length, 2)
@@ -44,9 +64,15 @@ test('config rejects stale actions, typos, missing video timestamps and invalid 
   assert.throws(() => validateRecipe({ steps: [{ at: 0 }] }, 'images', 48), /Only a video/)
   assert.throws(() => validateRecipe({ steps: [{ at: 0 }, {}] }, 'video', 48), /increasing/)
   assert.throws(() => validateRecipe({ steps: [{ at: 1 }, { at: 1 }] }, 'video', 48), /increasing/)
-  assert.throws(() => validateRecipe({ marks: [{ kind: 'mask', x: 0.9, y: 0, w: 0.2, h: 0.5 }] }, 'video', 48), /valid mask/)
+  assert.throws(
+    () => validateRecipe({ marks: [{ kind: 'mask', x: 0.9, y: 0, w: 0.2, h: 0.5 }] }, 'video', 48),
+    /valid mask/,
+  )
   assert.throws(() => validateRecipe({ steps: [{ title: 'a'.repeat(141) }] }, 'trace', 48), /140/)
-  assert.deepEqual(validateRecipe({ steps: [{ at: 0 }, { at: 1 }] }, 'video', 48).steps?.map(s => s.at), [0, 1])
+  assert.deepEqual(
+    validateRecipe({ steps: [{ at: 0 }, { at: 1 }] }, 'video', 48).steps?.map((s) => s.at),
+    [0, 1],
+  )
 })
 
 test('CLI documents formats and reports usage errors before launching a browser', () => {
@@ -58,13 +84,13 @@ test('CLI documents formats and reports usage errors before launching a browser'
   assert.match(run('trace.zip', '-o', 'out.png', '--max-steps', '49').stderr, /1 to 48/)
 })
 
-test('even --force cannot overwrite source files or the configuration', async t => {
+test('even --force cannot overwrite source files or the configuration', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'framecrumb-guard-'))
   const original = join(dir, 'original.png')
   const output = join(dir, 'guide.html')
   const config = join(dir, 'copy.json')
   t.after(async () => {
-    await Promise.all([original, output, config].map(path => unlink(path)))
+    await Promise.all([original, output, config].map((path) => unlink(path)))
     await rmdir(dir)
   })
   await writeFile(original, 'source')
@@ -74,7 +100,10 @@ test('even --force cannot overwrite source files or the configuration', async t 
   assert.equal(denied.status, 1)
   assert.match(denied.stderr, /already exists/)
   assert.match(run(original, '-o', original, '--force').stderr, /overwrite an input/)
-  assert.match(run(original, '--config', config, '--write-config', config, '--force').stderr, /overwrite an input/)
+  assert.match(
+    run(original, '--config', config, '--write-config', config, '--force').stderr,
+    /overwrite an input/,
+  )
   assert.equal(await readFile(original, 'utf8'), 'source')
   assert.equal(await readFile(output, 'utf8'), 'untouched')
   assert.equal(await readFile(config, 'utf8'), '{}')

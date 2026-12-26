@@ -7,7 +7,7 @@ import { gzipSync } from 'fflate'
 import { buildBrowser } from '../src/cli/renderer.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const read = path => readFile(join(root, path), 'utf8')
+const read = (path) => readFile(join(root, path), 'utf8')
 const defaultOutput = join(root, 'dist/release/framecrumb-cli.tgz')
 const executable = 'bin/framecrumb.mjs'
 
@@ -29,7 +29,7 @@ function tarEntry(name, source) {
   header.write('ustar\0' + '00', 257, 'ascii')
   const sum = header.reduce((n, byte) => n + byte, 0)
   header.write(sum.toString(8).padStart(6, '0') + '\0 ', 148, 'ascii')
-  return [header, data, Buffer.alloc((512 - data.length % 512) % 512)]
+  return [header, data, Buffer.alloc((512 - (data.length % 512)) % 512)]
 }
 
 async function notices(dependencies) {
@@ -37,7 +37,8 @@ async function notices(dependencies) {
   for (const name of ['fflate', 'gifenc', 'esbuild', 'playwright']) {
     const dir = 'node_modules/' + name + '/'
     const { version } = JSON.parse(await read(dir + 'package.json'))
-    if (dependencies[name] !== version) throw new Error('Unexpected version of ' + name + '. Run npm ci first.')
+    if (dependencies[name] !== version)
+      throw new Error('Unexpected version of ' + name + '. Run npm ci first.')
     const license = await read(dir + (['gifenc', 'esbuild'].includes(name) ? 'LICENSE.md' : 'LICENSE'))
     const notice = name === 'playwright' ? await read(dir + 'NOTICE') : ''
     blocks.push(name + ' ' + version + '\n\n' + notice + license.trim())
@@ -69,20 +70,37 @@ export async function packCli({ output = defaultOutput } = {}) {
   const pkg = JSON.parse(await read('package.json'))
   const dependencies = { fflate: pkg.dependencies.fflate, playwright: pkg.devDependencies.playwright }
   const manifest = {
-    name: 'framecrumb', version: pkg.version, private: true, type: 'module',
+    name: 'framecrumb',
+    version: pkg.version,
+    private: true,
+    type: 'module',
     description: 'Generate and check visual guides from Playwright traces, recordings or screenshots.',
-    license: pkg.license, repository: pkg.repository, engines: pkg.engines,
-    bin: { framecrumb: executable }, dependencies,
+    license: pkg.license,
+    repository: pkg.repository,
+    engines: pkg.engines,
+    bin: { framecrumb: executable },
+    dependencies,
   }
   const [cli, browser, thirdParty, readme, license] = await Promise.all([
     build({
-      absWorkingDir: root, entryPoints: [executable], bundle: true, packages: 'external',
-      platform: 'node', format: 'esm', target: 'node22', define: { FRAMECRUMB_RELEASE: 'true' },
-      minifySyntax: true, treeShaking: true, metafile: true, write: false, logLevel: 'silent',
+      absWorkingDir: root,
+      entryPoints: [executable],
+      bundle: true,
+      packages: 'external',
+      platform: 'node',
+      format: 'esm',
+      target: 'node22',
+      define: { FRAMECRUMB_RELEASE: 'true' },
+      minifySyntax: true,
+      treeShaking: true,
+      metafile: true,
+      write: false,
+      logLevel: 'silent',
     }),
     buildBrowser(),
     notices({ ...pkg.dependencies, ...pkg.devDependencies }),
-    read('docs/install-cli.md'), read('LICENSE'),
+    read('docs/install-cli.md'),
+    read('LICENSE'),
   ])
   checkBundles(cli, browser, dependencies)
   const tar = Buffer.concat([

@@ -1,5 +1,12 @@
 import {
-  HEADER, INSET, timecode, two, type Box, type ReelFrame, type ReelOptions, type gifLayout,
+  HEADER,
+  INSET,
+  timecode,
+  two,
+  type Box,
+  type ReelFrame,
+  type ReelOptions,
+  type gifLayout,
 } from './layout.ts'
 
 type Context = CanvasRenderingContext2D
@@ -10,8 +17,8 @@ const accent = '#f34d2f'
 const rule = '#dcd9d3'
 const sans = 'Inter, "Inter Variable", system-ui, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
 const mono = 'ui-monospace, "SFMono-Regular", Consolas, monospace'
-const graphemes = typeof Intl.Segmenter !== 'undefined'
-  ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
+const graphemes =
+  typeof Intl.Segmenter !== 'undefined' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null
 
 function fill(ctx: Context, color: string, x: number, y: number, w: number, h: number) {
   ctx.fillStyle = color
@@ -37,8 +44,9 @@ function lines(ctx: Context, raw: string, width: number, count: number) {
     }
     const last = result.length === count - 1
     const dots = last ? '…' : ''
-    const parts = graphemes ? Array.from(graphemes.segment(text), g => g.segment) : Array.from(text)
-    let lo = 0, hi = parts.length
+    const parts = graphemes ? Array.from(graphemes.segment(text), (g) => g.segment) : Array.from(text)
+    let lo = 0,
+      hi = parts.length
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2)
       if (ctx.measureText(parts.slice(0, mid).join('') + dots).width > width) hi = mid - 1
@@ -46,7 +54,7 @@ function lines(ctx: Context, raw: string, width: number, count: number) {
     }
     let part = parts.slice(0, lo).join('')
     const space = part.lastIndexOf(' ')
-    if (!last && space > part.length * .62 && parts[lo] !== ' ') part = part.slice(0, space)
+    if (!last && space > part.length * 0.62 && parts[lo] !== ' ') part = part.slice(0, space)
     if (!part.length) {
       result.push('…')
       break
@@ -103,8 +111,13 @@ function stepName(opt: ReelOptions, frame: ReelFrame, index: number) {
 }
 
 export function paintGif(
-  ctx: Context, layout: ReturnType<typeof gifLayout>, opt: ReelOptions,
-  image: HTMLImageElement, frame: ReelFrame, i: number, count: number,
+  ctx: Context,
+  layout: ReturnType<typeof gifLayout>,
+  opt: ReelOptions,
+  image: HTMLImageElement,
+  frame: ReelFrame,
+  i: number,
+  count: number,
 ) {
   const { w, screen, notes } = layout
   const top = screen.y + screen.h
@@ -118,7 +131,7 @@ export function paintGif(
   picture(ctx, image, screen)
   fill(ctx, paper, 0, top, w, layout.h - top)
   fill(ctx, rule, 0, top, w, 5)
-  fill(ctx, accent, 0, top, Math.round(w * (i + 1) / count), 5)
+  fill(ctx, accent, 0, top, Math.round((w * (i + 1)) / count), 5)
 
   const titleY = top + (notes && frame.note.trim() ? 36 : (layout.h - top + 5) / 2)
   style(ctx, 30, 750, '#cf391e')
@@ -154,7 +167,12 @@ export function paintHeader(ctx: Context, w: number, h: number, opt: ReelOptions
 }
 
 export function paintCell(
-  ctx: Context, box: Box, opt: ReelOptions, image: HTMLImageElement, frame: ReelFrame, i: number,
+  ctx: Context,
+  box: Box,
+  opt: ReelOptions,
+  image: HTMLImageElement,
+  frame: ReelFrame,
+  i: number,
 ) {
   const { x, y, w, h } = box
   const mid = y + h + 32
@@ -166,7 +184,7 @@ export function paintCell(
   style(ctx, narrow ? 21 : 25, 750, '#c9371e')
   ctx.fillText(two(i + 1), x, mid)
   style(ctx, narrow ? 15 : 19, 600, muted, mono)
-  const clock = Math.min(w * .4, ctx.measureText(time).width)
+  const clock = Math.min(w * 0.4, ctx.measureText(time).width)
   if (time) label(ctx, time, x + w - clock, mid + 1, clock)
   const offset = narrow ? 36 : 46
   style(ctx, narrow ? 19 : 24, 700, ink)

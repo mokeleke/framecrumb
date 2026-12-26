@@ -18,6 +18,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "e2e": "playwright test",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css,mjs}\" \"scripts/*.mjs\" \"tests/*.ts\" \"bin/*.mjs\" \"examples/**/*.mjs\" playwright.config.ts",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css,mjs}\" \"scripts/*.mjs\" \"tests/*.ts\" \"bin/*.mjs\" \"examples/**/*.mjs\" playwright.config.ts",
     "check": "npm run typecheck && npm test && npm run build && npm run e2e"
   },
   "dependencies": {

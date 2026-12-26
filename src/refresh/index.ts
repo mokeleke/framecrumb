@@ -32,20 +32,24 @@ export async function matchFrames(
   const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true })
   if (!ctx) throw new Error('This browser could not create a canvas.')
   ctx.imageSmoothingQuality = 'high'
-  const before: Signature[] = [], after: Signature[] = []
+  const before: Signature[] = [],
+    after: Signature[] = []
   const pairs: Evidence[][] = []
   let lastYield = performance.now()
   const checkpoint = async (value: number) => {
     progress(value)
     if (performance.now() - lastYield >= 16) {
-      await new Promise(resolve => setTimeout(resolve, 0))
+      await new Promise((resolve) => setTimeout(resolve, 0))
       signal?.throwIfAborted()
       lastYield = performance.now()
     }
   }
   try {
     // Decode serially. Do not retain full-sized images or create new URLs.
-    for (const [group, output] of [[oldSteps, before], [incoming, after]] as const) {
+    for (const [group, output] of [
+      [oldSteps, before],
+      [incoming, after],
+    ] as const) {
       for (const [index, frame] of group.entries()) {
         const img = await imageOf(frame.src)
         signal?.throwIfAborted()
@@ -54,14 +58,14 @@ export async function matchFrames(
         ctx.drawImage(img, 0, 0, GRID_W, GRID_H)
         const pixels = ctx.getImageData(0, 0, GRID_W, GRID_H).data
         const step = output === before ? oldSteps[index] : undefined
-        const masks = step ? [...step.marks.filter(m => m.kind === 'mask'), ...(step.burned ?? [])] : []
+        const masks = step ? [...step.marks.filter((m) => m.kind === 'mask'), ...(step.burned ?? [])] : []
         output.push(describe(pixels, img.naturalWidth / img.naturalHeight, masks))
-        await checkpoint(.7 * (before.length + after.length) / (oldSteps.length + incoming.length))
+        await checkpoint((0.7 * (before.length + after.length)) / (oldSteps.length + incoming.length))
       }
     }
     for (const step of before) {
-      pairs.push(after.map(next => compare(step, next)))
-      await checkpoint(.7 + .29 * pairs.length / before.length)
+      pairs.push(after.map((next) => compare(step, next)))
+      await checkpoint(0.7 + (0.29 * pairs.length) / before.length)
     }
     const matches = align(pairs)
     progress(1)

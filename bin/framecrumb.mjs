@@ -35,20 +35,26 @@ const help = [
   '  -h, --help              Show usage.  -v, --version  Show version.',
   '',
   'Rendering runs in an offline Chromium instance. Review screenshots before sharing.',
-  installed ? 'See https://github.com/mokeleke/framecrumb/blob/main/docs/cli.md for JSON examples and README markers.'
+  installed
+    ? 'See https://github.com/mokeleke/framecrumb/blob/main/docs/cli.md for JSON examples and README markers.'
     : 'See docs/cli.md for setup, JSON examples and README markers.',
 ].join('\n')
 
 const formats = new Map([
-  ['.html', 'html'], ['.gif', 'gif'], ['.png', 'sheet'], ['.crumb', 'project'],
-  ['.md', 'markdown'], ['.zip', 'markdown'],
+  ['.html', 'html'],
+  ['.gif', 'gif'],
+  ['.png', 'sheet'],
+  ['.crumb', 'project'],
+  ['.md', 'markdown'],
+  ['.zip', 'markdown'],
 ])
 
 function inputKind(inputs) {
   if (!inputs.length) throw new Error('Provide an input. Run with --help for usage.')
-  const suffixes = inputs.map(file => extname(file).toLowerCase())
-  if (suffixes.every(ext => ['.png', '.jpg', '.jpeg', '.webp'].includes(ext))) return 'images'
-  if (inputs.length !== 1) throw new Error('Only screenshot inputs can be combined. List PNG, JPEG or WebP files in order.')
+  const suffixes = inputs.map((file) => extname(file).toLowerCase())
+  if (suffixes.every((ext) => ['.png', '.jpg', '.jpeg', '.webp'].includes(ext))) return 'images'
+  if (inputs.length !== 1)
+    throw new Error('Only screenshot inputs can be combined. List PNG, JPEG or WebP files in order.')
   if (suffixes[0] === '.zip') return 'trace'
   if (suffixes[0] === '.crumb') return 'project'
   if (['.mp4', '.webm', '.mov', '.m4v', '.ogv', '.ogg', '.avi'].includes(suffixes[0])) return 'video'
@@ -66,25 +72,37 @@ async function main() {
   const { positionals, values: v } = parseArgs({
     allowPositionals: true,
     options: {
-      help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
-      output: { type: 'string', short: 'o', multiple: true }, embed: { type: 'string' },
-      config: { type: 'string' }, 'write-config': { type: 'string' }, title: { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
+      version: { type: 'boolean', short: 'v' },
+      output: { type: 'string', short: 'o', multiple: true },
+      embed: { type: 'string' },
+      config: { type: 'string' },
+      'write-config': { type: 'string' },
+      title: { type: 'string' },
       captions: { type: 'string' },
-      locale: { type: 'string', default: 'en' }, detail: { type: 'string', default: 'balanced' },
-      'max-steps': { type: 'string', default: '48' }, delay: { type: 'string' }, width: { type: 'string' },
-      'no-credit': { type: 'boolean' }, 'no-pins': { type: 'boolean' },
+      locale: { type: 'string', default: 'en' },
+      detail: { type: 'string', default: 'balanced' },
+      'max-steps': { type: 'string', default: '48' },
+      delay: { type: 'string' },
+      width: { type: 'string' },
+      'no-credit': { type: 'boolean' },
+      'no-pins': { type: 'boolean' },
       'no-timestamps': { type: 'boolean' },
-      force: { type: 'boolean' }, check: { type: 'boolean' },
+      force: { type: 'boolean' },
+      check: { type: 'boolean' },
     },
   })
   if (v.help) return console.log(help)
-  if (v.version) return console.log(JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version)
+  if (v.version)
+    return console.log(
+      JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version,
+    )
   const kind = inputKind(positionals)
   if (v.captions !== undefined && (kind !== 'video' || !/\.(srt|vtt)$/i.test(v.captions)))
     throw new Error('--captions needs one video input and a local .srt or .vtt file.')
-  const inputs = positionals.map(file => resolve(file))
+  const inputs = positionals.map((file) => resolve(file))
   const configPath = v['write-config']
-  const outputs = (v.output ?? []).map(path => {
+  const outputs = (v.output ?? []).map((path) => {
     const extension = extname(path).toLowerCase()
     const type = formats.get(extension)
     if (!type) throw new Error('Output must end in .html, .md, .zip, .gif, .png or .crumb.')
@@ -94,29 +112,40 @@ async function main() {
     if (extname(v.embed).toLowerCase() !== '.md') throw new Error('--embed needs an existing .md file.')
     outputs.push({ path: v.embed, type: 'markdown', extension: '.md', embed: true })
   }
-  if (!outputs.length && !configPath) throw new Error('Choose -o FILE, --embed FILE.md or --write-config FILE.json.')
-  if (configPath && extname(configPath).toLowerCase() !== '.json') throw new Error('--write-config needs a .json path.')
+  if (!outputs.length && !configPath)
+    throw new Error('Choose -o FILE, --embed FILE.md or --write-config FILE.json.')
+  if (configPath && extname(configPath).toLowerCase() !== '.json')
+    throw new Error('--write-config needs a .json path.')
   if (v.force && v.check) throw new Error('Use either --force or --check.')
   if (!['en', 'zh'].includes(v.locale)) throw new Error('--locale must be en or zh.')
-  if (!['few', 'balanced', 'more'].includes(v.detail)) throw new Error('--detail must be few, balanced or more.')
+  if (!['few', 'balanced', 'more'].includes(v.detail))
+    throw new Error('--detail must be few, balanced or more.')
   if (v.title?.length > 140) throw new Error('--title can contain up to 140 characters.')
   const settings = {
-    locale: v.locale, detail: v.detail, title: v.title, credit: !v['no-credit'], hidePins: !!v['no-pins'],
+    locale: v.locale,
+    detail: v.detail,
+    title: v.title,
+    credit: !v['no-credit'],
+    hidePins: !!v['no-pins'],
     hideTimes: !!v['no-timestamps'],
     maxSteps: integer(v['max-steps'], 'max-steps', 1, 48),
-    delayMs: integer(v.delay, 'delay', 100, 60000), width: integer(v.width, 'width', 320, 6400),
+    delayMs: integer(v.delay, 'delay', 100, 60000),
+    width: integer(v.width, 'width', 320, 6400),
   }
   if (inputs.length > settings.maxSteps) throw new Error('Too many screenshots for the selected step limit.')
   const { outputBatch, readText, unpackMarkdown, addMarkdown } = await import('../src/cli/files.mjs')
   const batch = await outputBatch([...inputs, ...[v.config, v.captions].filter(Boolean)], v)
   if (v.captions) settings.captions = await readText(v.captions, 4 * 1024 * 1024)
-  const paths = [...outputs.map(out => out.path), ...(configPath ? [configPath] : [])]
+  const paths = [...outputs.map((out) => out.path), ...(configPath ? [configPath] : [])]
   for (const path of paths) await batch.verify(path)
   let recipe = {}
   if (v.config) {
     const raw = await readText(v.config, 1024 * 1024)
-    try { recipe = JSON.parse(raw.replace(/^\uFEFF/, '')) }
-    catch { throw new Error('Could not parse --config. Use a UTF-8 JSON object.') }
+    try {
+      recipe = JSON.parse(raw.replace(/^\uFEFF/, ''))
+    } catch {
+      throw new Error('Could not parse --config. Use a UTF-8 JSON object.')
+    }
   }
   try {
     let steps
@@ -125,16 +154,23 @@ async function main() {
       if (captions) {
         const { applied, overridden, unmatched, truncated } = captions
         console.log('Captions · steps filled: ' + applied + ', notes kept from config: ' + overridden)
-        if (unmatched || truncated) console.warn('Review captions · unmatched cues: ' + unmatched + ', clipped instructions: ' + truncated)
+        if (unmatched || truncated)
+          console.warn(
+            'Review captions · unmatched cues: ' + unmatched + ', clipped instructions: ' + truncated,
+          )
       }
       if (configPath) await batch.add(configPath, Buffer.from(JSON.stringify(config, null, 2) + '\n'))
-      for (const type of new Set(outputs.map(out => out.type))) {
+      for (const type of new Set(outputs.map((out) => out.type))) {
         const data = await render(type)
         const markdown = type === 'markdown' ? unpackMarkdown(data, count) : undefined
-        for (const out of outputs.filter(out => out.type === type)) {
+        for (const out of outputs.filter((out) => out.type === type)) {
           if (out.extension === '.md') {
             const unused = await addMarkdown(batch, out.path, markdown, out.embed)
-            if (unused.length) console.warn('Framecrumb · Review unused screenshots before sharing. Left untouched:\n' + unused.join('\n'))
+            if (unused.length)
+              console.warn(
+                'Framecrumb · Review unused screenshots before sharing. Left untouched:\n' +
+                  unused.join('\n'),
+              )
           } else await batch.add(out.path, markdown ? markdown.zip() : data)
         }
       }
@@ -147,11 +183,13 @@ async function main() {
   }
 }
 
-main().catch(error => {
-  const message = error.code === 'ERR_MODULE_NOT_FOUND'
-    ? (installed ? 'Missing dependencies. Reinstall the Framecrumb release tarball.'
-      : 'Missing dependencies. Run npm ci in the Framecrumb checkout.')
-    : error.message.replace(/^page\.evaluate: (?:Error: )?/, '').split('\n    at ')[0]
+main().catch((error) => {
+  const message =
+    error.code === 'ERR_MODULE_NOT_FOUND'
+      ? installed
+        ? 'Missing dependencies. Reinstall the Framecrumb release tarball.'
+        : 'Missing dependencies. Run npm ci in the Framecrumb checkout.'
+      : error.message.replace(/^page\.evaluate: (?:Error: )?/, '').split('\n    at ')[0]
   console.error('Framecrumb · ' + message)
   process.exitCode = 1
 })

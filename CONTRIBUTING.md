@@ -31,6 +31,8 @@ node examples/recording/capture.mjs --check
 
 The first command type-checks TypeScript, runs unit tests, builds the standalone app and runs Chromium tests. The examples test repeatable trace capture and the supplied video. To exercise the editor in all three browser engines, install them with `npx playwright install` and run `npm run e2e -- tests/editor.spec.ts --browser=all` after a build.
 
+Run `npm run format:check` to check source formatting. Use `npm run format` to apply Prettier.
+
 Keep test data synthetic. A small failing fixture and the expected output make an importer change much easier to review. When touching image export, inspect the resulting pixels. For an editor change, check the small-screen layout and both languages. Keep the file openable from `file://` without a network connection.
 
 | To change… | Start in… |

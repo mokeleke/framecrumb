@@ -11,7 +11,8 @@ export type Selection = {
 }
 
 function preceding(shots: Shot[], at: number) {
-  let low = 0, high = shots.length
+  let low = 0,
+    high = shots.length
   while (low < high) {
     const mid = (low + high) >>> 1
     if (shots[mid].at <= at) low = mid + 1
@@ -23,7 +24,7 @@ function preceding(shots: Shot[], at: number) {
 function sample<T>(list: T[], limit: number): T[] {
   if (list.length <= limit) return list
   if (limit <= 1) return list.slice(0, limit)
-  return Array.from({ length: limit }, (_, i) => list[Math.round(i * (list.length - 1) / (limit - 1))])
+  return Array.from({ length: limit }, (_, i) => list[Math.round((i * (list.length - 1)) / (limit - 1))])
 }
 
 function plan({ pages, actions, popups }: Timeline, locale: Locale): Selection[] {
@@ -33,7 +34,7 @@ function plan({ pages, actions, popups }: Timeline, locale: Locale): Selection[]
   let previousNavigation = false
   for (const [index, action] of actions.entries()) {
     const page = action.page ?? onlyPage
-    const shots = page ? pages.get(page) ?? [] : []
+    const shots = page ? (pages.get(page) ?? []) : []
     const end = action.end ?? action.start
     const input = Math.max(action.start, Math.min(end, action.input ?? action.start))
     const next = actions[index + 1]?.start ?? Infinity
@@ -87,14 +88,16 @@ function plan({ pages, actions, popups }: Timeline, locale: Locale): Selection[]
   const frames = [...pages.values()].flat().sort((a, b) => a.at - b.at)
   const stills = sample(frames, 5)
   return stills.map((shot, i) => ({
-    shot, time: shot.at,
+    shot,
+    time: shot.at,
     caption: i + 1 === stills.length ? result : locale === 'zh' ? '查看页面' : 'Review the page',
   }))
 }
 
 export function selectSteps(timelines: Timeline[], limit: number, locale: Locale): Selection[] {
-  const plans = timelines.map(timeline => ({ timeline, steps: plan(timeline, locale) }))
-    .filter(p => p.steps.length)
+  const plans = timelines
+    .map((timeline) => ({ timeline, steps: plan(timeline, locale) }))
+    .filter((p) => p.steps.length)
   // Different browsers can have unrelated monotonic clocks. When all origins
   // are present, use the wall time only for alignment and return relative seconds.
   const align = plans.every(({ timeline: t }) => t.wallTime !== undefined && t.origin !== undefined)
@@ -107,8 +110,7 @@ export function selectSteps(timelines: Timeline[], limit: number, locale: Locale
     for (const item of steps) items.push({ ...item, time: item.time + offset })
   }
   items.sort((a, b) => a.time - b.time)
-  const limited = limit === 1 && items.length
-    ? [items.find(s => s.point) ?? items[0]]
-    : sample(items, limit)
-  return limited.map(item => ({ ...item, time: Math.round(Math.max(0, item.time - first) * 1000) / 1e6 }))
+  const limited =
+    limit === 1 && items.length ? [items.find((s) => s.point) ?? items[0]] : sample(items, limit)
+  return limited.map((item) => ({ ...item, time: Math.round(Math.max(0, item.time - first) * 1000) / 1e6 }))
 }

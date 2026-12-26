@@ -12,12 +12,17 @@ export interface TourStep {
   pin?: Point
 }
 
-export const htmlEscape = (value: string) => value
-  .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-  .replaceAll('"','&quot;').replaceAll("'",'&#39;')
+export const htmlEscape = (value: string) =>
+  value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
 
 function safeImage(url: string) {
-  if (!/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(url)) throw new Error('Expected an embedded image.')
+  if (!/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(url))
+    throw new Error('Expected an embedded image.')
   return url
 }
 
@@ -186,23 +191,27 @@ const arrow = (path: string) => `<svg aria-hidden="true" viewBox="0 0 24 24"><pa
 export function tourDocument(title: string, frames: TourStep[], locale: Locale, credit: boolean) {
   const t = bilingual(locale)
   const esc = htmlEscape
-  const steps = frames.map((f,i) => {
-    const last = i === frames.length-1
-    const next = last ? t('Restart','从头查看') : t('Next','下一步')
-    const ratio = f.width/f.height
-    if (!Number.isFinite(ratio) || ratio <= 0) throw new Error('Invalid dimensions.')
-    const pin = f.pin && [f.pin.x,f.pin.y].every(n=>Number.isFinite(n)&&n>=0&&n<=1)
-      ? `<button class="pin" aria-label="${next}" style="left:${100*f.pin.x}%;top:${100*f.pin.y}%">${i+1}</button>` : ''
-    return `<section>
+  const steps = frames
+    .map((f, i) => {
+      const last = i === frames.length - 1
+      const next = last ? t('Restart', '从头查看') : t('Next', '下一步')
+      const ratio = f.width / f.height
+      if (!Number.isFinite(ratio) || ratio <= 0) throw new Error('Invalid dimensions.')
+      const pin =
+        f.pin && [f.pin.x, f.pin.y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1)
+          ? `<button class="pin" aria-label="${next}" style="left:${100 * f.pin.x}%;top:${100 * f.pin.y}%">${i + 1}</button>`
+          : ''
+      return `<section>
     <figure><div style="--ratio:${ratio.toFixed(5)}">
       <img src="${safeImage(f.src)}" width="${Number(f.width)}" height="${Number(f.height)}" alt="${esc(f.title)}">${pin}</div></figure>
     <article>
-      <div><small>${t(`STEP ${i+1} OF ${frames.length}`,`第 ${i+1} 步 / 共 ${frames.length} 步`)}${f.time !== null ? `<time>· &nbsp;${clock(f.time)}</time>` : ''}</small>
+      <div><small>${t(`STEP ${i + 1} OF ${frames.length}`, `第 ${i + 1} 步 / 共 ${frames.length} 步`)}${f.time !== null ? `<time>· &nbsp;${clock(f.time)}</time>` : ''}</small>
       <h2 tabindex="-1">${esc(f.title)}</h2>${f.note ? `<p>${esc(f.note)}</p>` : ''}</div>
-      <nav><button class="prev" ${i===0?'disabled':''}>${arrow('M20 12H4m7-7-7 7 7 7')}${t('Back','上一步')}</button>
-      <button class="next">${next}${arrow(last?'M3 5v6h6 M3 11a9 9 0 1 1 2 7':'M4 12h16m-7-7 7 7-7 7')}</button></nav>
+      <nav><button class="prev" ${i === 0 ? 'disabled' : ''}>${arrow('M20 12H4m7-7-7 7 7 7')}${t('Back', '上一步')}</button>
+      <button class="next">${next}${arrow(last ? 'M3 5v6h6 M3 11a9 9 0 1 1 2 7' : 'M4 12h16m-7-7 7 7-7 7')}</button></nav>
     </article></section>`
-  }).join('\n')
+    })
+    .join('\n')
   return `<!doctype html>
 <html lang="${locale === 'zh' ? 'zh-CN' : 'en'}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -210,12 +219,12 @@ export function tourDocument(title: string, frames: TourStep[], locale: Locale, 
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
 <title>${esc(title)}</title><style>${tourCSS}</style></head><body>
 <header><h1>${esc(title)}</h1><span id="actions">
-<button id="expand" aria-label="${t('Full size','查看原图')}">${arrow('M4 10V4h6 M14 4h6v6 M20 14v6h-6 M10 20H4v-6')}<b>${t('Full size','原图')}</b></button>
-<button id="menu" aria-controls="list" aria-expanded="false" aria-label="${t('All steps','所有步骤')}">${arrow('M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11')}<b>${t('Steps','步骤')}</b></button>
-<button id="print" aria-label="${t('Print or save PDF','打印或另存为 PDF')}">${arrow('M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z')}<b>${t('Print','打印')}</b></button></span></header>
+<button id="expand" aria-label="${t('Full size', '查看原图')}">${arrow('M4 10V4h6 M14 4h6v6 M20 14v6h-6 M10 20H4v-6')}<b>${t('Full size', '原图')}</b></button>
+<button id="menu" aria-controls="list" aria-expanded="false" aria-label="${t('All steps', '所有步骤')}">${arrow('M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11')}<b>${t('Steps', '步骤')}</b></button>
+<button id="print" aria-label="${t('Print or save PDF', '打印或另存为 PDF')}">${arrow('M6 9V3h12v6M6 17H3V9h18v8h-3 M6 14h12v7H6z')}<b>${t('Print', '打印')}</b></button></span></header>
 <main><div id="list" hidden></div><div id="bar" aria-hidden="true"></div>${steps}</main>
-<dialog id="full" aria-label="${t('Screenshot','截图')}"><button>${t('Close','关闭')} ×</button><div tabindex="0" role="region" aria-label="${t('Full-size image','原尺寸图片')}"><img alt=""></div></dialog>
-<footer><span class="wide">${t('Use ← and → to move between steps','使用方向键 ← → 切换步骤')}</span>
-${credit?`<a href="${REPOSITORY}" target="_blank" rel="noreferrer">${t('Made with Framecrumb','使用 Framecrumb 制作')} ↗</a>`:''}</footer>
+<dialog id="full" aria-label="${t('Screenshot', '截图')}"><button>${t('Close', '关闭')} ×</button><div tabindex="0" role="region" aria-label="${t('Full-size image', '原尺寸图片')}"><img alt=""></div></dialog>
+<footer><span class="wide">${t('Use ← and → to move between steps', '使用方向键 ← → 切换步骤')}</span>
+${credit ? `<a href="${REPOSITORY}" target="_blank" rel="noreferrer">${t('Made with Framecrumb', '使用 Framecrumb 制作')} ↗</a>` : ''}</footer>
 <script>${tourJS}</script></body></html>`
 }

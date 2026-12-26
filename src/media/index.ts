@@ -44,7 +44,10 @@ function waitFor(
         finish(error)
       }
     }
-    const timer = setTimeout(() => finish(new Error('Video decoding timed out. Try a shorter clip or a different encoding.')), 20_000)
+    const timer = setTimeout(
+      () => finish(new Error('Video decoding timed out. Try a shorter clip or a different encoding.')),
+      20_000,
+    )
     for (const event of events) video.addEventListener(event, inspect)
     video.addEventListener('error', inspect)
     signal?.addEventListener('abort', inspect, { once: true })
@@ -57,7 +60,11 @@ function waitFor(
   })
 }
 
-async function open<T>(file: Blob, signal: AbortSignal | undefined, read: (source: Source) => Promise<T>): Promise<T> {
+async function open<T>(
+  file: Blob,
+  signal: AbortSignal | undefined,
+  read: (source: Source) => Promise<T>,
+): Promise<T> {
   check(signal)
   if (!file.size) throw new Error('The selected video is empty.')
   // Only allow self-contained video containers. A playlist could make the native
@@ -76,18 +83,30 @@ async function open<T>(file: Blob, signal: AbortSignal | undefined, read: (sourc
   video.playsInline = true
   const url = URL.createObjectURL(file)
   try {
-    await waitFor(video, signal, ['loadedmetadata'], () => video.readyState >= 1, () => {
-      video.src = url
-    })
+    await waitFor(
+      video,
+      signal,
+      ['loadedmetadata'],
+      () => video.readyState >= 1,
+      () => {
+        video.src = url
+      },
+    )
     if (!video.videoWidth || !video.videoHeight) throw new Error('This file has no playable video track.')
 
     const known = () => Number.isFinite(video.duration) && video.duration > 0
     if (!known()) {
       // MediaRecorder WebM often has no duration field. Seeking to the end lets
       // the browser read its final timestamp without playing the recording.
-      await waitFor(video, signal, ['durationchange', 'seeked', 'timeupdate'], () =>
-        known() || (!video.seeking && video.currentTime > 0 && video.currentTime < 1e9),
-      () => { video.currentTime = 1e9 })
+      await waitFor(
+        video,
+        signal,
+        ['durationchange', 'seeked', 'timeupdate'],
+        () => known() || (!video.seeking && video.currentTime > 0 && video.currentTime < 1e9),
+        () => {
+          video.currentTime = 1e9
+        },
+      )
     }
     const duration = known() ? video.duration : video.currentTime
     if (!Number.isFinite(duration) || duration <= 0 || duration >= 1e9) throw new Error(decodeError)
@@ -95,9 +114,15 @@ async function open<T>(file: Blob, signal: AbortSignal | undefined, read: (sourc
     // seekable, despite buffering the rest. Never silently export that fragment.
     const buffered = video.buffered
     const seekable = video.seekable
-    if (buffered.length && seekable.length &&
-        buffered.end(buffered.length - 1) > Math.max(duration, seekable.end(seekable.length - 1)) + Math.max(0.3, duration * 0.05)) {
-      throw new Error('This browser can only seek part of the recording. Try Chrome or re-export it as a standard MP4.')
+    if (
+      buffered.length &&
+      seekable.length &&
+      buffered.end(buffered.length - 1) >
+        Math.max(duration, seekable.end(seekable.length - 1)) + Math.max(0.3, duration * 0.05)
+    ) {
+      throw new Error(
+        'This browser can only seek part of the recording. Try Chrome or re-export it as a standard MP4.',
+      )
     }
     return await read({ video, duration, signal })
   } finally {
@@ -110,12 +135,16 @@ async function open<T>(file: Blob, signal: AbortSignal | undefined, read: (sourc
 
 async function seek({ video, duration, signal }: Source, time: number) {
   const target = Math.max(0, Math.min(time, duration - Math.min(0.001, duration / 2)))
-  await waitFor(video, signal, ['seeked', 'loadeddata', 'canplay', 'timeupdate'],
+  await waitFor(
+    video,
+    signal,
+    ['seeked', 'loadeddata', 'canplay', 'timeupdate'],
     () => !video.seeking && video.readyState >= 2 && Math.abs(video.currentTime - target) <= 0.11,
     () => {
       // Setting currentTime requests an accurate seek. fastSeek can land at a different keyframe.
       if (video.currentTime !== target || video.seeking) video.currentTime = target
-    })
+    },
+  )
   check(signal)
   return target
 }
@@ -149,11 +178,16 @@ async function capture(source: Source, time: number): Promise<Frame> {
 
 export async function frameAt(file: Blob, time: number, signal?: AbortSignal): Promise<Frame> {
   if (!Number.isFinite(time)) throw new RangeError('Frame time must be a finite number of seconds.')
-  return open(file, signal, source => capture(source, time))
+  return open(file, signal, (source) => capture(source, time))
 }
 
-export async function detectVideo(file: Blob, options: DetectOptions = {}): Promise<{
-  frames: Frame[]; duration: number; sampled: number
+export async function detectVideo(
+  file: Blob,
+  options: DetectOptions = {},
+): Promise<{
+  frames: Frame[]
+  duration: number
+  sampled: number
 }> {
   const { detail = 'balanced', signal, onProgress, maxSteps = 24 } = options
   const limit = Number.isFinite(maxSteps) ? Math.min(MAX_STEPS, Math.max(1, Math.floor(maxSteps))) : 24
@@ -163,13 +197,13 @@ export async function detectVideo(file: Blob, options: DetectOptions = {}): Prom
     check(signal)
   }
   progress(0)
-  return open(file, signal, async source => {
+  return open(file, signal, async (source) => {
     const { video, duration } = source
     const times = sampleTimes(duration, detail)
     const context = canvasContext(SCAN_WIDTH, SCAN_HEIGHT, true)
     let scenes
     try {
-      const samples = await readSamples(video, context, times, time => seek(source, time), progress, signal)
+      const samples = await readSamples(video, context, times, (time) => seek(source, time), progress, signal)
       scenes = selectScenes(samples, detail, limit)
     } finally {
       context.canvas.width = 0
@@ -180,7 +214,7 @@ export async function detectVideo(file: Blob, options: DetectOptions = {}): Prom
       const frame = await capture(source, scene.time)
       if (scene.hint) frame.hint = scene.hint
       frames.push(frame)
-      progress(frames.length === scenes.length ? 1 : 0.84 + 0.16 * frames.length / scenes.length)
+      progress(frames.length === scenes.length ? 1 : 0.84 + (0.16 * frames.length) / scenes.length)
     }
     return { frames, duration, sampled: times.length }
   })

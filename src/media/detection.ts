@@ -11,9 +11,9 @@ const CELLS = COLS * ROWS
 
 // Distances are in high-contrast pixels on the analysis grid.
 const settings = {
-  few:      { period: 0.36, limit: 360, moving: 30, distinct: 52, dwell: 0.78 },
+  few: { period: 0.36, limit: 360, moving: 30, distinct: 52, dwell: 0.78 },
   balanced: { period: 0.23, limit: 540, moving: 12, distinct: 15, dwell: 0.38 },
-  more:     { period: 0.15, limit: 780, moving: 10, distinct: 12, dwell: 0.22 },
+  more: { period: 0.15, limit: 780, moving: 10, distinct: 12, dwell: 0.22 },
 }
 
 export type Sample = { time: number; pixels: Uint16Array }
@@ -23,10 +23,14 @@ type Candidate = { sample: Sample; duration: number }
 export function sampleTimes(duration: number, detail: Detail): number[] {
   const { period, limit } = settings[detail]
   // Short clips benefit from finer sampling. Never generate duplicate seeks at t=duration.
-  const count = Math.min(limit, Math.max(Math.ceil(duration / period), Math.min(12, Math.ceil(duration * 12))))
+  const count = Math.min(
+    limit,
+    Math.max(Math.ceil(duration / period), Math.min(12, Math.ceil(duration * 12))),
+  )
   const inset = Math.min(0.15, duration / (2 * count))
   return Array.from({ length: count }, (_, i) =>
-    count === 1 ? duration / 2 : inset + i * (duration - 2 * inset) / (count - 1))
+    count === 1 ? duration / 2 : inset + (i * (duration - 2 * inset)) / (count - 1),
+  )
 }
 
 /** Quantize to RGB565. Even the most detailed scan retains under 31 MiB of thumbnails. */
@@ -38,16 +42,22 @@ export function thumbnail(rgba: Uint8ClampedArray, time: number): Sample {
   return { time, pixels }
 }
 
-const cells = Uint16Array.from({ length: PIXELS }, (_, i) =>
-  Math.floor(i / (SCAN_WIDTH * CELL)) * COLS + Math.floor((i % SCAN_WIDTH) / CELL))
+const cells = Uint16Array.from(
+  { length: PIXELS },
+  (_, i) => Math.floor(i / (SCAN_WIDTH * CELL)) * COLS + Math.floor((i % SCAN_WIDTH) / CELL),
+)
 
 function heatmap(a: Sample, b: Sample): Float32Array {
   const heat = new Float32Array(CELLS)
   const x = a.pixels
   const y = b.pixels
-  let mass = 0, netR = 0, netG = 0, netB = 0
+  let mass = 0,
+    netR = 0,
+    netG = 0,
+    netB = 0
   for (let i = 0; i < PIXELS; ++i) {
-    const u = x[i], v = y[i]
+    const u = x[i],
+      v = y[i]
     if (u === v) continue
     const r = ((u >>> 11) - (v >>> 11)) * 8
     const g = (((u >>> 5) & 63) - ((v >>> 5) & 63)) * 4
@@ -60,9 +70,9 @@ function heatmap(a: Sample, b: Sample): Float32Array {
     heat[cells[i]] += weight
     mass += weight
     if (mass < 42) {
-      netR += r * weight / peak
-      netG += g * weight / peak
-      netB += blue * weight / peak
+      netR += (r * weight) / peak
+      netG += (g * weight) / peak
+      netB += (blue * weight) / peak
     }
   }
   // A small pointer moving over paper adds roughly as much ink as it removes.
@@ -104,8 +114,13 @@ function change(heat: Float32Array, mask: Uint8Array): { score: number; hint?: P
   const pending: number[] = []
   for (let i = 0; i < CELLS; ++i) {
     if (heat[i] <= 0) continue
-    let mass = 0, sx = 0, sy = 0
-    let x0 = COLS, x1 = 0, y0 = ROWS, y1 = 0
+    let mass = 0,
+      sx = 0,
+      sy = 0
+    let x0 = COLS,
+      x1 = 0,
+      y0 = ROWS,
+      y1 = 0
     pending.push(i)
     while (pending.length) {
       const id = pending.pop()!
@@ -141,12 +156,17 @@ function change(heat: Float32Array, mask: Uint8Array): { score: number; hint?: P
 
 // Preserve both ends and distribute the remaining slots across the recording.
 // Within a gap, prefer the longer pause when two candidates are similarly placed.
-function spread(candidates: Candidate[], limit: number, similar: (a: Sample, b: Sample) => boolean): Candidate[] {
+function spread(
+  candidates: Candidate[],
+  limit: number,
+  similar: (a: Sample, b: Sample) => boolean,
+): Candidate[] {
   if (candidates.length <= limit) return candidates
   if (limit === 1) return [candidates[0]]
   const chosen = new Set([0, candidates.length - 1])
   while (chosen.size < limit) {
-    let best = 0, bestValue = -1
+    let best = 0,
+      bestValue = -1
     candidates.forEach(({ sample, duration }, i) => {
       if (chosen.has(i)) return
       let gap = Infinity
@@ -205,8 +225,10 @@ export function selectScenes(samples: Sample[], detail: Detail, maxSteps: number
   let start = 0
   for (let i = 1; i < samples.length; ++i) {
     // The additional comparison to the start of a run catches gradual drift.
-    if (change(edges[i - 1], mask).score >= mode.moving ||
-        (i > start + 1 && compare(samples[start], samples[i]).score >= mode.distinct * 3)) {
+    if (
+      change(edges[i - 1], mask).score >= mode.moving ||
+      (i > start + 1 && compare(samples[start], samples[i]).score >= mode.distinct * 3)
+    ) {
       finish(start, i)
       start = i
     }
@@ -215,7 +237,8 @@ export function selectScenes(samples: Sample[], detail: Detail, maxSteps: number
 
   // Nothing came to rest. Give the editor endpoints instead of dozens of motion frames.
   if (!candidates.length) {
-    const first = samples[0], last = samples.at(-1)!
+    const first = samples[0],
+      last = samples.at(-1)!
     candidates.push({ sample: first, duration: 0 })
     if (compare(first, last).score >= mode.distinct) candidates.push({ sample: last, duration: 0 })
   }

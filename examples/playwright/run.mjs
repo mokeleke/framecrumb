@@ -16,11 +16,17 @@ async function record() {
   const bytes = await readFile(resolve(directory, font))
   const source = await readFile(join(directory, 'index.html'), 'utf8')
   const html = source.replace(font, 'data:font/woff2;base64,' + bytes.toString('base64'))
-  const browser = await chromium.launch({ args: ['--disable-lcd-text', '--font-render-hinting=none', '--force-color-profile=srgb'] })
+  const browser = await chromium.launch({
+    args: ['--disable-lcd-text', '--font-render-hinting=none', '--force-color-profile=srgb'],
+  })
   try {
     const context = await browser.newContext({
-      viewport: { width: 800, height: 500 }, deviceScaleFactor: 1, locale: 'en-US',
-      colorScheme: 'light', reducedMotion: 'reduce', offline: true,
+      viewport: { width: 800, height: 500 },
+      deviceScaleFactor: 1,
+      locale: 'en-US',
+      colorScheme: 'light',
+      reducedMotion: 'reduce',
+      offline: true,
     })
     const page = await context.newPage()
     await page.setContent(html)
@@ -28,7 +34,7 @@ async function record() {
       await document.fonts.ready
       if (!document.fonts.check('14px Inter')) throw new Error('The local Inter font did not load.')
     })
-    const tab = name => page.getByRole('tab', { name, exact: true })
+    const tab = (name) => page.getByRole('tab', { name, exact: true })
     // Click each tab's icon so the exported number leaves the label readable.
     const icon = { position: { x: 22, y: 20 } }
     const task = page.getByRole('checkbox', { name: 'Record the walkthrough' })
@@ -63,12 +69,21 @@ async function record() {
 
 async function run(target, check) {
   await record()
-  execFileSync(process.execPath, [
-    'bin/framecrumb.mjs', relative(root, trace),
-    '--config', relative(root, join(directory, 'steps.json')),
-    '--no-timestamps', '--no-credit', '--embed', relative(root, target),
-    check ? '--check' : '--force',
-  ], { cwd: root, stdio: 'inherit', windowsHide: true })
+  execFileSync(
+    process.execPath,
+    [
+      'bin/framecrumb.mjs',
+      relative(root, trace),
+      '--config',
+      relative(root, join(directory, 'steps.json')),
+      '--no-timestamps',
+      '--no-credit',
+      '--embed',
+      relative(root, target),
+      check ? '--check' : '--force',
+    ],
+    { cwd: root, stdio: 'inherit', windowsHide: true },
+  )
 }
 
 async function main() {
@@ -88,7 +103,7 @@ async function main() {
   }
 }
 
-main().catch(error => {
+main().catch((error) => {
   console.error(error.message)
   process.exitCode = 1
 })

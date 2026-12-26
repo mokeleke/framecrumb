@@ -47,10 +47,16 @@ for(let i=0; i<46; ++i) {
 
 const longRun = process.env.FRAMECRUMB_BENCHMARK === 'long'
 if (process.env.FRAMECRUMB_BENCHMARK === '1' || longRun) {
-  test('1080p document walkthrough: adaptive decoding vs. accurate seeks', async ({ browser, page }, testInfo) => {
+  test('1080p document walkthrough: adaptive decoding vs. accurate seeks', async ({
+    browser,
+    page,
+  }, testInfo) => {
     test.setTimeout(longRun ? 480_000 : 240_000)
     const size = { width: 1920, height: 1080 }
-    const context = await browser.newContext({ viewport: size, recordVideo: { dir: testInfo.outputPath('video'), size } })
+    const context = await browser.newContext({
+      viewport: size,
+      recordVideo: { dir: testInfo.outputPath('video'), size },
+    })
     const source = await context.newPage()
     const recording = source.video()!
     const expected: string[] = []
@@ -70,22 +76,30 @@ if (process.env.FRAMECRUMB_BENCHMARK === '1' || longRun) {
       await context.close()
     }
     const bundle = buildSync({
-      entryPoints: ['src/media/index.ts'], format: 'iife', globalName: 'detector',
-      target: 'es2022', bundle: true, write: false,
+      entryPoints: ['src/media/index.ts'],
+      format: 'iife',
+      globalName: 'detector',
+      target: 'es2022',
+      bundle: true,
+      write: false,
     })
     await page.setContent('<input type="file">')
     await page.setInputFiles('input', await recording.path())
     await page.addScriptTag({ content: bundle.outputFiles[0].text })
     const results = []
     for (const mode of ['adaptive', 'seek'] as const) {
-      const result = await page.evaluate(async mode => {
+      const result = await page.evaluate(async (mode) => {
         const file = document.querySelector('input')!.files![0]
         const { detector } = window as unknown as { detector: typeof import('../src/media/index') }
         const proto = HTMLVideoElement.prototype
         const original = proto.requestVideoFrameCallback
         let callbacks = 0
         if (mode === 'seek') {
-          Object.defineProperty(proto, 'requestVideoFrameCallback', { value: undefined, configurable: true, writable: true })
+          Object.defineProperty(proto, 'requestVideoFrameCallback', {
+            value: undefined,
+            configurable: true,
+            writable: true,
+          })
         } else if (original) {
           proto.requestVideoFrameCallback = function (callback) {
             ++callbacks
@@ -93,7 +107,9 @@ if (process.env.FRAMECRUMB_BENCHMARK === '1' || longRun) {
           }
         }
         const start = performance.now()
-        const output = await detector.detectVideo(file, { maxSteps: 48 }).finally(() => { proto.requestVideoFrameCallback = original })
+        const output = await detector.detectVideo(file, { maxSteps: 48 }).finally(() => {
+          proto.requestVideoFrameCallback = original
+        })
         const elapsedMs = Math.round(performance.now() - start)
         const canvas = document.createElement('canvas')
         canvas.width = 1920
@@ -113,19 +129,30 @@ if (process.env.FRAMECRUMB_BENCHMARK === '1' || longRun) {
           const patch = context.getImageData(1700, 110, 150, 137).data
           let ink = 0
           for (let i = 0; i < patch.length; i += 4) if (patch[i] < 100) ++ink
-          const tag = shade < 200 ? 'dialog' : green > 85 && red < 70 && blue < 120 ? 'toast' :
-            r > 150 && g > 100 && b < 100 ? 'end' : ink > 80 ? 'menu' : 'list'
+          const tag =
+            shade < 200
+              ? 'dialog'
+              : green > 85 && red < 70 && blue < 120
+                ? 'toast'
+                : r > 150 && g > 100 && b < 100
+                  ? 'end'
+                  : ink > 80
+                    ? 'menu'
+                    : 'list'
           tags.push({ tag, seconds: frame.time, hint: frame.hint })
         }
         return { mode, duration: output.duration, sampled: output.sampled, elapsedMs, callbacks, tags }
       }, mode)
       results.push(result)
-      console.log(JSON.stringify({ ...result, tags: result.tags.map(tag => tag.tag) }))
+      console.log(JSON.stringify({ ...result, tags: result.tags.map((tag) => tag.tag) }))
     }
-    await testInfo.attach('recording-benchmark', { body: JSON.stringify(results, null, 2), contentType: 'application/json' })
+    await testInfo.attach('recording-benchmark', {
+      body: JSON.stringify(results, null, 2),
+      contentType: 'application/json',
+    })
     for (const result of results) {
-      expect(result.tags.map(tag => tag.tag)).toEqual(expected)
-      for (const item of result.tags.filter(item => item.tag === 'menu')) {
+      expect(result.tags.map((tag) => tag.tag)).toEqual(expected)
+      for (const item of result.tags.filter((item) => item.tag === 'menu')) {
         expect(item.hint?.x).toBeGreaterThan(0.85)
         expect(item.hint?.y).toBeLessThan(0.26)
       }

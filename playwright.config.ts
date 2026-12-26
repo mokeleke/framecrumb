@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 // Concurrent test runs must not share a server that one of them will stop.
-const port = Number(process.env.FRAMECRUMB_TEST_PORT || (12_000 + (process.pid % 30_000)))
+const port = Number(process.env.FRAMECRUMB_TEST_PORT || 12_000 + (process.pid % 30_000))
 process.env.FRAMECRUMB_TEST_PORT = String(port)
 const baseURL = 'http://127.0.0.1:' + port
 
