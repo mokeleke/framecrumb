@@ -40,6 +40,25 @@ export async function paintAfterSeek(
       }
     }
   }
+  // A browser without comparable timestamps can still notify us when it
+  // presents the sought frame. A paused or hidden video may never do so.
+  if (document.visibilityState === 'visible') {
+    await new Promise<void>((resolve) => {
+      let token: number | undefined
+      function done() {
+        clearTimeout(timeout)
+        if (token !== undefined) video.cancelVideoFrameCallback(token)
+        resolve()
+      }
+      const timeout = setTimeout(done, 40)
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        token = video.requestVideoFrameCallback((_, { mediaTime }) => {
+          if (Math.abs(video.currentTime - mediaTime) < 0.1) done()
+        })
+      }
+    })
+    signal?.throwIfAborted()
+  }
   context.drawImage(video, 0, 0, width, height)
 }
 

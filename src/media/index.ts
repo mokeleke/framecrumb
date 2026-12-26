@@ -23,7 +23,7 @@ function waitFor(
   video: HTMLVideoElement,
   signal: AbortSignal | undefined,
   events: string[],
-  ready: () => boolean,
+  ready: (event?: Event) => boolean,
   start: () => void,
   poll = false,
 ): Promise<void> {
@@ -38,11 +38,11 @@ function waitFor(
       if (error) reject(error)
       else resolve()
     }
-    function inspect() {
+    function inspect(event?: Event) {
       try {
         check(signal)
         if (video.error) throw new Error(decodeError)
-        if (ready()) finish()
+        if (ready(event)) finish()
       } catch (error) {
         finish(error)
       }
@@ -168,13 +168,17 @@ async function open<T>(
 async function seek({ video, duration, signal }: Source, time: number) {
   const target = Math.max(0, Math.min(time, duration - Math.min(0.001, duration / 2)))
   const move = video.currentTime !== target || video.seeking
+  let landed = !move
   await waitFor(
     video,
     signal,
     // Chromium can report the new time and readyState in timeupdate before
     // dispatching seeked. Don't sample or start the next seek on that event.
-    move ? ['seeked'] : ['loadeddata', 'canplay'],
-    () => !video.seeking && video.readyState >= 2 && Math.abs(video.currentTime - target) <= 0.11,
+    ['seeked', 'loadeddata', 'canplay'],
+    (event) => {
+      if (event?.type === 'seeked') landed = true
+      return landed && !video.seeking && video.readyState >= 2 && Math.abs(video.currentTime - target) <= 0.11
+    },
     () => {
       // Setting currentTime requests an accurate seek. fastSeek can land at a different keyframe.
       if (move) video.currentTime = target

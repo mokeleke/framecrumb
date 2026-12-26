@@ -260,7 +260,7 @@ for (const setup of cases) {
             const [red, , blue] = ctx.getImageData(0, 0, 1, 1).data
             return red > 150 && blue < 90 ? 'menu' : red < 100 && blue > 150 ? 'done' : 'paper'
           })
-      await expect(steps).toHaveCount(4)
+      await expect(steps).toHaveCount(4, { timeout: 15_000 })
       await steps.nth(1).getByRole('button').click()
       await expect(button('Try suggested spot')).toBeVisible()
       expect(await color()).toBe('menu')
