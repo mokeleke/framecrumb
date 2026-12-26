@@ -1,7 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { copyFile, lstat, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
-import { basename, dirname, extname, join, resolve } from 'node:path'
+import {
+  copyFile,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  stat,
+  unlink,
+  writeFile,
+} from 'node:fs/promises'
+import { basename, dirname, extname, join, resolve, sep } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { unzipSync, zipSync } from 'fflate'
 
@@ -26,7 +37,7 @@ export async function readText(path, limit) {
 
 // Validate every target before publishing any artifacts. Temporary files live
 // next to their destinations so replacements stay on the same filesystem.
-export async function outputBatch(inputs, { check, force }) {
+export async function outputBatch(inputs, { check, force, freshReport }) {
   const protectedFiles = new Set()
   const targets = new Set()
   const changes = []
@@ -41,7 +52,10 @@ export async function outputBatch(inputs, { check, force }) {
     if (!info) return
     if (!info.isFile()) throw new Error('Refusing to replace a directory, link or special file at ' + path)
     if (protectedFiles.has(identity(info))) throw new Error('An output would overwrite an input at ' + path)
-    if (!check && !force) throw new Error('Output already exists at ' + path + '. Use --force to replace it.')
+    if (!check && !force) {
+      const hint = freshReport ? 'Choose a new report path for --check.' : 'Use --force to replace it.'
+      throw new Error('Output already exists at ' + path + '. ' + hint)
+    }
     return info
   }
   async function add(path, data) {
@@ -50,9 +64,9 @@ export async function outputBatch(inputs, { check, force }) {
     targets.add(key)
     const info = await verify(path)
     if (check) {
-      if (!info || Number(info.size) !== data.byteLength || !(await readFile(path)).equals(data))
-        changes.push(path)
-      return
+      if (info && Number(info.size) === data.byteLength && (await readFile(path)).equals(data)) return 'same'
+      changes.push(path)
+      return info ? 'changed' : 'missing'
     }
     await mkdir(dirname(path), { recursive: true })
     const tmp = join(dirname(path), '.framecrumb-' + randomUUID() + '.tmp')
@@ -162,9 +176,39 @@ export function unpackMarkdown(archive, count) {
   }
 }
 
+const assetFolder = (path) => join(dirname(path), basename(path, extname(path)) + '.assets')
+
+// Resolve existing ancestors as well as missing descendants. A report under
+// an alias of README.assets must never become the next run's baseline.
+async function canonical(path) {
+  let current = resolve(path)
+  const missing = []
+  while (!(await existing(current))) {
+    const parent = dirname(current)
+    if (parent === current) throw new Error('Could not resolve output directory.')
+    missing.unshift(basename(current))
+    current = parent
+  }
+  return normalized(join(await realpath(current), ...missing))
+}
+
+export async function verifyReportPaths(reports, outputs) {
+  const folders = await Promise.all(
+    outputs.filter((o) => o.extension === '.md').map((o) => canonical(assetFolder(o.path))),
+  )
+  const used = new Set(await Promise.all(outputs.map((o) => canonical(o.path))))
+  for (const path of reports) {
+    const file = await canonical(path)
+    if (folders.some((folder) => file === folder || file.startsWith(folder + sep)))
+      throw new Error('Write the report outside the Markdown assets directory.')
+    if (used.has(file)) throw new Error('Duplicate output at ' + path)
+    used.add(file)
+  }
+}
+
 export async function addMarkdown(batch, path, markdown, embed) {
-  const folder = basename(path, extname(path)) + '.assets'
-  const assetDir = join(dirname(path), folder)
+  const assetDir = assetFolder(path)
+  const folder = basename(assetDir)
   const dir = await existing(assetDir)
   if (dir && !dir.isDirectory()) throw new Error('Expected a normal assets directory at ' + assetDir)
   const url = encodeURIComponent(folder).replaceAll('(', '%28').replaceAll(')', '%29')
@@ -179,7 +223,17 @@ export async function addMarkdown(batch, path, markdown, embed) {
   const leftovers = dir
     ? (await readdir(assetDir)).filter((name) => /^step-\d{2}\.png$/.test(name) && !current.has(name))
     : []
-  for (const image of markdown.images) await batch.add(join(assetDir, image.name), image.data)
-  await batch.add(path, Buffer.from(text))
-  return leftovers.map((name) => join(assetDir, name))
+  const files = [],
+    states = []
+  for (const image of markdown.images) {
+    const file = join(assetDir, image.name)
+    const state = await batch.add(file, image.data)
+    if (state === 'changed') files.push(resolve(file))
+    states.push(state)
+  }
+  const document = await batch.add(path, Buffer.from(text))
+  return {
+    unused: leftovers.map((name) => join(assetDir, name)),
+    comparison: { files, states, documentChanged: document !== 'same', extraFiles: leftovers.length },
+  }
 }

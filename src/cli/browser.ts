@@ -3,6 +3,10 @@ import { generate, type Output } from '../exports'
 import { openProject, readData, still } from '../images'
 import { detectVideo, frameAt } from '../media'
 import { cleanTitle, createSteps } from '../model'
+import { compareAssets, compareGuides, type AssetState } from '../review/compare'
+import { reviewDocument } from '../review/document'
+import { reviewSheet } from '../review/sheet'
+import type { ReviewReport } from '../review/types'
 import { importTrace } from '../trace'
 import type { Detail, Frame, Guide, Locale } from '../types'
 import { applyRecipe, template, validateRecipe, type InputKind } from './recipe'
@@ -22,6 +26,8 @@ type Settings = {
 let guide: Guide
 let settings: Settings
 let output: Blob
+let baseline: Guide | undefined
+let report: ReviewReport | undefined
 
 export async function prepare(
   kind: InputKind,
@@ -98,8 +104,35 @@ export async function prepare(
   return result
 }
 
-export async function render(type: Output) {
-  output = (await generate(guide, type, settings)).file
+export function keepBaseline() {
+  baseline = guide
+}
+
+export async function review(check?: { states: AssetState[]; documentChanged: boolean; extraFiles: number }) {
+  if (check) {
+    const files = Array.from(document.querySelector('input')!.files!)
+    report = await compareAssets(guide, check.states, files, check.documentChanged, settings)
+    if (check.extraFiles) report.extraFiles = check.extraFiles
+  } else {
+    if (!baseline) throw new Error('Expected a baseline guide.')
+    report = await compareGuides(baseline, guide, settings)
+    baseline = undefined
+  }
+  return {
+    changed: report.items.length,
+    unchanged: report.unchangedCount,
+    documentChanged: report.documentChanged,
+  }
+}
+
+export async function render(type: Output | 'review-html' | 'review-png') {
+  if (type === 'review-html' || type === 'review-png') {
+    if (!report) throw new Error('Prepare a review before exporting it.')
+    output =
+      type === 'review-html'
+        ? new Blob([reviewDocument(report)], { type: 'text/html;charset=utf-8' })
+        : await reviewSheet(report)
+  } else output = (await generate(guide, type, settings)).file
   if (!output.size || output.size > 256 * 1024 * 1024)
     throw new Error('Output is empty or larger than 256 MiB.')
   return output.size

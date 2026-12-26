@@ -36,7 +36,7 @@ async function collect(page, type) {
   return data
 }
 
-export async function withRenderer(inputs, kind, settings, recipe, callback) {
+export async function withRenderer(inputs, kind, settings, recipe, callback, before) {
   const { chromium } = await import('playwright')
   const content =
     typeof FRAMECRUMB_RELEASE === 'undefined'
@@ -72,12 +72,38 @@ export async function withRenderer(inputs, kind, settings, recipe, callback) {
         '"><input type="file" multiple>',
     )
     await page.addScriptTag({ content })
+    if (before) {
+      await page.locator('input').setInputFiles(before.files)
+      const prior = await page.evaluate(
+        async ({ kind, options }) => {
+          const result = await globalThis.FramecrumbCLI.prepare(kind, options, {})
+          globalThis.FramecrumbCLI.keepBaseline()
+          return result.review
+        },
+        { kind: before.kind, options: { ...settings, captions: undefined } },
+      )
+      if (prior) console.warn('Framecrumb · Before · ' + prior)
+    }
     await page.locator('input').setInputFiles(inputs)
     const result = await page.evaluate(
       ({ kind, settings, recipe }) => globalThis.FramecrumbCLI.prepare(kind, settings, recipe),
       { kind, settings, recipe },
     )
-    await callback(result, (type) => collect(page, type))
+    await callback(
+      result,
+      (type) => collect(page, type),
+      async (check) => {
+        if (check) await page.locator('input').setInputFiles(check.files)
+        return page.evaluate(
+          (data) => globalThis.FramecrumbCLI.review(data),
+          check && {
+            states: check.states,
+            documentChanged: check.documentChanged,
+            extraFiles: check.extraFiles,
+          },
+        )
+      },
+    )
     if (timedOut) throw new Error()
   } catch (error) {
     if (timedOut) throw new Error('Rendering exceeded five minutes. Use a shorter recording or fewer steps.')

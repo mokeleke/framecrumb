@@ -12,6 +12,8 @@ const help = [
   '  ' + command + ' INPUT... -o guide.html [-o guide.gif]',
   '  ' + command + ' trace.zip --write-config guide.json',
   '  ' + command + ' trace.zip --config guide.json --embed README.md --force',
+  '  ' + command + ' after.png --before before.png --report review.html --report review.png',
+  '  ' + command + ' trace.zip --embed README.md --check --report drift.html',
   '',
   'Inputs: one trace.zip, video or .crumb project, or ordered PNG/JPEG/WebP files.',
   '',
@@ -32,6 +34,9 @@ const help = [
   '  --no-timestamps         Omit variable recording times from published files.',
   '  --force                 Replace existing output files. Inputs remain protected.',
   '  --check                 Compare generated files for CI without writing them.',
+  '  --before FILE           Baseline recording, trace, project or repeated screenshots.',
+  '  --report FILE           Write a separate review (.html or .png). Use --before or',
+  '                          --check with one Markdown target. Repeat for both formats.',
   '  -h, --help              Show usage.  -v, --version  Show version.',
   '',
   'Rendering runs in an offline Chromium instance. Review screenshots before sharing.',
@@ -90,6 +95,8 @@ async function main() {
       'no-timestamps': { type: 'boolean' },
       force: { type: 'boolean' },
       check: { type: 'boolean' },
+      before: { type: 'string', multiple: true },
+      report: { type: 'string', multiple: true },
     },
   })
   if (v.help) return console.log(help)
@@ -112,7 +119,19 @@ async function main() {
     if (extname(v.embed).toLowerCase() !== '.md') throw new Error('--embed needs an existing .md file.')
     outputs.push({ path: v.embed, type: 'markdown', extension: '.md', embed: true })
   }
-  if (!outputs.length && !configPath)
+  const reports = v.report ?? []
+  const before = v.before && { kind: inputKind(v.before), files: v.before.map((f) => resolve(f)) }
+  if (before && !reports.length) throw new Error('--before requires --report review.html or review.png.')
+  if (reports.some((p) => !/\.(html|png)$/i.test(p))) throw new Error('--report needs an .html or .png path.')
+  if (reports.length && v.check) {
+    if (before || outputs.length !== 1 || outputs[0].extension !== '.md' || configPath)
+      throw new Error(
+        'With --check and --report, choose one -o guide.md or --embed README.md as the baseline.',
+      )
+  } else if (reports.length && !before) {
+    throw new Error('Use --report with --before or with --check on a Markdown guide.')
+  }
+  if (!outputs.length && !configPath && !reports.length)
     throw new Error('Choose -o FILE, --embed FILE.md or --write-config FILE.json.')
   if (configPath && extname(configPath).toLowerCase() !== '.json')
     throw new Error('--write-config needs a .json path.')
@@ -133,8 +152,18 @@ async function main() {
     width: integer(v.width, 'width', 320, 6400),
   }
   if (inputs.length > settings.maxSteps) throw new Error('Too many screenshots for the selected step limit.')
-  const { outputBatch, readText, unpackMarkdown, addMarkdown } = await import('../src/cli/files.mjs')
-  const batch = await outputBatch([...inputs, ...[v.config, v.captions].filter(Boolean)], v)
+  const { outputBatch, readText, unpackMarkdown, addMarkdown, verifyReportPaths } =
+    await import('../src/cli/files.mjs')
+  if (before && before.files.length > settings.maxSteps) throw new Error('Too many baseline screenshots.')
+  const sources = [...inputs, ...(before?.files ?? []), ...[v.config, v.captions].filter(Boolean)]
+  const batch = await outputBatch(sources, v)
+  // Check mode never replaces a guide. Only explicitly named new report
+  // files can be written, and must survive a nonzero result on drift.
+  const reviewBatch = v.check && reports.length ? await outputBatch(sources, { freshReport: true }) : batch
+  if (reports.length) {
+    await verifyReportPaths(reports, outputs)
+    for (const file of reports) await reviewBatch.verify(file)
+  }
   if (v.captions) settings.captions = await readText(v.captions, 4 * 1024 * 1024)
   const paths = [...outputs.map((out) => out.path), ...(configPath ? [configPath] : [])]
   for (const path of paths) await batch.verify(path)
@@ -154,8 +183,9 @@ async function main() {
       kind,
       settings,
       recipe,
-      async ({ count, config, captions, review }, render) => {
+      async ({ count, config, captions, review }, render, compare) => {
         steps = count
+        let baseline
         if (review) console.warn('Framecrumb · ' + review)
         if (captions) {
           const { applied, overridden, unmatched, truncated } = captions
@@ -171,7 +201,8 @@ async function main() {
           const markdown = type === 'markdown' ? unpackMarkdown(data, count) : undefined
           for (const out of outputs.filter((out) => out.type === type)) {
             if (out.extension === '.md') {
-              const unused = await addMarkdown(batch, out.path, markdown, out.embed)
+              const { unused, comparison } = await addMarkdown(batch, out.path, markdown, out.embed)
+              if (v.check && reports.length) baseline = comparison
               if (unused.length)
                 console.warn(
                   'Framecrumb · Review unused screenshots before sharing. Left untouched:\n' +
@@ -180,13 +211,36 @@ async function main() {
             } else await batch.add(out.path, markdown ? markdown.zip() : data)
           }
         }
+        if (reports.length) {
+          const summary = await compare(baseline)
+          for (const path of reports) {
+            const data = await render(/\.png$/i.test(path) ? 'review-png' : 'review-html')
+            await reviewBatch.add(path, data)
+          }
+          console.log(
+            'Review · ' +
+              summary.changed +
+              (summary.changed === 1 ? ' step' : ' steps') +
+              ' to review, ' +
+              summary.unchanged +
+              ' unchanged' +
+              (summary.documentChanged ? ', document changed' : ''),
+          )
+        }
       },
+      before,
     )
+    if (reviewBatch !== batch) {
+      await reviewBatch.commit()
+      for (const path of reports) console.log('Wrote ' + path)
+    }
     await batch.commit()
+    if (reviewBatch === batch) for (const path of reports) console.log('Wrote ' + path)
     console.log('Framecrumb · ' + steps + (steps === 1 ? ' step' : ' steps'))
     for (const path of paths) console.log((v.check ? 'Checked ' : 'Wrote ') + path)
   } finally {
     await batch.cleanup()
+    if (reviewBatch !== batch) await reviewBatch.cleanup()
   }
 }
 
