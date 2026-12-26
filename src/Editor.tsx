@@ -215,8 +215,11 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
   ] as const
   const shortcuts = [
     ['V / H / B / A / R', t('Select, hotspot, box, arrow, redact', '选择、点击点、框选、箭头、遮挡')],
+    ['Enter', t('Add a mark on the image or select the next one', '在截图上添加标记或选中下一个标记')],
+    ['Shift + Enter', t('Select the previous mark', '选择上一个标记')],
     ['←   →', t('Previous / next step, or nudge selected mark', '切换步骤，或微调已选中的标记')],
     ['Shift + ← ↑ ↓ →', t('Move selection by 10 pixels', '将选中的标记移动 10 像素')],
+    ['Ctrl / ⌘ + ← ↑ ↓ →', t('Resize a box or mask, or move an arrow tip', '调整框选、遮挡范围或箭头终点')],
     ['Delete', t('Remove selected mark', '移除选中的标记')],
     ['Esc', t('Deselect or close dialog', '取消选择或关闭弹窗')],
     ['Ctrl / ⌘ + Z', t('Undo', '撤销')],

@@ -282,9 +282,6 @@
   user-select: none;
   container-type: inline-size;
 }
-.artboard:focus-visible {
-  outline: 1px solid #ccced0;
-}
 .zoomed .canvas-area {
   align-items: flex-start;
   justify-content: flex-start;

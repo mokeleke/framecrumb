@@ -104,7 +104,10 @@ export function Stage({ step, order, tool, setTool, patch, locale, repeat, multi
   const hasSelection = !!focused || (selected === 'pin' && !!pin)
 
   useEffect(() => {
-    if (tool !== 'select') select(null)
+    if (tool !== 'select') {
+      select(null)
+      area.current?.focus({ preventScroll: true })
+    }
   }, [tool])
   useEffect(() => {
     function key(e: globalThis.KeyboardEvent) {
@@ -222,11 +225,36 @@ export function Stage({ step, order, tool, setTool, patch, locale, repeat, multi
     setDraft(null)
   }
   function keys(e: KeyboardEvent) {
-    if (e.key === 'Enter' && tool === 'pin') {
-      patch({ pin: step.hint ?? { x: 0.5, y: 0.5 } })
-      select('pin')
-      setTool('select')
+    if (e.nativeEvent.isComposing || e.altKey || drag.current) return
+    if (e.key === 'Enter') {
       e.preventDefault()
+      if (e.repeat || e.ctrlKey || e.metaKey) return
+      if (tool === 'select') {
+        const items: Item[] = marks.map((_, i) => i)
+        if (pin) items.unshift('pin')
+        if (!items.length) return
+        const current = items.indexOf(selected)
+        const next = e.shiftKey
+          ? current < 1
+            ? items.length - 1
+            : current - 1
+          : (current + 1) % items.length
+        select(items[next])
+        return
+      }
+      if (tool === 'pin') {
+        if (!pin) patch({ pin: step.hint ?? { x: 0.5, y: 0.5 } })
+        select('pin')
+      } else {
+        if (markCount >= 128) return
+        const mark: Mark =
+          tool === 'arrow'
+            ? { kind: tool, x: 0.4, y: 0.6, end: { x: 0.6, y: 0.4 } }
+            : { kind: tool, x: 0.4, y: 0.45, w: 0.2, h: 0.1 }
+        patch({ marks: [...marks, mark] })
+        select(marks.length)
+      }
+      setTool('select')
       return
     }
     if (!e.key.startsWith('Arrow') || !hasSelection) return
@@ -234,7 +262,18 @@ export function Stage({ step, order, tool, setTool, patch, locale, repeat, multi
     const x = amount * Number(e.key === 'ArrowRight') - amount * Number(e.key === 'ArrowLeft')
     const y = amount * Number(e.key === 'ArrowDown') - amount * Number(e.key === 'ArrowUp')
     const delta = { x: x / w, y: y / h }
-    if (selected === 'pin' && pin)
+    if (e.ctrlKey || e.metaKey) {
+      if (!focused || typeof selected !== 'number') return
+      const anchor = { x: focused.x, y: focused.y }
+      const end =
+        focused.kind === 'arrow' ? focused.end : { x: anchor.x + focused.w, y: anchor.y + focused.h }
+      const target = { x: clamp(end.x + delta.x), y: clamp(end.y + delta.y) }
+      // Reuse the pointer resize constraints, keeping the top left of a box fixed.
+      if (focused.kind === 'arrow' || (target.x > anchor.x && target.y > anchor.y)) {
+        const next = modified({ item: selected, start: end, resize: anchor, pointer: -1 }, target)
+        if (next) patch(next, 'resize-' + selected)
+      }
+    } else if (selected === 'pin' && pin)
       patch({ pin: { x: clamp(pin.x + delta.x), y: clamp(pin.y + delta.y) } }, 'nudge-pin')
     else if (focused)
       patch({ marks: marks.map((m, i) => (i === selected ? shiftMark(m, delta) : m)) }, 'nudge-' + selected)
@@ -251,8 +290,28 @@ export function Stage({ step, order, tool, setTool, patch, locale, repeat, multi
       '拖选隐私内容。导出时，所选区域将替换为实色像素。',
     ),
   }[tool]
+  const at = (p: Point) => `${Math.round(p.x * w)}, ${Math.round(p.y * h)}`
+  const selection = focused
+    ? focused.kind === 'arrow'
+      ? t('Arrow', '箭头') + ' · ' + at(focused) + ' → ' + at(focused.end)
+      : (focused.kind === 'box' ? t('Box', '框选') : t('Redaction', '遮挡')) +
+        ' · ' +
+        at(focused) +
+        ` · ${Math.round(focused.w * w)} × ${Math.round(focused.h * h)}`
+    : selected === 'pin' && pin
+      ? t('Hotspot', '点击点') + ' · ' + at(pin)
+      : ''
   return (
     <div className={'stage ' + (zoomed ? 'zoomed' : '')}>
+      <span className="visually-hidden" id="stage-keys">
+        {t(
+          'Enter adds or selects a mark. Arrows move it. Control and arrows resize it. Press ? for shortcuts.',
+          '按回车添加或选择标记，方向键移动，按住 Control 并用方向键调整大小。按问号查看快捷键。',
+        )}
+      </span>
+      <span className="visually-hidden" role="status">
+        {selection}
+      </span>
       <div className="canvas-area">
         <div
           ref={area}
@@ -260,6 +319,7 @@ export function Stage({ step, order, tool, setTool, patch, locale, repeat, multi
           role="group"
           tabIndex={0}
           aria-label={t('Step image', '步骤截图')}
+          aria-describedby="stage-keys"
           style={{ '--ratio': aspect, aspectRatio: aspect } as CSSProperties}
           onPointerDown={down}
           onPointerMove={(e) => update(e)}

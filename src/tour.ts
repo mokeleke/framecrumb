@@ -213,7 +213,7 @@ const tourJS = `
   document.addEventListener('keydown',e=>{
     if(full.open)return
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
-    if (e.key==='Escape' && !list.hidden) {close();menu.focus();return}
+    if (e.key==='Escape' && !list.hidden) {e.preventDefault();close();menu.focus();return}
     if (!['ArrowRight','ArrowLeft','Home','End'].includes(e.key)) return
     e.preventDefault()
     show(e.key==='Home'?0:e.key==='End'?steps.length-1:current+(e.key==='ArrowRight'?1:-1),true)

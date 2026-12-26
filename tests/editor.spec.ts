@@ -78,6 +78,9 @@ for (const protocol of ['http', 'file']) {
       button(page, 'Download HTML').click(),
     ])
     await download.saveAs(info.outputPath('downloaded.html'))
+    expect(await readFile(info.outputPath('downloaded.html'), 'utf8')).not.toContain(
+      'framecrumb:close-preview',
+    )
     const tab = await context.newPage()
     tab.on('request', (req) => {
       if (req.url().startsWith('http')) requests.push(req.url())

@@ -19,6 +19,12 @@ The page uses local storage for the language preference when available. Your gui
 4. Recheck masks after replacing or adding a step, changing dimensions or re-recording. They follow relative positions and cannot track a moving field.
 5. Open the actual downloaded file. Check the images at full size, including the last frame and any new steps.
 
+## Place a mask with the keyboard
+
+With focus outside a text field, press **R** then **Enter**. The new mask starts in the center of the screenshot. Move it with the arrow keys. Hold **Ctrl** or **⌘** with an arrow to move its bottom or right edge. Add **Shift** for ten-pixel increments. On the image, **Enter** cycles through existing marks and **Shift + Enter** goes backward.
+
+When the same field stays in the same place, press **Tab** from a selected mask to reach **Mask this area on all steps**. Press **Enter** to apply it. Open the preview with **P**, then use **←** and **→** to check each screen.
+
 ## What the files contain
 
 | File | Contents |

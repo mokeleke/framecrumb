@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Download, FileCode2, FileDown, FileJson, Film, Image, Save } from 'lucide-react'
 import { Modal } from './ui'
 import { bilingual, slug } from './model'
@@ -182,6 +182,17 @@ export function ExportDialog({ locale, guide, credit, changeCredit, close, launc
   )
 }
 
+// The sandboxed preview has its own keyboard focus. Send only the close
+// gesture to the editor. The downloaded HTML never includes this listener.
+const previewKeys = `<script>
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) {
+    event.preventDefault()
+    parent.postMessage('framecrumb:close-preview', '*')
+  }
+})
+</script>`
+
 export function Preview({
   locale,
   file,
@@ -194,11 +205,19 @@ export function Preview({
   save: () => void
 }) {
   const [html, setHtml] = useState<string>()
+  const frame = useRef<HTMLIFrameElement>(null)
   const t = bilingual(locale)
+  useEffect(() => {
+    function receive(event: MessageEvent) {
+      if (event.data === 'framecrumb:close-preview' && frame.current?.contentWindow === event.source) close()
+    }
+    window.addEventListener('message', receive)
+    return () => window.removeEventListener('message', receive)
+  }, [close])
   useEffect(() => {
     let current = true
     void file.text().then((value) => {
-      if (current) setHtml(value)
+      if (current) setHtml(value.replace('</body>', previewKeys + '</body>'))
     })
     return () => {
       current = false
@@ -213,7 +232,13 @@ export function Preview({
     >
       {html && (
         <iframe
+          ref={frame}
           title={t('Guide preview', '指南预览')}
+          onLoad={(event) => {
+            if (!event.currentTarget.closest('dialog')?.querySelector('.dialog-actions :focus')) {
+              event.currentTarget.focus()
+            }
+          }}
           sandbox="allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox"
           srcDoc={html}
         />

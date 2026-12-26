@@ -19,6 +19,8 @@
 
 Already have the video from a bug report or onboarding call? Choose a local file. You can also paste screenshots, record a screen without audio in supported browsers, or open a [Playwright trace](docs/traces.md) with screenshots.
 
+Prefer the keyboard? Outside a text field, press **R** then **Enter** to place a mask. Move it with the arrow keys and resize it with **Ctrl + arrows**. Press **?** for all shortcuts.
+
 ## Choose what to share
 
 | If you need… | Use | Example |

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Check, CircleAlert, Languages, X } from 'lucide-react'
 import { bilingual } from './model'
 import { REPOSITORY, type Locale } from './types'
@@ -43,6 +43,10 @@ export function LocaleButton({ locale, change }: { locale: Locale; change: () =>
   )
 }
 
+// A preview can open while the progress dialog is still on screen. Retain the
+// editor control as a fallback when the temporary opener has been unmounted.
+const openers = new WeakMap<HTMLDialogElement, HTMLElement[]>()
+
 export function Modal({
   locale,
   title,
@@ -57,10 +61,25 @@ export function Modal({
   className?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  // Close while the dialog is still connected so the browser restores focus
+  // to its opener, including when a progress dialog replaces another dialog.
+  useLayoutEffect(() => {
     const dialog = ref.current!
+    const opener = document.activeElement
+    const parent = opener?.closest('dialog')
+    const targets = opener instanceof HTMLElement ? [opener] : []
+    if (parent) targets.push(...(openers.get(parent) ?? []))
+    openers.set(dialog, targets)
     dialog.showModal()
-    return () => dialog.close()
+    return () => {
+      dialog.close()
+      // WebKit can leave focus on the body after closing a focused iframe.
+      queueMicrotask(() => {
+        if (document.activeElement === document.body) {
+          targets.find((target) => target.isConnected)?.focus({ preventScroll: true })
+        }
+      })
+    }
   }, [])
   return (
     <dialog
