@@ -110,6 +110,17 @@ for (const protocol of ['http', 'file']) {
     await button(tab, 'All steps').click()
     await tab.locator('#list').getByText('3. Hide the lettering', { exact: true }).click()
     await expect(tab.getByRole('heading', { name: 'Hide the lettering' })).toBeVisible()
+    await tab.emulateMedia({ media: 'print' })
+    const printImages = tab.locator('main section figure img')
+    await expect(printImages).toHaveCount(4)
+    const widths = await printImages.evaluateAll((images) =>
+      images.map((img) => img.getBoundingClientRect().width),
+    )
+    expect(Math.min(...widths)).toBeGreaterThan(200)
+    if (context.browser()?.browserType().name() === 'chromium' && protocol === 'file') {
+      const pdf = await tab.pdf({ format: 'A4', printBackground: true })
+      expect((pdf.toString('latin1').match(/\/Subtype\s*\/Image\b/g) ?? []).length).toBeGreaterThanOrEqual(4)
+    }
     expect(requests).toEqual([])
     expect(errors).toEqual([])
   })

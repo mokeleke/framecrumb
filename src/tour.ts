@@ -117,7 +117,12 @@ figure .pin[data-callout]{background:transparent;animation:none;box-shadow:none;
 .pin[data-callout]:is(:hover,:focus-visible) b{background:#ad2c15;box-shadow:0 0 0 5px #fe4c2c45}
 @media screen and (prefers-reduced-motion:no-preference){.pin[data-callout] b{animation:beacon 2.2s infinite}}
 @keyframes beacon{0%,100%{box-shadow:0 0 0 3px #fe4c2c45}50%{box-shadow:0 0 0 7px #fe4c2c22}}
-@media print{figure>div{container-type:inline-size}.pin[data-callout] b{box-shadow:none}}
+@media print{
+  /* Inline-size containment needs an explicit print width, including in a flex figure. */
+  figure>div{container-type:inline-size;width:min(100%,calc(64vh * var(--ratio)))!important}
+  figure>div>img{width:100%;height:auto}
+  .pin[data-callout] b{box-shadow:none}
+}
 `
 
 // Leave the control itself legible. Both the original click area and
