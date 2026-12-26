@@ -114,6 +114,16 @@ test('long scrolling transitions and short modal flashes do not become instructi
   assert.equal(selectScenes(timeline([...hold(idle), menu, ...hold(idle)]), 'balanced', 24).length, 1)
 })
 
+test('adjacent playback samples need enough elapsed time to count as a pause', () => {
+  const frames = timeline([...hold(idle), ...hold(menu, 2), ...hold(done)])
+  assert.equal(selectScenes(frames, 'balanced', 24).length, 3)
+  // At high playback rates Firefox can deliver two samples only 133 ms apart.
+  frames[4].time = 0.97
+  frames[5].time = 1.103
+  assert.equal(selectScenes(frames, 'balanced', 24).length, 2)
+  assert.equal(selectScenes(frames, 'more', 24).length, 3)
+})
+
 test('persistent picture-in-picture motion does not erase an unrelated menu change', () => {
   const scenes = Array.from({ length: 18 }, (_, i) => {
     const webcam: Box = [8, 68, 42, 32, i % 2 ? 0xfec84d : 0xb30333]

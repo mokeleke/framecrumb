@@ -206,7 +206,9 @@ export function selectScenes(samples: Sample[], detail: Detail, maxSteps: number
 
   function finish(start: number, end: number) {
     const count = end - start
-    const duration = count * interval
+    // Playback callbacks can land close together on opposite sides of a
+    // sampling boundary. Count the observed span plus one frame of coverage.
+    const duration = samples[end - 1].time - samples[start].time + interval
     if (count < 2 || duration < hold) return
     // Prefer a settled image, but keep the completed value when small edits
     // such as typing accumulated over the course of an otherwise stable run.
