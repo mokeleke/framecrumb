@@ -1,0 +1,214 @@
+# Make guides from the command line
+
+Use a Playwright recording to keep a README current, turn ordered screenshots
+into a walkthrough, or render several formats from one editable project. The
+CLI runs the editor's import and export code in a fresh, offline Chromium
+context. It never needs a running Framecrumb server.
+
+For a working example, run `node examples/playwright/run.mjs --verify` after
+setup. The [checklist example](../examples/playwright/) records a real test,
+builds a four-step guide and compares it with a second recording.
+
+## First run
+
+Use Node.js 22.19 or newer. In this repository, install dependencies including
+the development tools and the matching Playwright browser.
+
+```sh
+npm ci
+npx playwright install chromium
+node bin/framecrumb.mjs --help
+```
+
+Installation needs network access unless both caches are populated. On a new
+Linux CI runner, use `npx playwright install --with-deps chromium` to install the
+browser's system dependencies too.
+
+Try one of these commands with local files. The [recording example](traces.md)
+creates a `trace.zip` from a disposable page.
+
+```sh
+node bin/framecrumb.mjs trace.zip --title "Create a workspace" -o guide.html -o guide.gif
+node bin/framecrumb.mjs 01.png 02.jpg 03.webp --title "Quick start" -o docs/start.md
+node bin/framecrumb.mjs recording.webm --detail more -o review.crumb
+node bin/framecrumb.mjs review.crumb -o guide.zip -o steps.png
+```
+
+Inputs can be one trace ZIP, one browser-decodable video such as MP4 or WebM,
+one `.crumb` project, or up to 48 PNG, JPEG and WebP screenshots in command-line
+order. Paths are relative to the working directory. You can run the CLI from
+another folder by giving Node the path to `bin/framecrumb.mjs`.
+
+| Output name | What is written |
+| --- | --- |
+| `guide.html` | Interactive walkthrough in one offline HTML file |
+| `guide.md` | Markdown and sibling `guide.assets/step-01.png`, `step-02.png`, … |
+| `guide.zip` | Markdown package containing `README.md` and numbered PNGs in `images/` |
+| `guide.gif` | Looping animation with step titles |
+| `guide.png` | A sheet with all the steps |
+| `guide.crumb` | Editable project with screenshots and annotations |
+
+Repeat `-o` to render several formats from the same set of steps. Existing
+outputs are protected by default. Use `--force` to replace them. Inputs and the
+active configuration file remain protected, even with `--force`.
+
+## Update a section of a README
+
+1. Put these comments on separate lines in your existing README. Use a single
+   pair and leave the comments unindented.
+
+```md
+<!-- framecrumb:start -->
+<!-- framecrumb:end -->
+```
+
+2. Generate an editable JSON template from a recording. Keep this file in
+   version control if it contains only publishable instructions.
+
+```sh
+node bin/framecrumb.mjs trace.zip --title "Quick start" --write-config steps.json
+```
+
+3. Edit the titles and notes in `steps.json`. Keep the `expect` fields to
+   detect a changed action. Framecrumb keeps following the control's recorded
+   position each time you import the trace.
+
+```sh
+node bin/framecrumb.mjs trace.zip --config steps.json --no-timestamps --embed README.md --force
+```
+
+Only the marked section is replaced. Framecrumb also writes numbered images to
+`README.assets/`. Review and commit the Markdown and the images together. A
+shorter guide can leave unused images from the previous run. Review those files
+before publishing the directory. Framecrumb never deletes old screenshots.
+
+**Use `--embed` for a hand-written README.** The command
+`-o README.md --force` replaces the entire document.
+
+4. Check for stale output in CI after generating your trace. A difference, a
+   missing output or a changed action returns a nonzero exit code. No output
+   files are written in check mode.
+
+```sh
+node bin/framecrumb.mjs trace.zip --config steps.json --no-timestamps --embed README.md --check
+```
+
+For stable checks, pin the browser version, fonts, viewport, locale and sample
+data. Freeze fluctuating clocks, animations and IDs in the test page.
+`--no-timestamps` hides recording times in exports. Pixel changes are still
+compared byte for byte. For dynamic apps, consider producing a review artifact
+instead of gating merges on an exact image comparison.
+
+## Reuse your editor changes
+
+Open a trace, a recording or screenshots in Framecrumb. Edit the guide, then
+choose **Export → CLI config → Download**. Save the JSON alongside your test
+and give it to the CLI with `--config`. You can use the same file in the
+[GitHub Action](action.md).
+
+```sh
+node bin/framecrumb.mjs trace.zip --config guide.json --no-timestamps -o guide.md
+```
+
+The JSON contains your text and annotations. It omits images, file names,
+test code and selectors. Read it before committing it. Review the rendered
+images whenever the UI changes, especially if a sensitive field could move.
+
+| Editor source | What the next run needs |
+| --- | --- |
+| One freshly imported trace | Another trace of that workflow. The config stores the original number of steps, label language and 1-based `from` positions. Steps may be removed, reordered or repeated. |
+| A single video with strictly increasing times | The original video. Each `at` value selects a frame in seconds. |
+| Mixed inputs, reordered video, or ordinary screenshots | Supply one screenshot per step in the order shown. |
+
+An unchanged automatic trace pin follows the next recorded click. Drag it
+to save a fixed position, or delete it to remove that pin from the output.
+The CLI checks the count and generic action labels, such as “Click the
+button”. Two different buttons can have the same label. These checks cannot
+replace inspecting the result. Save the JSON before closing a trace. A
+`.crumb` project deliberately omits trace provenance.
+
+## Edit copy, pins and masks
+
+The following example maps two ordered screenshots to two steps.
+
+```json
+{
+  "version": 1,
+  "title": "Invite a teammate",
+  "marks": [{ "kind": "mask", "x": 0.72, "y": 0.02, "w": 0.26, "h": 0.08 }],
+  "steps": [
+    {
+      "title": "Open Members",
+      "note": "Choose Members in the sidebar.",
+      "pin": { "x": 0.12, "y": 0.4 },
+      "marks": [{ "kind": "box", "x": 0.02, "y": 0.34, "w": 0.18, "h": 0.12 }]
+    },
+    {
+      "title": "Send the invitation",
+      "note": "Check the address before sending.",
+      "pin": null,
+      "marks": [{ "kind": "arrow", "x": 0.5, "y": 0.6, "end": { "x": 0.75, "y": 0.82 } }]
+    }
+  ]
+}
+```
+
+Save it as `invite.json` and run the command below.
+
+```sh
+node bin/framecrumb.mjs members.png invite.png --config invite.json -o invite.html -o invite.crumb
+```
+
+- Coordinates run from 0 to 1. The top left is `(0, 0)`. Rectangles use a top-left
+  position and a width and height. Arrow coordinates indicate the start and end.
+- Top-level `marks` apply to every step. A step's `marks` replace that step's
+  editable marks. Omitting them preserves existing project annotations.
+  Masks are permanently baked into every exported image, including projects.
+  Inspect the result and keep the original input private.
+- An omitted `pin` follows the recorded click or existing project pin. A value
+  of `null` removes it. Titles are limited to 140 characters, notes to 2,000,
+  and marks to 128 per step including shared marks.
+- If present, `steps` must match the number of imported steps. An optional
+  `expect` string must match that step's original title in the chosen locale.
+  This catches some changes to a test flow. Two similar clicks can have
+  identical generated titles, so also check the images.
+
+## Pick exact video frames
+
+Use `--write-config cuts.json` on a video to save detected timestamps. Edit the
+`at` value in seconds for every step to make the cuts repeatable. Values must be
+non-negative, increasing and within the clip. A complete config can be as small as
+the following example.
+
+```json
+{
+  "steps": [
+    { "at": 0.3, "title": "Open the menu" },
+    { "at": 1.65, "title": "Choose Settings" }
+  ]
+}
+```
+
+```sh
+node bin/framecrumb.mjs capture.webm --config cuts.json -o quick.gif --delay 1600 --width 800
+```
+
+## Options and limits
+
+| Option | Behavior |
+| --- | --- |
+| `--locale en` or `--locale zh` | Language of generated labels. The default is English. |
+| `--title TEXT` | Overrides the project or JSON title. |
+| `--detail few`, `balanced` or `more` | Scene sensitivity for automatic video selection. Defaults to balanced. |
+| `--max-steps N` | Limits detected steps to 1–48. Defaults to 48. |
+| `--delay MS` | GIF frame delay from 100 to 60,000 ms. Defaults to 2,200 ms. |
+| `--width PX` | Target GIF or sheet width. The renderer applies [canvas limits](reel.md). |
+| `--no-credit` | Removes the optional project credit. |
+| `--no-pins` | Hides all pins, including JSON overrides. Other annotations remain. |
+| `--no-timestamps` | Removes timings from rendered files while preserving video cuts in the JSON template. |
+
+Rendering has a five-minute limit per invocation and a 256 MiB limit per export.
+The editor's [trace limits](traces.md) and 128 MiB project limit also apply.
+Split large inputs into shorter guides if needed. Rendered files are staged
+before publication. Each replacement is a separate filesystem operation, so
+check all outputs if a disk error interrupts a batch.

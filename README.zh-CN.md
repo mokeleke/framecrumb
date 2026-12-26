@@ -1,0 +1,67 @@
+
+# Framecrumb
+
+**把已有录屏变成能逐步点击的操作指南。** 导入视频、截图或 Playwright 跟踪文件，挑出关键步骤、遮住隐私，导出一个离线 HTML。对方打开就能跟着操作。
+
+[**打开中文版**](https://mokeleke.github.io/framecrumb/?lang=zh) · [用 10 秒录屏试试](https://mokeleke.github.io/framecrumb/?lang=zh&demo=recording) · [下载离线版](https://github.com/mokeleke/framecrumb/releases/latest/download/Framecrumb.html) · [English](README.md)
+
+[![从一段任务清单录屏中提取五步，添加点击点，批量遮挡项目名，再预览导出的指南](docs/assets/walkthrough.gif)](https://mokeleke.github.io/framecrumb/?lang=zh&demo=recording)
+
+*动图取自实际界面，突出显示了鼠标并缩短了等待时间。可以[下载原始示例录屏和中文字幕](examples/recording/)。*
+
+## 没有录屏也能试
+
+1. 打开[内置录屏](https://mokeleke.github.io/framecrumb/?lang=zh&demo=recording)，点「提取步骤」。浏览器会实际分析视频，操作说明来自随附的中文字幕。
+2. 选「点击点」，在画面上标出下一步要点的位置。用「遮挡」框住左上角项目名，可以一次应用到全部步骤。
+3. 点「预览」检查，下载 HTML。断开网络再打开这个文件，仍可以逐步点击、滑动翻页、放大截图或打印为 PDF。
+
+已有录屏可以直接拖进来，也可以粘贴截图、用支持的浏览器录制屏幕，或导入包含截图的 [Playwright trace.zip](docs/traces.md)。内置录屏不录音。
+
+## 同一份指南可以导出什么
+
+| 用途 | 导出格式 | 成品示例 |
+| --- | --- | --- |
+| 教同事完成一个操作 | 带点击点的单文件 HTML | [跟着做一张明信片](https://mokeleke.github.io/framecrumb/examples/postcard.zh.html) |
+| 维护项目文档 | Markdown 和编号 PNG 截图 | [直接看 README](examples/playwright/README.md) · [下载 ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
+| 在项目首页展示功能 | 可调节宽度和节奏的循环 GIF | [看动图](https://mokeleke.github.io/framecrumb/examples/postcard.gif) |
+| 提交复现步骤，或把界面变化发给编程助手 | 一张按顺序排好的 PNG 长图 | [看长图](https://mokeleke.github.io/framecrumb/examples/steps.png) |
+
+关闭页面前，记得保存 **`.crumb` 可编辑项目**。项目文件保留选中的截图、文字和标记，遮挡会永久写入图片。如果还要补帧，请另存原始录屏。
+
+## 界面改版后，复用旧教程
+
+打开旧项目，点「更新截图」，再选择新录屏、跟踪文件或一组新截图。对照新旧画面，决定替换哪几步。原标题、说明和标记会跟着保留。匹配不准时，可以自己另选画面。详见[匹配规则](docs/refresh.md)。
+
+如果流程已有自动化测试，可以在编辑器里选「导出 → 命令行配置」，得到只含文案、步骤选择和标记位置的 JSON。以后重新跑测试，就能用新的 trace 和这份配置生成文档。
+
+```sh
+git clone https://github.com/mokeleke/framecrumb.git
+cd framecrumb
+npm ci
+npx playwright install chromium
+node examples/playwright/run.mjs --verify
+```
+
+最后一条命令会真实录制两次本地任务清单，检查两份文档是否一致。替换成自己的素材后，可以这样使用。
+
+```sh
+node bin/framecrumb.mjs trace.zip --locale zh --no-timestamps --write-config guide.json -o tour.html -o guide.md
+node bin/framecrumb.mjs trace.zip --locale zh --config guide.json --no-timestamps --check -o guide.md
+node bin/framecrumb.mjs recording.webm --locale zh --detail more -o steps.png
+```
+
+第一条命令会生成文档基线和 JSON 模板，第二条命令检查 Markdown 与配图是否有变动。[命令行用法](docs/cli.md) · [GitHub Action](docs/action.md) · [可运行示例](examples/playwright/)
+
+## 隐私和实际限制
+
+- 下载 [Framecrumb.html](https://github.com/mokeleke/framecrumb/releases/latest/download/Framecrumb.html) 后可直接在本机打开。代码和字体都在文件中，无需账号、浏览器插件、模型或 API 密钥，没有访问统计脚本。
+- **分享前请逐一核对。** 遮挡按位置生效，字段移动后可能露出内容。文字和字幕需要单独检查。请不要把原始跟踪文件或私人录屏发到公开 Issue。[文件处理说明](docs/privacy.md)
+- [选帧](docs/detection.md)主要看画面变化和停顿，可能漏掉一闪而过的菜单。可以用「选帧」手动补充。普通视频的点击建议是估算值，Playwright 跟踪文件可以提供实际操作坐标。
+- 视频能否播放和定位取决于浏览器解码能力。建议使用可拖动进度条的 WebM 或 H.264 MP4。每份指南最多 48 步，视频首次扫描最多取 24 步。
+- 支持按时间匹配 [SRT 和 VTT 字幕](docs/captions.md)。没有语音转写。长说明建议用 HTML 或 Markdown 保留全文。
+
+## 本地开发
+
+需要 Node.js 22.19 或更新版本。安装依赖后，`npm run dev` 启动[本地编辑器](http://127.0.0.1:4265)，`npm run build` 生成 `dist/index.html`。按上面的方法安装 Chromium 后，运行 `npm run check` 检查类型并执行单元和浏览器测试。
+
+[参与贡献](CONTRIBUTING.md) · [反馈问题](https://github.com/mokeleke/framecrumb/issues/new/choose) · [MIT 许可证](LICENSE)

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "title": "Complete a task and find it again",
+  "steps": [
+    {
+      "expect": "Switch tabs",
+      "title": "Show open tasks",
+      "note": "Select Open to hide tasks that are already complete."
+    },
+    {
+      "expect": "Toggle the checkbox",
+      "title": "Check off the walkthrough",
+      "note": "Select the box next to Record the walkthrough. The task leaves the open list."
+    },
+    {
+      "expect": "Switch tabs",
+      "title": "Open the completed list",
+      "note": "Select Done to see the two finished tasks."
+    },
+    {
+      "expect": "Review the result",
+      "title": "Confirm the task moved",
+      "note": "Record the walkthrough now has a green check. The counter shows 2 of 4 complete."
+    }
+  ]
+}

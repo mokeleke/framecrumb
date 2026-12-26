@@ -1,0 +1,71 @@
+import { strToU8, zipSync } from 'fflate'
+import { bake, fromData, saveProject } from './images'
+import { bilingual, cleanTitle, clock, slug, stepTitle } from './model'
+import { makeGif, makeSheet } from './reel'
+import { tourDocument, type TourStep } from './tour'
+import { REPOSITORY } from './types'
+import type { Guide, Locale } from './types'
+
+export type Output = 'html' | 'markdown' | 'gif' | 'sheet' | 'project'
+export type ExportOptions = {
+  locale: Locale
+  credit: boolean
+  delayMs?: number
+  width?: number
+  signal?: AbortSignal
+  onProgress?: (fraction: number) => void
+}
+
+export function literalMarkdown(s: string) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/[\\`*_[\]{}()#~!|$]/g, '\\$&')
+    .replace(/(^|\n)(\s*)([-+]|\d+\.)(?=\s)/g, '$1$2\\$3')
+    .replace(/\r?\n/g, '  \n')
+}
+
+// Screenshot files have deterministic paths. User text never becomes a ZIP path.
+function imageName(i: number) { return `images/step-${String(i+1).padStart(2,'0')}.png` }
+
+export function markdown(title: string, frames: TourStep[], opt: Pick<ExportOptions,'credit'|'locale'>) {
+  const t = bilingual(opt.locale)
+  const body = frames.map((f,i) => {
+    const name = literalMarkdown(f.title.replaceAll(/\r?\n/g,' '))
+    const time = f.time===null ? '' : ' · `'+clock(f.time)+'`'
+    return `## ${i+1}. ${name}${time}\n\n${f.note ? literalMarkdown(f.note)+'\n\n' : ''}![${name}](${imageName(i)})`
+  }).join('\n\n')
+  const credit = opt.credit ? `\n\n---\n\n${t('Made with','使用')} [Framecrumb](${REPOSITORY})${t('',' 制作')}` : ''
+  return `# ${literalMarkdown(title.replaceAll(/\r?\n/g,' '))}\n\n${body}${credit}\n`
+}
+
+export async function generate(guide: Guide, type: Output, opt: ExportOptions): Promise<{file: Blob; name: string}> {
+  if (!guide.steps.length) throw new Error('Add a step to export a guide.')
+  opt.signal?.throwIfAborted()
+  const title = cleanTitle(guide.title, opt.locale)
+  const stem = slug(title)
+  if (type === 'project') return { file: await saveProject(guide,opt.signal), name:stem+'.crumb' }
+  const frames: TourStep[] = []
+  const weight = type==='gif' || type==='sheet' ? .35 : .95
+  const files: Record<string, Uint8Array> = Object.create(null)
+  for (const [i,step] of guide.steps.entries()) {
+    opt.signal?.throwIfAborted()
+    const src = await bake(step,i+1,type==='html' ? 'annotated' : 'numbered',type==='markdown')
+    const {note, time, pin, width, height} = step
+    const asTitle=!step.title.trim()&&note.trim().length>0&&note.trim().length<=100&&!/[\r\n]/.test(note.trim())
+    frames.push({title:asTitle?note.trim():stepTitle(step,i,opt.locale),note:asTitle?'':note.trim(),time,pin,width,height,
+      src:type==='markdown'?'':src})
+    if (type==='markdown') files[imageName(i)] = fromData(src)
+    opt.onProgress?.(weight*(i+1)/guide.steps.length)
+  }
+  opt.signal?.throwIfAborted()
+  if (type === 'html') return {
+    name:stem+'.html', file:new Blob([tourDocument(title,frames,opt.locale,opt.credit)],{type:'text/html;charset=utf-8'}),
+  }
+  if (type === 'markdown') {
+    files['README.md'] = strToU8(markdown(title,frames,opt))
+    const zip = zipSync(files, {level:0})
+    return {name:stem+'-markdown.zip',file:new Blob([new Uint8Array(zip)],{type:'application/zip'})}
+  }
+  const render = type==='gif'? makeGif : makeSheet
+  const file = await render(frames,{ ...opt, title, onProgress: f=>opt.onProgress?.(weight + (1-weight)*f) })
+  return { file, name:stem+(type==='gif'?'.gif':'-steps.png') }
+}

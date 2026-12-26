@@ -1,0 +1,3 @@
+.recordings/
+*.zip
+.framecrumb-*.tmp

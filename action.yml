@@ -1,0 +1,136 @@
+name: Framecrumb
+description: Check or generate a visual guide from a Playwright trace, video, screenshots or Framecrumb project.
+branding:
+  icon: film
+  color: orange
+inputs:
+  input:
+    description: One trace ZIP, video or .crumb project, or ordered screenshot paths on separate lines.
+    required: true
+  output:
+    description: Output files, one per line (.md, .html, .zip, .gif, .png or .crumb). Provide output, embed or both.
+    required: false
+  embed:
+    description: Existing Markdown file containing framecrumb start and end comments.
+    required: false
+  config:
+    description: Relative path to an optional Framecrumb JSON file with copy, masks and pins.
+    required: false
+  mode:
+    description: Check for outdated guides, or use write to replace the requested local outputs.
+    required: false
+    default: check
+  title:
+    description: Override the guide title.
+    required: false
+  locale:
+    description: Language for generated step labels (en or zh).
+    required: false
+    default: en
+  timestamps:
+    description: Include recorded times in exports. Leave off to avoid timing noise in CI.
+    required: false
+    default: 'false'
+  credit:
+    description: Include a Framecrumb credit in supported formats.
+    required: false
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Check or render Framecrumb guides
+      shell: bash
+      env:
+        FC_HOME: ${{ github.action_path }}
+        FC_INPUT: ${{ inputs.input }}
+        FC_OUTPUT: ${{ inputs.output }}
+        FC_EMBED: ${{ inputs.embed }}
+        FC_CONFIG: ${{ inputs.config }}
+        FC_MODE: ${{ inputs.mode }}
+        FC_TITLE: ${{ inputs.title }}
+        FC_LOCALE: ${{ inputs.locale }}
+        FC_TIMESTAMPS: ${{ inputs.timestamps }}
+        FC_CREDIT: ${{ inputs.credit }}
+      run: |
+        set -euo pipefail
+        fail() { printf 'Framecrumb: %s\n' "$1" >&2; exit 1; }
+        home=$(cd -- "$FC_HOME" && pwd -P)
+        cd -- "$GITHUB_WORKSPACE"
+        work=$(pwd -P)
+
+        # A path is always a single argument. Resolve symlinks even for an
+        # output whose final directories do not exist yet.
+        check_path() {
+          local p=$1 resolved
+          [[ -n "$p" && "$p" != /* && "$p" != *:* && "$p" != *\\* && ! "$p" =~ [[:cntrl:]] ]] ||
+            fail 'Use workspace-relative paths with forward slashes.'
+          [[ "/$p/" != */../* ]] || fail 'Paths may not contain a parent directory.'
+          resolved=$(realpath -m -- "$p") || fail 'Could not resolve a path.'
+          case "$resolved/" in
+            */.git/* | */.github/workflows/* | */node_modules/* | */.local/framecrumb-action/*) fail 'Protected path.' ;;
+          esac
+          [[ "$resolved" == "$work/"* ]] || fail 'A path resolves outside the workspace.'
+        }
+        args=()
+        files=()
+        case "$FC_MODE" in
+          check) args+=(--check) ;;
+          write) args+=(--force) ;;
+          *) fail 'mode must be check or write.' ;;
+        esac
+        [[ "$FC_LOCALE" == en || "$FC_LOCALE" == zh ]] || fail 'locale must be en or zh.'
+        args+=("--locale=$FC_LOCALE")
+        if [[ -n "$FC_TITLE" ]]; then args+=("--title=$FC_TITLE"); fi
+        case "$FC_TIMESTAMPS" in
+          false) args+=(--no-timestamps) ;;
+          true) ;;
+          *) fail 'timestamps must be true or false.' ;;
+        esac
+        case "$FC_CREDIT" in
+          false) args+=(--no-credit) ;;
+          true) ;;
+          *) fail 'credit must be true or false.' ;;
+        esac
+        while IFS= read -r path; do
+          path=${path%$'\r'}
+          [[ -n "$path" ]] || continue
+          check_path "$path"
+          [[ -f "$path" ]] || fail 'An input file is missing.'
+          files+=("./$path")
+        done <<< "$FC_INPUT"
+        (( ${#files[@]} > 0 )) || fail 'Supply an input file.'
+        if [[ -n "$FC_CONFIG" ]]; then
+          check_path "$FC_CONFIG"
+          [[ -f "$FC_CONFIG" ]] || fail 'The config file is missing.'
+          args+=("--config=./$FC_CONFIG")
+        fi
+        targets=0
+        while IFS= read -r path; do
+          path=${path%$'\r'}
+          [[ -n "$path" ]] || continue
+          check_path "$path"
+          args+=("--output=./$path")
+          targets=$((targets + 1))
+        done <<< "$FC_OUTPUT"
+        if [[ -n "$FC_EMBED" ]]; then
+          check_path "$FC_EMBED"
+          [[ -f "$FC_EMBED" ]] || fail 'The Markdown file for embed is missing.'
+          args+=("--embed=./$FC_EMBED")
+          targets=$((targets + 1))
+        fi
+        (( targets > 0 )) || fail 'Supply output, embed or both.'
+
+        # Keep the caller's dependencies intact, even when invoked with uses: ./.
+        node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exitCode = +(major < 22 || (major === 22 && minor < 19))' ||
+          fail 'Node.js 22.19 or newer is required.'
+        runtime="$home/.local/framecrumb-action"
+        [[ ! -L "$home/.local" && ! -L "$runtime" ]] || fail 'The action cache cannot be a symlink.'
+        mkdir -p -- "$runtime"
+        cp -R -- "$home/bin" "$home/src" "$home/tsconfig.json" "$home/package.json" "$home/package-lock.json" "$runtime/"
+        export PLAYWRIGHT_BROWSERS_PATH="$runtime/browsers"
+        (
+          cd -- "$runtime"
+          npm ci --ignore-scripts --no-audit --no-fund --include=dev --include=optional --prefer-offline --cache "$runtime/npm-cache"
+          node node_modules/playwright/cli.js install --only-shell chromium
+        )
+        node "$runtime/bin/framecrumb.mjs" "${args[@]}" -- "${files[@]}"

@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:02,013
+Select Open to see unfinished tasks.
+
+2
+00:00:02,013 --> 00:00:04,042
+Check “Record the walkthrough”.
+
+3
+00:00:04,042 --> 00:00:06,064
+Select Done to review completed tasks.
+
+4
+00:00:06,064 --> 00:00:08,079
+Select All to return to the full checklist.
+
+5
+00:00:08,079 --> 00:00:10,000
+Confirm that 2 of 4 tasks are complete.

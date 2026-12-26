@@ -1,0 +1,43 @@
+
+name: Bug report · 问题反馈
+description: Report a reproducible problem with a safe example. 请用安全样例说明如何复现。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please keep private recordings and traces off public issues.** A trace can contain credentials. [Report security issues privately](https://github.com/mokeleke/framecrumb/security/policy).
+        请不要在公开 Issue 里上传私人录屏或原始跟踪文件。安全问题请走私密报告渠道。
+  - type: dropdown
+    id: input
+    attributes:
+      label: Input · 输入类型
+      options:
+        - Screen recording or video file
+        - Screenshots
+        - Playwright trace
+        - Subtitles
+        - Saved project
+        - CLI or GitHub Action
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it? · 复现步骤
+      description: The built-in recording or postcard makes a good starting point. 可以优先使用内置的录屏或明信片示例。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual result · 预期和实际结果
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Version and platform · 版本和运行环境
+      placeholder: Framecrumb 1.0.0, Chrome on Windows, downloaded HTML
+    validations:
+      required: true

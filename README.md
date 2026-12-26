@@ -1,0 +1,72 @@
+
+# Framecrumb
+
+**Turn a screen recording into a guide people can click through.** Drop in a video, screenshots or a Playwright trace. Pick the steps, cover private details and export one HTML file that works offline.
+
+[**Open Framecrumb**](https://mokeleke.github.io/framecrumb/?lang=en) · [Try a 10-second recording](https://mokeleke.github.io/framecrumb/?lang=en&demo=recording) · [Download the offline app](https://github.com/mokeleke/framecrumb/releases/latest/download/Framecrumb.html) · [简体中文](README.zh-CN.md)
+
+[![Framecrumb extracts five steps from a checklist recording, adds click targets, masks a project name and previews the guide](docs/assets/walkthrough.gif)](https://mokeleke.github.io/framecrumb/?lang=en&demo=recording)
+
+*The walkthrough uses [this recording and its subtitles](examples/recording/). The pointer is highlighted and pauses are shortened. [Read the steps in text](examples/recording/README.md).*
+
+## Try it without your own footage
+
+1. Open the [recording example](https://mokeleke.github.io/framecrumb/?lang=en&demo=recording) and choose **Extract steps**. The browser scans a real WebM. The instructions come from the included SRT.
+2. Choose **Hotspot** and click where the reader should go next. Use **Redact** to cover the project name. You can apply the same mask to every step.
+3. Click **Preview**, then **Download HTML**. Open that file with the network off. The recipient only needs a browser.
+
+Already have the video from a bug report or onboarding call? Choose a local file. You can also paste screenshots, record a screen without audio in supported browsers, or open a [Playwright trace](docs/traces.md) with screenshots.
+
+## Choose what to share
+
+| If you need… | Use | Example |
+| --- | --- | --- |
+| A tutorial someone can follow at their own pace | Standalone HTML with hotspots, arrow keys, swipe, zoom and print to PDF | [Click through a postcard design](https://mokeleke.github.io/framecrumb/examples/postcard.html) |
+| A version-controlled how-to | Markdown with numbered PNGs | [Read a generated README](examples/playwright/README.md) · [Download a ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
+| A short looping demo | Animated GIF with adjustable width and timing | [Watch the result](https://mokeleke.github.io/framecrumb/examples/postcard.gif) |
+| A bug report or visual context for a coding agent | A single PNG with the steps in order | [View the step sheet](https://mokeleke.github.io/framecrumb/examples/steps.png) |
+
+Save an editable **`.crumb`** before closing the tab. It contains the selected images, text and marks. Covered pixels are permanently replaced in that file. Keep the original recording separately if you might need other frames.
+
+## When the UI changes
+
+Open your project and choose **Refresh screenshots**. Give it a new recording, trace or set of images. Compare each proposed replacement side by side. Your titles, instructions and annotations stay with the old steps. Skip an uncertain match or choose a different frame. [How matching works](docs/refresh.md)
+
+For a repeatable test, **Export → CLI config** saves the instructions and annotation positions as JSON without the images. Use it with a new trace in CI. A course author can edit the words in the browser and a developer can regenerate the screenshots from the test.
+
+```sh
+git clone https://github.com/mokeleke/framecrumb.git
+cd framecrumb
+npm ci
+npx playwright install chromium
+node examples/playwright/run.mjs --verify
+```
+
+This records a local checklist twice and compares the resulting documentation. To use your own files, start with one of these commands from the checkout.
+
+```sh
+node bin/framecrumb.mjs trace.zip --no-timestamps --write-config guide.json -o tour.html -o guide.md
+node bin/framecrumb.mjs trace.zip --config guide.json --no-timestamps --check -o guide.md
+node bin/framecrumb.mjs recording.webm --detail more -o steps.png
+```
+
+The first command writes a baseline and a JSON template. The second checks whether the Markdown and images have changed. [CLI recipes](docs/cli.md) · [GitHub Action](docs/action.md) · [Runnable example](examples/playwright/)
+
+## What stays on your machine
+
+The web app is a single HTML file with its fonts and code included. No account, extension, model download, analytics or API key. The editor processes your inputs in the browser. For an offline session, download [Framecrumb.html](https://github.com/mokeleke/framecrumb/releases/latest/download/Framecrumb.html) and open it locally.
+
+**Review every export.** A mask covers a fixed area. A field can move between steps or after a redesign. Check the screenshots and text, including subtitles. Never attach a raw trace or private recording to a public issue. [Privacy and file handling](docs/privacy.md)
+
+## Practical limits
+
+- [Video detection](docs/detection.md) looks for steady screens. Fast menus may be missed. **Choose frame** lets you insert one manually. Video hints are estimates. A trace can supply recorded click coordinates.
+- Video support depends on browser codecs. Try a seekable WebM or H.264 MP4. A guide holds up to 48 steps. The first video scan selects up to 24.
+- [SRT and VTT files](docs/captions.md) can fill instructions by timestamp. Framecrumb does not transcribe audio.
+- [GIF and PNG](docs/reel.md) use short captions. HTML and Markdown preserve long instructions.
+
+## Build and contribute
+
+Use Node.js 22.19 or newer. After `npm ci`, run `npm run dev` to serve the editor at [localhost:4265](http://127.0.0.1:4265). `npm run build` writes `dist/index.html`. Install Chromium as above and run `npm run check` for type checks, unit tests and browser tests.
+
+[Contributing](CONTRIBUTING.md) · [Report a bug](https://github.com/mokeleke/framecrumb/issues/new/choose) · [MIT license](LICENSE)

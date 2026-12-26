@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Launch checklist</title>
+<style>
+  @font-face {
+    font-family: Inter;
+    font-weight: 100 900;
+    src: url("../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
+  }
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f1f2ee; font: 14px Inter, sans-serif; color: #1f2e2b }
+  main { max-width: 724px; margin: 24px auto; padding: 28px 34px 24px; background: white; border: 1px solid #dbe0d9; border-radius: 19px }
+  header, nav, li, .progress, .project { display: flex; align-items: center }
+  header { justify-content: space-between; gap: 12px }
+  .project { color: #53645d; font-weight: 530; font-size: 13px; gap: 7px }
+  h1 { margin: 7px 0 0; font-size: 30px; letter-spacing: -1.1px; font-weight: 680 }
+  .progress { gap: 10px; color: #546760; font-size: 13px; white-space: nowrap }
+  .progress b { font-size: 16px; color: #1a4638; display: block; margin-bottom: 2px }
+  .ring { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(#16845f var(--done), #e7efea 0) }
+  .ring::after { content: ""; background: white; width: 28px; height: 28px; border-radius: 50% }
+  nav { gap: 6px; margin: 25px 0 17px }
+  button { font: inherit; cursor: pointer; border: 0 }
+  button:focus-visible { outline: 2px solid #087954; outline-offset: 3px }
+  [role=tab] { display: flex; align-items: center; height: 40px; color: #57645c; background: transparent; font-weight: 570; padding: 0 16px 0 13px; border-radius: 9px }
+  [role=tab] svg { flex: none; margin-right: 20px; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+  [role=tab][aria-selected=true] { background: #183d34; color: white }
+  [role=tab] span { margin-left: 7px; font-size: 12px; opacity: .75; font-variant-numeric: tabular-nums }
+  ul { margin: 0; padding: 0; min-height: 248px; border-top: 1px solid #e1e7e2 }
+  li { height: 62px; gap: 23px; padding: 0 9px; border-bottom: 1px solid #edf0ec; font-weight: 510; font-size: 15px }
+  [role=checkbox] { display: grid; place-items: center; padding: 0; flex: none; width: 22px; height: 22px; background: white; border-radius: 6px; border: 1.5px solid #9eaca6 }
+  [aria-checked=true] { background: #188261; border-color: #188261 }
+  [aria-checked=true]::after { content: ""; width: 9px; height: 5px; border: solid white; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg) }
+  [aria-checked=true] + span { text-decoration: line-through; color: #71817a }
+  small { margin-left: auto; font-size: 12px; font-weight: 560; padding: 5px 9px; border-radius: 7px }
+  .Docs { color: #654697; background: #f1eafa }
+  .Design { color: #96543a; background: #faeee3 }
+  .Release { color: #325e91; background: #e9f1fb }
+  .QA { color: #2c725c; background: #e2f3ee }
+  @media (max-width: 600px) {
+    main { margin: 10px; padding: 24px 14px }
+    h1 { font-size: 22px }
+    .ring { display: none }
+    [role=tab] { padding: 8px 11px }
+    [role=tab] svg { display: none }
+    li { font-size: 14px; padding: 0; gap: 10px }
+  }
+</style>
+<main>
+  <header>
+    <div>
+      <div class="project">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M2 3h4l2 2h6v8H2z" stroke="#53645d" stroke-width="1.4" stroke-linejoin="round"/>
+        </svg>
+        Website project
+      </div>
+      <h1>Launch checklist</h1>
+    </div>
+    <div class="progress" aria-live="polite">
+      <div class="ring" aria-hidden="true"></div>
+      <div><b id="total"></b>complete</div>
+    </div>
+  </header>
+  <nav role="tablist" aria-label="Task status">
+    <button role="tab" aria-label="All">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 4h12M3 9h12M3 14h12"/></svg>
+      All<span></span>
+    </button>
+    <button role="tab" aria-label="Open">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7"/></svg>
+      Open<span></span>
+    </button>
+    <button role="tab" aria-label="Done">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="m6 9 2 2 4-4"/></svg>
+      Done<span></span>
+    </button>
+  </nav>
+  <ul aria-label="Tasks"></ul>
+</main>
+<script>
+  const tasks = [
+    { name: 'Record the walkthrough', group: 'Docs', done: false },
+    { name: 'Review the cover art', group: 'Design', done: false },
+    { name: 'Publish the changelog', group: 'Release', done: false },
+    { name: 'Check the mobile layout', group: 'QA', done: true },
+  ]
+  const tabs = [...document.querySelectorAll('[role=tab]')]
+  const list = document.querySelector('ul')
+  const filter = (task, i) => i === 0 || task.done === (i === 2)
+  let active = 0
+
+  function show(index) {
+    active = index
+    const count = tasks.filter(task => task.done).length
+    document.querySelector('#total').textContent = count + ' of ' + tasks.length
+    document.querySelector('.ring').style.setProperty('--done', 100 * count / tasks.length + '%')
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', i === active)
+      tab.tabIndex = i === active ? 0 : -1
+      tab.querySelector('span').textContent = tasks.filter(task => filter(task, i)).length
+    })
+    list.replaceChildren()
+    for (const task of tasks.filter(task => filter(task, active))) {
+      const item = document.createElement('li')
+      const box = document.createElement('button')
+      box.setAttribute('role', 'checkbox')
+      box.setAttribute('aria-label', task.name)
+      box.setAttribute('aria-checked', task.done)
+      box.onclick = () => { task.done = !task.done; show(active) }
+      const title = document.createElement('span')
+      title.textContent = task.name
+      const group = document.createElement('small')
+      group.className = group.textContent = task.group
+      item.append(box, title, group)
+      list.append(item)
+    }
+  }
+  tabs.forEach((tab, i) => {
+    tab.onclick = () => show(i)
+    tab.onkeydown = event => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return
+      event.preventDefault()
+      show((i + (event.key === 'ArrowLeft' ? 2 : 1)) % 3)
+      tabs[active].focus()
+    }
+  })
+  show(0)
+</script>
+</html>

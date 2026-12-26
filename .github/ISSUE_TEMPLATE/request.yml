@@ -1,0 +1,21 @@
+
+name: Workflow request · 需求建议
+description: Tell us about a task that still takes too much work. 哪一步仍然很费事？
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What do you want to make and who will use it? · 想为谁制作什么内容？
+      description: Please leave out identifying details and private files. 请勿填写隐私信息或上传私人文件。
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: How do you do it today, and where do you get stuck? · 目前如何操作，卡在哪里？
+    validations:
+      required: true
+  - type: textarea
+    id: finish
+    attributes:
+      label: What would a good result look like? · 希望得到什么结果？
