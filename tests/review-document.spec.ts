@@ -104,6 +104,10 @@ test('offline report jumps and toggles overlays without scripts, with honest one
   expect(Math.abs((box!.x - right!.x) / right!.width - 0.25)).toBeLessThan(0.002)
   expect(Math.abs((box!.y - right!.y) / right!.height - 0.5)).toBeLessThan(0.002)
   const link = page.getByRole('link', { name: /Step 1 · Save the task/ })
+  for (const badge of await page.locator('nav a').all()) {
+    const visible = await badge.innerText()
+    expect((await badge.getAttribute('aria-label'))?.startsWith(visible + ' · ')).toBe(true)
+  }
   await link.press('Enter')
   await expect(first).toBeFocused()
   await page.keyboard.press('Tab')

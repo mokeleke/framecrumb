@@ -106,9 +106,11 @@ export function reviewDocument(report: ReviewReport): string {
         return `<span>${reason[key]}</span>`
       })
       .join('')
-    const jumpLabel = `${step(n)} · ${name}${state === 'changed' ? '' : ' · ' + reason[state]}`
+    const badge = sign + String(n).padStart(2, '0')
+    const detail = name === step(n) ? name : step(n) + ' · ' + name
+    const jumpLabel = `${badge} · ${detail}${state === 'changed' ? '' : ' · ' + reason[state]}`
     jumps.push(
-      `<a class="${state}" href="#${id}" aria-label="${jumpLabel}" title="${jumpLabel}">${sign}${String(n).padStart(2, '0')}</a>`,
+      `<a class="${state}" href="#${id}" aria-label="${jumpLabel}" title="${jumpLabel}">${badge}</a>`,
     )
     const boxes = before && after ? regions.map(region).join('') : ''
     const toggle = boxes
