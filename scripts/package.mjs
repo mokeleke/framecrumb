@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -34,6 +35,37 @@ await Promise.all([
 
 await buildLesson(site('learn'))
 await buildFirstGuide({ app: release('Framecrumb.html'), outDir: site('examples') })
+
+// The public comparisons must be reproducible with the documented CLI.
+for (const [locale, suffix, title] of [
+  ['en', '', 'Launch checklist'],
+  ['zh', '.zh', '发布清单'],
+]) {
+  const base = 'examples/review' + suffix
+  execFileSync(
+    process.execPath,
+    [
+      'bin/framecrumb.mjs',
+      'examples/compare/after.png',
+      '--before',
+      'examples/compare/before.png',
+      '--title',
+      title,
+      '--locale',
+      locale,
+      '--report',
+      site(base + '.html'),
+      '--report',
+      site(base + '.png'),
+      '--force',
+    ],
+    { cwd: root, windowsHide: true, timeout: 90000 },
+  )
+  const doc = await readFile(site(base + '.html'), 'utf8')
+  assert.doesNotMatch(doc, /<script\b|<link\b|src="https?:/i)
+  assert.ok(doc.includes('<h1>' + title + '</h1>'))
+  assert.equal((await readFile(site(base + '.png'))).readUInt32BE(0), 0x89504e47)
+}
 
 const browser = await chromium.launch()
 try {
@@ -91,6 +123,26 @@ try {
     assert.equal(await result.locator('section:visible h2').innerText(), headings.at(-1))
   }
   assert.deepEqual(unexpected, [])
+  const noScript = await browser.newContext({ offline: true, javaScriptEnabled: false })
+  noScript.on('request', (req) => {
+    if (/^https?:/i.test(req.url())) unexpected.push(req.url().slice(0, 140))
+  })
+  const review = await noScript.newPage()
+  for (const suffix of ['', '.zh']) {
+    await review.goto(url(site('examples/review' + suffix + '.html')))
+    assert.equal(await review.locator('article img').count(), 2)
+    assert.ok(
+      await review
+        .locator('article img')
+        .evaluateAll((images) => images.every((image) => image.naturalWidth && image.naturalHeight)),
+    )
+    const boxes = review.locator('.region')
+    assert.equal(await boxes.count(), 2)
+    assert.ok(await boxes.first().isVisible())
+    await review.locator('input[type=checkbox]').uncheck()
+    assert.ok(await boxes.first().isHidden())
+  }
+  assert.deepEqual(unexpected, [])
 } finally {
   await browser.close()
 }
@@ -119,6 +171,10 @@ await verify(site('examples'), [
   'postcard.html',
   'postcard.zh.html',
   'postcard.gif',
+  'review.html',
+  'review.zh.html',
+  'review.png',
+  'review.zh.png',
   'steps.png',
   'postcard.zip',
 ])
@@ -136,6 +192,6 @@ await verify(site(''), ['index.html', 'social.png'], ['examples', 'learn'])
 await verify(release(''), ['Framecrumb.html', 'framecrumb-cli.tgz', 'SHA256SUMS'])
 assert.deepEqual(await readFile(site('index.html')), await readFile(release('Framecrumb.html')))
 console.log(
-  'Verified the editor tours, recording lessons, interactive examples, GIF, PNG and Markdown offline.',
+  'Verified the editor tours, recording lessons, script-free comparisons, interactive examples, GIF, PNG and Markdown offline.',
 )
 console.log(sum.trim())

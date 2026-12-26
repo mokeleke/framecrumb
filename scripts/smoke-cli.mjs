@@ -120,6 +120,21 @@ try {
   assert.match(run(check), /Checked guide\.md/)
   writeFileSync(file('guide.md'), 'manual change')
   run(check, { error: /Missing or outdated output files[\s\S]*guide\.md/ })
+  run([...cli, image, '--title', 'Quick start', '-o', 'guide.md', '--check', '--report', 'copy.html'], {
+    error: /Missing or outdated output files[\s\S]*guide\.md/,
+  })
+  assert.match(read('copy.html'), /Only the document changed/)
+  assert.doesNotMatch(read('copy.html'), /manual change/)
+  for (const name of ['before.png', 'after.png'])
+    copyFileSync(join(root, 'examples/compare', name), file(name))
+  assert.match(
+    run([...cli, 'after.png', '--before', 'before.png', '--report', 'ui.html', '--report', 'ui.png']),
+    /1 step to review/,
+  )
+  assert.match(read('ui.html'), /Screenshot changed/)
+  assert.doesNotMatch(read('ui.html'), /<script\b/i)
+  assert.equal(readFileSync(file('ui.png')).subarray(1, 4).toString(), 'PNG')
+  console.log('Verified direct comparisons and separate reports on a failing Markdown check.')
   assert.equal(read('guide.md'), 'manual change')
   assert.equal(read('package.json'), original)
   assert.ok(!existsSync(file('package-lock.json')))

@@ -13,6 +13,9 @@ inputs:
   embed:
     description: Existing Markdown file containing framecrumb start and end comments.
     required: false
+  report:
+    description: New .html or .png report paths, one per line. Use check mode with a single Markdown target.
+    required: false
   config:
     description: Relative path to an optional Framecrumb JSON file with copy, masks and pins.
     required: false
@@ -45,6 +48,7 @@ runs:
         FC_INPUT: ${{ inputs.input }}
         FC_OUTPUT: ${{ inputs.output }}
         FC_EMBED: ${{ inputs.embed }}
+        FC_REPORT: ${{ inputs.report }}
         FC_CONFIG: ${{ inputs.config }}
         FC_MODE: ${{ inputs.mode }}
         FC_TITLE: ${{ inputs.title }}
@@ -105,20 +109,32 @@ runs:
           args+=("--config=./$FC_CONFIG")
         fi
         targets=0
+        target=''
         while IFS= read -r path; do
           path=${path%$'\r'}
           [[ -n "$path" ]] || continue
           check_path "$path"
           args+=("--output=./$path")
+          target=$path
           targets=$((targets + 1))
         done <<< "$FC_OUTPUT"
         if [[ -n "$FC_EMBED" ]]; then
           check_path "$FC_EMBED"
           [[ -f "$FC_EMBED" ]] || fail 'The Markdown file for embed is missing.'
           args+=("--embed=./$FC_EMBED")
+          target=$FC_EMBED
           targets=$((targets + 1))
         fi
         (( targets > 0 )) || fail 'Supply output, embed or both.'
+        while IFS= read -r path; do
+          path=${path%$'\r'}
+          [[ -n "$path" ]] || continue
+          [[ "$FC_MODE" == check && "$targets" == 1 && "${target,,}" == *.md ]] ||
+            fail 'Use report in check mode with one Markdown target.'
+          [[ "${path,,}" == *.html || "${path,,}" == *.png ]] || fail 'Report paths must end in .html or .png.'
+          check_path "$path"
+          args+=("--report=./$path")
+        done <<< "$FC_REPORT"
 
         # Keep the caller's dependencies intact, even when invoked with uses: ./.
         node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exitCode = +(major < 22 || (major === 22 && minor < 19))' ||

@@ -134,9 +134,21 @@ function integration() {
   run({ ...inputs, output: '.github/workflows/test.html' }, /Protected path/)
   run({ ...inputs, output: 'node_modules/something.html' }, /Protected path/)
   run({ ...inputs, output: '', embed: '' }, /Supply output/)
+  const review = {
+    ...inputs,
+    output: '',
+    report: 'reports/compare.html\r\nreports/summary $(exit 3).png\r\n',
+  }
+  run({ ...review, mode: 'write' }, /check mode with one Markdown/)
+  run({ ...inputs, report: 'compare.html' }, /check mode with one Markdown/)
+  run({ ...review, embed: '', output: 'guide.html' }, /check mode with one Markdown/)
+  run({ ...review, report: 'guide.gif' }, /must end in/)
+  run({ ...review, report: 'ok.html\n../outside.png' }, /parent directory/)
+  run({ ...review, report: '.github/workflows/secret.png' }, /Protected path/)
   if (process.platform !== 'win32') {
     symlinkSync(temp, file('outside'), 'dir')
     run({ ...inputs, output: 'outside/guide.html' }, /outside the workspace/)
+    run({ ...review, report: 'outside/result.html' }, /outside the workspace/)
   }
   console.log('Rejected invalid settings and unsafe paths.')
 
@@ -165,6 +177,14 @@ function integration() {
   writeFileSync(file('README.md'), stale)
   run(inputs, /Missing or outdated output files[\s\S]*README\.md/)
   assert.equal(read('README.md'), stale)
+  const baseline = readFileSync(file('README.assets/step-01.png'))
+  run({ ...review, input: images.slice().reverse().join('\n') }, /Missing or outdated output files/)
+  assert.equal(read('README.md'), stale)
+  assert.deepEqual(readFileSync(file('README.assets/step-01.png')), baseline)
+  assert.match(read('reports/compare.html'), /Screenshot changed/)
+  assert.doesNotMatch(read('reports/compare.html'), /Obsolete copy|Manual introduction|<script/)
+  assert.equal(readFileSync(file('reports/summary $(exit 3).png')).subarray(1, 4).toString(), 'PNG')
+  console.log('Generated separate HTML and PNG reviews while failing the check on drift.')
   assert.equal(read('package.json'), manifest)
   assert.equal(read('node_modules/keep.txt'), 'preserve me')
   assert.ok(!existsSync(file('package-lock.json')))

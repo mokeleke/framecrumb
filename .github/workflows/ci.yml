@@ -68,7 +68,9 @@ jobs:
           input: |
             examples/playwright/README.assets/step-01.png
             examples/playwright/README.assets/step-02.png
-          output: .local/guide.html
+          output: |
+            .local/guide.html
+            .local/guide.md
           mode: write
       - name: Verify that the same inputs produce the same guide
         uses: ./
@@ -76,7 +78,15 @@ jobs:
           input: |
             examples/playwright/README.assets/step-01.png
             examples/playwright/README.assets/step-02.png
-          output: .local/guide.html
+          output: .local/guide.md
+          report: |
+            .local/review.html
+            .local/review.png
+      - name: Verify clean comparison reports
+        run: |
+          grep -q 'No changes detected' .local/review.html
+          test -s .local/review.png
+          test -s .local/guide.html
 
   pages:
     name: Deploy the tested site
