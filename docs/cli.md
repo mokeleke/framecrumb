@@ -200,6 +200,17 @@ node bin/framecrumb.mjs members.png invite.png --config invite.json -o invite.ht
   This catches some changes to a test flow. Two similar clicks can have
   identical generated titles, so also check the images.
 
+## Capture a moment
+
+Use [a short interval](bug-reports.md) for a brief reset or flicker. A plain
+`-o steps.png` creates a tall step sheet. A `--strip` image puts up to six
+frames side by side with sample times and a close-up when the changes fit.
+
+```sh
+node bin/framecrumb.mjs examples/moment/reset.webm --moment 1.25 --strip issue.png --write-config times.json
+node bin/framecrumb.mjs examples/moment/reset.webm --config times.json --strip issue.png --check
+```
+
 ## Pick exact video frames
 
 Use `--write-config cuts.json` on a video to save detected timestamps. Edit the
@@ -244,6 +255,9 @@ Read through your instructions before sharing. Masks only cover pixels.
 | `--locale en` or `--locale zh` | Language of generated labels. The default is English. |
 | `--title TEXT` | Overrides the project or JSON title. |
 | `--detail few`, `balanced` or `more` | Scene sensitivity for automatic video selection. Defaults to balanced. |
+| `--moment SECONDS` | Pick up to six frames in one video around this time. Omit `--detail`, `--before` and explicit config timestamps. |
+| `--span SECONDS` | Total time window with `--moment`, from 0.25 to 6 seconds. Defaults to 2. |
+| `--strip FILE.png` | Save a compact PNG for one to six frames, at a fixed width of 1664 pixels. |
 | `--captions FILE` | Fill video step instructions from a local `.srt` or `.vtt` track. |
 | `--max-steps N` | Limits detected steps to 1–48. Defaults to 48. |
 | `--delay MS` | GIF frame delay from 100 to 60,000 ms. Defaults to 2,200 ms. |

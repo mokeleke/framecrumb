@@ -40,6 +40,14 @@ Check **both versions** of a comparison before sharing. A detail that has been r
 
 A `.crumb` file is plain JSON. Anyone who receives it can inspect the data and remove editable marks. The covered pixels in a saved file have already been replaced. The original editing session may still allow undo.
 
+### Bug reports
+
+The [report](bug-reports.md) includes only the selected screens, the visible title and step headings, available times, and the report fields you fill in. Private guide notes are omitted. Inspect every heading and the Markdown preview. The image and Markdown can include a small project credit, which you can turn off.
+
+The PNG combines mask positions from all selected steps and flattens them on each screen before enlarging the details. Changing the selection can change this combined mask. Review the result again after removing a frame. Regular guide exports use each step's own masks.
+
+The editor only writes report text to the clipboard when you choose **Copy text**. Use the Markdown preview if that fails. Saving a ZIP creates local files. If you send the files to a person, issue tracker or coding assistant, their own policies apply.
+
 ## CLI, traces and CI
 
 When a guide gets shorter, old numbered screenshots can remain in its `.assets` folder. The CLI warns about those files and never deletes them. Review the entire folder before committing it, including any images you removed from the guide.

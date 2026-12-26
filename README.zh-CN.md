@@ -28,10 +28,23 @@
 | 教同事完成一个操作 | 带点击点的单文件 HTML | [跟着做一张明信片](https://mokeleke.github.io/framecrumb/examples/postcard.zh.html) |
 | 维护项目文档 | Markdown 和编号 PNG 截图 | [直接看 README](examples/playwright/README.md) · [下载 ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
 | 在项目首页展示功能 | 可调节宽度和节奏的循环 GIF | [看动图](https://mokeleke.github.io/framecrumb/examples/postcard.gif) |
-| 提交复现步骤，或把界面变化发给编程助手 | 一张按顺序排好的 PNG 长图 | [看长图](https://mokeleke.github.io/framecrumb/examples/steps.png) |
+| 给开发者或编程助手说明问题 | 最多 6 个带时间的画面，局部变化可放大，附 Markdown 报告 | [看开关自动复原的例子](https://mokeleke.github.io/framecrumb/bug-report/zh.html) |
+| 分享完整操作流程 | 一张按顺序排好的 PNG 长图 | [看长图](https://mokeleke.github.io/framecrumb/examples/steps.png) |
 | 在 PR 里说明界面改了哪里 | 新旧对照 PNG 或无脚本的 HTML 报告 | [看报告](https://mokeleke.github.io/framecrumb/examples/review.zh.html) · [看对照图](https://mokeleke.github.io/framecrumb/examples/review.zh.png) |
 
 关闭页面前，记得保存 **`.crumb` 可编辑项目**。项目文件保留选中的截图、文字和标记，遮挡会永久写入图片。如果还要补帧，请另存原始录屏。
+
+## 问题一闪而过，来不及截图怎么办？
+
+第一个开关刚打开就自己关了。打开**[录屏转问题报告](https://mokeleke.github.io/framecrumb/?lang=zh&demo=moment)**，点击“提取变化画面”，就能看到开关变化前后的三个画面。补充复现步骤、实际结果和预期结果，核对遮挡后，把一张 PNG 和说明发给开发者或编程助手。
+
+[![同一个开关先关闭、短暂打开，随后又自动关闭。下方放大了开关所在区域。](docs/assets/moment.zh.png)](https://mokeleke.github.io/framecrumb/bug-report/zh.html)
+
+```sh
+framecrumb bug.webm --moment 1.25 --strip frames.png --locale zh
+```
+
+命令中的 `1.25` 是录屏里的秒数。图片标注的是采样位置，故障的准确持续时间还要结合原片判断。[安装命令行工具](docs/install-cli.md) · [自己复现这个例子](examples/moment/)
 
 ## 界面改版后，复用旧教程
 

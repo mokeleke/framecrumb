@@ -28,10 +28,23 @@ Prefer the keyboard? Outside a text field, press **R** then **Enter** to place a
 | A tutorial someone can follow at their own pace | Standalone HTML with hotspots, arrow keys, swipe, zoom and print to PDF | [Click through a postcard design](https://mokeleke.github.io/framecrumb/examples/postcard.html) |
 | A version-controlled how-to | Markdown with numbered PNGs | [Read a generated README](examples/playwright/README.md) · [Download a ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
 | A short looping demo | Animated GIF with adjustable width and timing | [Watch the result](https://mokeleke.github.io/framecrumb/examples/postcard.gif) |
-| A bug report or visual context for a coding agent | A single PNG with the steps in order | [View the step sheet](https://mokeleke.github.io/framecrumb/examples/steps.png) |
+| A bug report for a developer or coding agent | Up to six frames with timestamps, a zoomed detail when possible and an editable Markdown report | [Watch the switch reset](https://mokeleke.github.io/framecrumb/bug-report/) |
+| A handout with the full sequence | One long PNG with steps in order | [View the step sheet](https://mokeleke.github.io/framecrumb/examples/steps.png) |
 | A UI change to review in a pull request | A before-and-after PNG or a script-free HTML report | [See the changes](https://mokeleke.github.io/framecrumb/examples/review.html) · [View the PNG](https://mokeleke.github.io/framecrumb/examples/review.png) |
 
 Save an editable **`.crumb`** before closing the tab. It contains the selected images, text and marks. Covered pixels are permanently replaced in that file. Keep the original recording separately if you might need other frames.
+
+## Catch a bug that disappears before you can screenshot it
+
+The first switch turns on, then turns itself off. **[Try the recording](https://mokeleke.github.io/framecrumb/?lang=en&demo=moment)** and select **Find changes**. Framecrumb samples a short interval and enlarges the same area in each frame. Add what you expected, check the images and attach one PNG to an issue or a coding chat.
+
+[![Three samples show the first switch going from Off to On and back to Off.](docs/assets/moment.png)](https://mokeleke.github.io/framecrumb/bug-report/)
+
+```sh
+framecrumb bug.webm --moment 1.25 --strip frames.png
+```
+
+[Install the CLI](docs/install-cli.md) · [Reproduce this example](examples/moment/) · [How to read the timestamps](docs/bug-reports.md#what-the-image-establishes)
 
 ## When the UI changes
 

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { escape, lessonStyle } from './lesson-theme.mjs'
 import { execFile } from 'node:child_process'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -29,16 +30,7 @@ const cliArgs = (lang) => [
 export async function buildLesson(folder) {
   await mkdir(folder, { recursive: true })
   await Promise.all(['sample.webm', 'steps.json'].map((file) => copyFile(sample(file), join(folder, file))))
-  const fontRoot = join(root, 'node_modules', '@fontsource-variable', 'inter')
-  const font = (await readFile(join(fontRoot, 'files', 'inter-latin-wght-normal.woff2'))).toString('base64')
-  const license = (await readFile(join(fontRoot, 'LICENSE'), 'utf8')).replaceAll('*/', '* /')
-  const style =
-    '/* ' +
-    license +
-    ' */\n@font-face{font-family:Inter;src:url(data:font/woff2;base64,' +
-    font +
-    ') format("woff2");font-weight:100 900;font-display:swap}\n' +
-    (await readFile(join(root, 'src', 'lesson.css'), 'utf8'))
+  const style = await lessonStyle('lesson.css')
   for (const lang of ['en', 'zh']) {
     const suffix = lang === 'zh' ? '.zh' : ''
     const srt = (await readFile(sample('sample' + suffix + '.srt'), 'utf8')).replaceAll('\r\n', '\n')
@@ -61,13 +53,6 @@ export async function buildLesson(folder) {
     assert.doesNotMatch(stderr, /Review captions/)
     await writeFile(join(folder, lang === 'zh' ? 'zh.html' : 'index.html'), page(lang, style, lines))
   }
-}
-function escape(text) {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
 }
 function page(lang, style, lines) {
   const zh = lang === 'zh'

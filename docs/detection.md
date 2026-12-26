@@ -4,6 +4,8 @@ Pause for about a second after opening a menu or finishing an action. Give a bus
 
 Framecrumb looks for visible changes and pauses. It does not know what you clicked, transcribe audio or read the text you entered. A suggested spot marks the center of a changed region. A menu disappearing can produce a spot in the space it used to occupy. Check each suggestion and move the pin as needed. If you need actual browser action coordinates, [a Playwright trace](traces.md) can provide them.
 
+If a brief flicker is the part you need to show, use [Video to bug report](bug-reports.md). It samples a short interval more densely and keeps changes that the tutorial detector would normally skip.
+
 ## Getting better results
 
 | Symptom | What to try |

@@ -10,6 +10,7 @@ import { buildApp } from './build.mjs'
 import { packCli } from './pack-cli.mjs'
 import { buildFirstGuide } from './first-guide.mjs'
 import { buildLesson } from './learn.mjs'
+import { buildBugReports } from './bug-report.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dist = (path) => resolve(root, 'dist', path)
@@ -122,6 +123,7 @@ try {
     await page.locator('[data-panel=after]').click()
     assert.equal(await result.locator('section:visible h2').innerText(), headings.at(-1))
   }
+  await buildBugReports(page, release('Framecrumb.html'), site('bug-report'))
   assert.deepEqual(unexpected, [])
   const noScript = await browser.newContext({ offline: true, javaScriptEnabled: false })
   noScript.on('request', (req) => {
@@ -129,6 +131,12 @@ try {
   })
   const review = await noScript.newPage()
   for (const suffix of ['', '.zh']) {
+    await review.goto(url(site('bug-report/' + (suffix ? 'zh.html' : 'index.html'))))
+    await review.locator('.print img').waitFor()
+    assert.equal(await review.locator('.print img').evaluate((img) => img.naturalWidth), 1664)
+    assert.match(await review.locator('details pre').textContent(), /00:01\.250/)
+    await review.locator('summary').click()
+    assert.ok(await review.locator('details pre').isVisible())
     await review.goto(url(site('examples/review' + suffix + '.html')))
     assert.equal(await review.locator('article img').count(), 2)
     assert.ok(
@@ -188,7 +196,16 @@ await verify(site('learn'), [
   'sample.zh.vtt',
   'steps.json',
 ])
-await verify(site(''), ['index.html', 'social.png'], ['examples', 'learn'])
+await verify(site('bug-report'), [
+  'index.html',
+  'zh.html',
+  'frames.png',
+  'frames.zh.png',
+  'reset.webm',
+  'report.zip',
+  'report.zh.zip',
+])
+await verify(site(''), ['index.html', 'social.png'], ['bug-report', 'examples', 'learn'])
 await verify(release(''), ['Framecrumb.html', 'framecrumb-cli.tgz', 'SHA256SUMS'])
 assert.deepEqual(await readFile(site('index.html')), await readFile(release('Framecrumb.html')))
 console.log(

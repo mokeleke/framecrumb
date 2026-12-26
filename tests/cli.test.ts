@@ -82,6 +82,16 @@ test('CLI documents formats and reports usage errors before launching a browser'
   assert.match(run('a.png', '-o', 'out.csv').stderr, /Output must end/)
   assert.match(run('a.png', '-o', 'out.png', '--check', '--force').stderr, /either --force or --check/)
   assert.match(run('trace.zip', '-o', 'out.png', '--max-steps', '49').stderr, /1 to 48/)
+  assert.match(run('a.png', '--moment', '1', '--strip', 'out.png').stderr, /needs one video/)
+  assert.match(run('a.mp4', '--moment', 'NaN', '--strip', 'out.png').stderr, /time in seconds/)
+  assert.match(run('a.mp4', '--moment', '2', '--strip', 'out.md').stderr, /needs a .png/)
+  assert.match(run('a.mp4', '--span', '1', '--strip', 'out.png').stderr, /requires --moment/)
+  assert.match(run('a.mp4', '--moment', '2', '--span', '7', '--strip', 'out.png').stderr, /0.25 and 6/)
+  assert.match(
+    run('a.mp4', '--moment', '2', '--detail', 'more', '--strip', 'out.png').stderr,
+    /--moment or --detail/,
+  )
+  assert.match(run('a.mp4', '--moment', '2', '--max-steps', '2', '--strip', 'out.png').stderr, /at least 3/)
 })
 
 test('even --force cannot overwrite source files or the configuration', async (t) => {

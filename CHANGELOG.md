@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- [Capture a brief UI bug](https://mokeleke.github.io/framecrumb/bug-report/) in a short interval of a video. Select up to six frames, verify the enlarged details, and export a timestamped PNG and a Markdown report. The example uses a switch deliberately programmed to reset after a 180 ms timer.
+- Use **Export → Bug report** on screenshots, existing guides and Playwright traces. The report fields stay separate from private guide notes. Review every selected frame and the final text before sharing.
+- Use [`--moment`, `--span` and `--strip`](docs/bug-reports.md) in the CLI. Saved video timestamps from `--write-config` can reproduce a strip without running detection again.
+- Closing a nested preview with Escape keeps its parent dialog open.
+
 ## 1.1.0
 
 - [Compare two versions](https://mokeleke.github.io/framecrumb/?lang=en&demo=compare) of a screen, recording, Playwright trace or project. Paste or drop screenshots into the browser and save a [single HTML report](https://mokeleke.github.io/framecrumb/examples/review.html) or a [PNG summary](https://mokeleke.github.io/framecrumb/examples/review.png). The report works without JavaScript.

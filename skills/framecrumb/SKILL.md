@@ -1,6 +1,6 @@
 ---
 name: framecrumb
-description: Turn a local Playwright trace, recording or screenshots into an illustrated README, interactive HTML guide, PNG step sheet or GIF. Compare two versions of a UI for review. Use Framecrumb to generate, refresh or check visual instructions.
+description: Turn a local Playwright trace, recording or screenshots into an illustrated README, interactive HTML guide, PNG step sheet or GIF. Extract brief UI changes from a bug recording, compare two versions of a UI, or refresh and check visual instructions.
 license: MIT
 ---
 
@@ -14,6 +14,12 @@ Use the local `framecrumb` CLI or `node /path/to/framecrumb/bin/framecrumb.mjs` 
 - Prefer recorded trace coordinates when explaining clicks. A video's inferred change location can be a menu that has just disappeared. Check the visible control before assigning a pin.
 - For video with timed instructions, add `--captions narration.srt` or a `.vtt` track when preparing the first config. Check mismatched times and clipped instructions. Explicit JSON notes take precedence over subtitles.
 - For a bug report, distinguish the observed action and result from the expected outcome. For a tutorial, name the visible control and the next state. Use the user's language and `--locale zh` for Chinese labels.
+
+## Inspect a brief bug
+
+When the user identifies a moment such as 4.5 seconds, try `framecrumb bug.webm --moment 4.5 --strip scratch/frames.png --write-config scratch/cuts.json`. Inspect the image before describing it. Narrow the scan with `--span 0.5` if needed. Reuse the saved timestamps with `--config` in place of `--moment`. A strip accepts up to six screens and shares mask positions across them.
+
+Report the visible sequence and sample times. Keep the user's expected behavior separate. A sample interval cannot establish the exact failure duration or the cause. If a change is missing, say what the selected frames show and ask for a closer timestamp when needed.
 
 ## Build and review
 

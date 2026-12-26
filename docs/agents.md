@@ -22,7 +22,9 @@ For a repeatable workflow, record a [trace with screenshots](traces.md) and deci
 
 > Use Framecrumb to update only the marked section of README.md from my local trace.zip. Preserve the existing section heading. Keep the trace private. Use steps.json for the labels and positions. Check that each image shows the expected control. Run the same command with --check and report changed files. Do not commit or publish.
 
-For a bug report, ask the agent to state the observed result separately from what you expected. A step sheet is usually enough to show a reviewer where a flow went wrong.
+For a bug that disappears quickly, [capture a short sequence](bug-reports.md). If you prefer to keep the video out of the agent's workspace, make the image locally, inspect it and attach just that PNG.
+
+> Look at the three samples in frames.png. I clicked Weekly digest once and expected it to stay on. Describe what you can verify in each image. Keep observations separate from possible causes. Suggest a test for the reset before changing any code.
 
 For UI review, try the [two checklist captures](../examples/compare/).
 
