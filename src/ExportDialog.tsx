@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react'
 import { usePreviewFrame, withPreviewKeys } from './preview'
-import { Check, Download, FileCode2, FileDown, FileJson, Film, Image, Save } from 'lucide-react'
+import {
+  ArrowRight,
+  Bug,
+  Check,
+  Download,
+  FileCode2,
+  FileDown,
+  FileJson,
+  Film,
+  Image,
+  Save,
+} from 'lucide-react'
 import { Modal } from './ui'
 import { bilingual, slug } from './model'
 import { REPOSITORY, type Guide, type Locale } from './types'
@@ -14,10 +25,11 @@ interface Props {
   credit: boolean
   changeCredit: (next: boolean) => void
   close: () => void
+  report: () => void
   launch: (type: Output, delayMs: number, width?: number) => void
 }
 
-export function ExportDialog({ locale, guide, credit, changeCredit, close, launch }: Props) {
+export function ExportDialog({ locale, guide, credit, changeCredit, close, launch, report }: Props) {
   const t = bilingual(locale)
   const [type, setType] = useState<Output | 'config'>('html')
   const [delay, setDelay] = useState(2200)
@@ -115,6 +127,12 @@ export function ExportDialog({ locale, guide, credit, changeCredit, close, launc
             </button>
           ))}
         </div>
+        <button type="button" className="report-trigger" onClick={report}>
+          <Bug size={18} />
+          <strong>{t('Bug report', '问题报告')}</strong>
+          <span>{t('PNG timeline + Markdown', '连拍图和 Markdown')}</span>
+          <ArrowRight size={16} />
+        </button>
         {type === 'gif' && (
           <div className="gif-options">
             <label>

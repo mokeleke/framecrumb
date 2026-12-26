@@ -4,5 +4,6 @@ import './base.css'
 import './home.css'
 import './editor.css'
 import './updates.css'
+import './moment/moment.css'
 
 createRoot(document.getElementById('root')!).render(<App />)

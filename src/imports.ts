@@ -10,6 +10,7 @@ export type VideoSource = {
   duration: number
   sampled: number
   detail: Detail
+  moment?: boolean
   captured?: boolean
 }
 export type Imported = {

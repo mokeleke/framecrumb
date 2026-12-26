@@ -3,6 +3,7 @@ import {
   ArrowDownToLine,
   ArrowRight,
   ArrowLeft,
+  Bug,
   FileCode2,
   FileDiff,
   FileDown,
@@ -19,6 +20,8 @@ import {
 import { exampleCopy, exampleImage, samplePins } from './example'
 import { RecordingExample } from './RecordingExample'
 import { QuickCompare } from './review/QuickCompare'
+import { MomentPicker } from './moment/MomentPicker'
+import type { ComponentProps } from 'react'
 import type { Run } from './App'
 import { bilingual } from './model'
 import { GitHubLink, LocaleButton, Logo, Modal } from './ui'
@@ -35,6 +38,7 @@ interface Props {
   record?: () => void
   recording: boolean
   tryRecording: (video: File, subtitles?: string) => void
+  editMoment: ComponentProps<typeof MomentPicker>['edit']
 }
 
 function Example({ locale, open }: { locale: Locale; open: (index: number) => void }) {
@@ -145,6 +149,7 @@ export function Home({
   openExample,
   downloadExample,
   tryRecording,
+  editMoment,
 }: Props) {
   const t = bilingual(locale)
   const [help, setHelp] = useState(false)
@@ -174,6 +179,10 @@ export function Home({
       <header className="home-header container">
         <Logo />
         <div className="header-controls">
+          <button className="button quiet moment-trigger" onClick={() => setDemo('moment')}>
+            <Bug size={16} />
+            {t('Video to bug report', '录屏转问题报告')}
+          </button>
           <button className="button quiet compare-trigger" onClick={() => setDemo('compare')}>
             <FileDiff size={16} />
             {t('Compare screens', '对比画面')}
@@ -279,6 +288,9 @@ export function Home({
           {t('Free and open source', '免费开源')} · MIT · v{VERSION}
         </span>
         <div>
+          <button className="text-button moment-footer" onClick={() => setDemo('moment')}>
+            {t('Video to bug report', '录屏转问题报告')}
+          </button>
           <button className="text-button compare-footer" onClick={() => setDemo('compare')}>
             {t('Compare screens', '对比画面')}
           </button>
@@ -297,6 +309,16 @@ export function Home({
         </div>
       </footer>
       {demo === 'compare' && <QuickCompare {...{ locale, run }} close={dismissSample} />}
+      {demo === 'moment' && (
+        <MomentPicker
+          {...{ locale, run }}
+          close={dismissSample}
+          edit={(...args) => {
+            dismissSample()
+            editMoment(...args)
+          }}
+        />
+      )}
       {demo === 'recording' && (
         <RecordingExample
           locale={locale}

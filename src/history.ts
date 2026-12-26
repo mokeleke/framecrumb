@@ -1,9 +1,25 @@
 import type { Guide } from './types'
+import type { ReportDraft } from './moment/summary'
 
 type Entry = { guide: Guide; selected: string }
-export type Session = Entry & { past: Entry[]; future: Entry[]; group?: string; saved?: Guide }
+export type Session = Entry & {
+  past: Entry[]
+  future: Entry[]
+  group?: string
+  saved?: Guide
+  report?: ReportDraft
+  reportCredit?: boolean
+}
 export type Action =
-  | { type: 'start'; guide: Guide; index?: number; clean: boolean }
+  | {
+      type: 'start'
+      guide: Guide
+      index?: number
+      clean: boolean
+      report?: ReportDraft
+      reportCredit?: boolean
+    }
+  | { type: 'report'; draft: ReportDraft }
   | { type: 'change'; guide: Guide; selected?: string; group?: string }
   | { type: 'select'; selected: string }
   | { type: 'saved'; guide: Guide }
@@ -17,10 +33,20 @@ export function sessionReducer(session: Session | null, action: Action): Session
   if (action.type === 'close') return null
   if (action.type === 'start') {
     const { guide, index = 0, clean } = action
-    return { guide, selected: guide.steps[index].id, past: [], future: [], saved: clean ? guide : undefined }
+    return {
+      guide,
+      selected: guide.steps[index].id,
+      past: [],
+      future: [],
+      saved: clean ? guide : undefined,
+      report: action.report,
+      reportCredit: action.reportCredit,
+    }
   }
   if (!session) return session
   switch (action.type) {
+    case 'report':
+      return { ...session, report: action.draft }
     case 'change': {
       if (action.guide === session.guide) return session
       const join = action.group !== undefined && action.group === session.group

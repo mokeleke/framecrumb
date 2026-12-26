@@ -87,6 +87,8 @@ export function Modal({
       ref={ref}
       onCancel={(e) => {
         e.preventDefault()
+        // React can bubble a nested dialog's cancel to the dialog underneath.
+        e.stopPropagation()
         close()
       }}
       onClick={(e) => {

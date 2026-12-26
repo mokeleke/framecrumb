@@ -24,6 +24,8 @@ import {
   Undo2,
 } from 'lucide-react'
 import { ExportDialog, Preview } from './ExportDialog'
+import { ReportDialog } from './moment/ReportDialog'
+import { blankDraft } from './moment/summary'
 import { Frames } from './Frames'
 import { UpdateDialog } from './UpdateDialog'
 import { CaptionDialog } from './CaptionDialog'
@@ -96,9 +98,11 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
   const step = steps[index]
   const source = step.videoId ? videos.get(step.videoId) : undefined
   const [tool, setTool] = useState<Tool>('select')
-  const [panel, setPanel] = useState<'export' | 'frames' | 'keys' | 'update' | 'captions' | null>(null)
+  const [panel, setPanel] = useState<'export' | 'report' | 'frames' | 'keys' | 'update' | 'captions' | null>(
+    null,
+  )
   const [preview, setPreview] = useState<{ file: Blob; name: string } | null>(null)
-  const [credit, setCredit] = useState(true)
+  const [credit, setCredit] = useState(session.reportCredit ?? true)
   const [dropTarget, highlight] = useState(-1)
   const [dragging, drag] = useState(-1)
   const activeButton = useRef<HTMLButtonElement>(null)
@@ -190,7 +194,16 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
         ? t('Saving project', '正在保存项目')
         : t('Rendering your guide', '正在生成指南')
     void run(label, async (signal, onProgress) => {
-      const result = await generate(guide, type, { locale, credit, signal, onProgress, delayMs, width })
+      const preciseTimes = guide.steps.some((s) => s.videoId && videos.get(s.videoId)?.moment)
+      const result = await generate(guide, type, {
+        locale,
+        credit,
+        signal,
+        onProgress,
+        delayMs,
+        width,
+        preciseTimes,
+      })
       signal.throwIfAborted()
       if (view) {
         setPreview(result)
@@ -612,12 +625,27 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
       )}
       {panel === 'export' && (
         <ExportDialog
+          report={() => setPanel('report')}
           guide={guide}
           locale={locale}
           credit={credit}
           changeCredit={setCredit}
           close={() => setPanel(null)}
           launch={output}
+        />
+      )}
+      {panel === 'report' && (
+        <ReportDialog
+          {...{ guide, locale, credit }}
+          draft={session.report ?? blankDraft}
+          title={(title) => edit({ ...guide, title }, selected, 'title')}
+          update={(draft) => dispatch({ type: 'report', draft })}
+          changeCredit={setCredit}
+          close={() => setPanel(null)}
+          edit={() => {
+            setPanel(null)
+            setTool('mask')
+          }}
         />
       )}
       {panel === 'keys' && (

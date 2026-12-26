@@ -1,0 +1,157 @@
+import { expect, test, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { unzipSync } from 'fflate'
+
+test.use({ trace: 'off' })
+const app = pathToFileURL(resolve('dist/index.html')).href
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+
+async function pixels(page: Page) {
+  return page.locator('.report-paper img').evaluate(async (node) => {
+    const img = node as HTMLImageElement
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('2d', { willReadFrequently: true })!
+    canvas.width = img.naturalWidth
+    canvas.height = img.naturalHeight
+    context.drawImage(img, 0, 0)
+    const panels = [40, 576, 1112].map((left) => {
+      // Inspect actual pixels in the enlarged switch, independent of headings.
+      const data = context.getImageData(left + 15, canvas.height - 220, 482, 145).data
+      let green = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 1] - data[i] > 55 && data[i + 1] - data[i + 2] > 16) green++
+      }
+      return { green, center: Array.from(context.getImageData(left + 256, 321, 1, 1).data) }
+    })
+    return { width: canvas.width, height: canvas.height, panels }
+  })
+}
+
+for (const locale of ['en', 'zh'] as const) {
+  test(
+    'a short switch reset becomes an offline issue image and a matching Markdown file in ' + locale,
+    async ({ page, context }) => {
+      const zh = locale === 'zh'
+      const t = (en: string, cn: string) => (zh ? cn : en)
+      if (zh) await page.setViewportSize({ width: 375, height: 800 })
+      await context.setOffline(true)
+      const calls: string[] = []
+      page.on('request', (r) => {
+        if (/^https?:/.test(r.url())) calls.push(r.url())
+      })
+      // Keep the operating-system clipboard out of automated checks.
+      await page.addInitScript(() =>
+        Object.defineProperty(navigator, 'clipboard', {
+          value: {
+            writeText: async (text: string) => {
+              document.body.dataset.copied = text
+            },
+          },
+        }),
+      )
+      await page.goto(app + '?lang=' + locale + '&demo=moment')
+      await button(page, t('Find changes', '提取变化画面')).click({ timeout: 26000 })
+      await expect(page.locator('.report-paper img')).toBeVisible({ timeout: 26000 })
+      const output = await pixels(page)
+      expect(output.width).toEqual(1664)
+      expect(output.height).toBeGreaterThan(650)
+      expect(output.panels.map((panel) => panel.green > 300)).toEqual([false, true, false])
+      const frames = page.locator('.report-select button')
+      await expect(frames).toHaveCount(3)
+      await expect(frames.nth(1)).toContainText('00:01.250')
+      await page.locator('.report-paper button').click()
+      await expect(page.locator('.strip-zoom')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('.strip-zoom')).toHaveCount(0)
+      await expect(page.locator('.report-modal')).toBeVisible()
+      await page
+        .getByRole('textbox', { name: t('Observed', '实际结果'), exact: true })
+        .fill('Flashes <img src=x> @example')
+      await page.locator('.report-under input').uncheck()
+      await frames.nth(1).click()
+      await button(page, t('Copy text', '复制文字')).click()
+      const short = await page.locator('body').getAttribute('data-copied')
+      expect(short).not.toMatch(/Framecrumb|00:01\.250|<img|@example|frames\.png/)
+      expect(short).toContain('Flashes &lt;img src=x&gt; &#64;example')
+      await frames.nth(1).click()
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        button(page, t('Save ZIP', '保存 ZIP')).click(),
+      ])
+      const zip = unzipSync(await readFile(await download.path()))
+      expect(Object.keys(zip).sort()).toEqual(['frames.png', 'report.md'])
+      const body = new TextDecoder().decode(zip['report.md'])
+      expect(body).toContain('](frames.png)')
+      expect(body).toContain('00:01.250')
+      expect(body).not.toMatch(/reset\.webm|blob:|data:image|Framecrumb|<img|@example/)
+      const [png] = await Promise.all([page.waitForEvent('download'), button(page, 'PNG').click()])
+      expect((await readFile(await png.path())).equals(zip['frames.png'])).toBeTruthy()
+      await button(page, t('Edit & redact', '编辑和遮挡')).click()
+      await page.getByLabel(t('Step image', '步骤截图'), { exact: true }).focus()
+      await page.keyboard.press('r')
+      await page.keyboard.press('Enter')
+      await button(page, t('Export', '导出')).click()
+      await page.locator('.report-trigger').click()
+      await expect(page.getByRole('textbox', { name: t('Observed', '实际结果'), exact: true })).toHaveValue(
+        'Flashes <img src=x> @example',
+      )
+      await expect(page.locator('.report-under input')).not.toBeChecked()
+      const masked = await pixels(page)
+      for (const frame of masked.panels) expect(frame.center).toEqual([23, 26, 33, 255])
+      expect(calls).toEqual([])
+    },
+  )
+}
+
+test('changing a recording clears unrelated example text and handles clipboard denial and a quiet interval', async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true)
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }))
+  await page.goto(app + '?lang=en')
+  await button(page, 'Video to bug report').click()
+  const input = page.locator('.moment-modal input[type=file]')
+  await input.setInputFiles({ name: 'empty.webm', buffer: Buffer.alloc(0), mimeType: 'video/webm' })
+  await expect(page.locator('.moment-error')).toBeVisible()
+  await expect(button(page, 'Find changes')).toBeDisabled()
+  await input.setInputFiles({
+    name: 'confidential-user-name.webm',
+    mimeType: 'video/webm',
+    buffer: await readFile('examples/moment/reset.webm'),
+  })
+  await expect(button(page, 'Find changes')).toBeEnabled({ timeout: 25000 })
+  await page.locator('.moment-controls select').selectOption('0.5')
+  await page.locator('.moment-body video').evaluate((el) => {
+    ;(el as HTMLVideoElement).currentTime = 0
+  })
+  await expect(page.locator('.moment-nudge span')).toHaveText('00:00.000')
+  await button(page, 'Forward 40 milliseconds').click()
+  await expect(page.locator('.moment-nudge span')).toHaveText('00:00.040')
+  await button(page, 'Find changes').click()
+  await expect(page.locator('.report-notice')).toContainText('No distinct change', { timeout: 25000 })
+  for (const label of ['Title', 'Steps to reproduce', 'Observed', 'Expected']) {
+    await expect(page.getByLabel(label, { exact: true })).toHaveValue('')
+  }
+  await page.getByLabel('Observed', { exact: true }).fill('A short reset')
+  await button(page, 'Copy text').click()
+  await expect(page.locator('.report-fields [role=alert]')).toBeVisible()
+  const text = await page.getByLabel('Report Markdown').inputValue()
+  expect(text).toContain('A short reset')
+  expect(text).not.toMatch(/Weekly digest|confidential|reset\.webm/)
+  await button(page, 'Adjust time').click()
+  await expect(page.locator('.moment-nudge span')).toHaveText('00:00.040')
+  await expect(button(page, 'Find changes')).toBeEnabled({ timeout: 25000 })
+  await button(page, 'Find changes').click()
+  await expect(page.getByRole('textbox', { name: 'Observed', exact: true })).toHaveValue('A short reset', {
+    timeout: 25000,
+  })
+  const choices = page.locator('.report-select button[aria-pressed=true]')
+  while (await choices.count()) await choices.first().click()
+  await expect(button(page, 'PNG')).toBeDisabled()
+  await expect(button(page, 'Save ZIP')).toBeDisabled()
+  await expect(page.locator('.report-paper')).toContainText('Select at least')
+})

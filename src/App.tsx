@@ -368,6 +368,17 @@ export function App() {
       ) : (
         <Home
           {...{ locale, change, openExample, downloadExample, record, tryRecording, run }}
+          editMoment={(guide, video, report, reportCredit) => {
+            videos.current.set(video.id, video)
+            dispatch({ type: 'start', guide, clean: false, report, reportCredit })
+            window.scrollTo(0, 0)
+            setToast({
+              message: t(
+                'Edit the frames, then choose Export → Bug report to return to your draft.',
+                '编辑画面后，点击“导出 → 问题报告”回到草稿。',
+              ),
+            })
+          }}
           recording={!!stream}
           pick={() => pick()}
         />

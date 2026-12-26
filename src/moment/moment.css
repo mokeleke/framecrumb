@@ -1,0 +1,377 @@
+.home-footer .moment-footer {
+  display: none;
+}
+.moment-modal {
+  width: min(720px, 94vw);
+}
+.moment-body {
+  padding: 20px 24px;
+}
+.moment-source,
+.moment-controls,
+.moment-nudge,
+.moment-controls label,
+.report-under,
+.report-trigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.moment-source,
+.moment-controls,
+.report-under {
+  justify-content: space-between;
+}
+.moment-source > div {
+  min-width: 0;
+}
+.moment-source strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+}
+.moment-source p,
+.moment-modal .dialog-actions > span,
+.moment-range,
+.report-hint,
+.report-notice,
+.report-select p {
+  font-size: 13px;
+  color: #5b6065;
+  line-height: 1.55;
+}
+.moment-source p {
+  margin-top: 4px;
+}
+.moment-source .button {
+  flex-shrink: 0;
+}
+.moment-body video {
+  display: block;
+  margin: 16px auto;
+  width: 100%;
+  height: clamp(170px, 40dvh, 375px);
+  background: #161919;
+  object-fit: contain;
+  border-radius: 12px;
+}
+.moment-controls {
+  flex-wrap: wrap;
+}
+.moment-nudge {
+  gap: 6px;
+}
+.moment-nudge span {
+  font: 600 14px/1.5 var(--mono);
+  min-width: 107px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.moment-nudge .button {
+  padding: 0;
+  width: 35px;
+}
+.moment-controls label {
+  font-size: 13px;
+  font-weight: 550;
+}
+.moment-controls select {
+  padding: 7px 8px;
+  background: white;
+  color: var(--ink);
+  font-size: 13px;
+  border: 1px solid #cacdc8;
+  border-radius: 8px;
+}
+.moment-controls select:focus-visible,
+.report-fields :is(input, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.moment-range {
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.moment-error {
+  margin: 12px 0;
+  color: #ac311d;
+  font-size: 14px;
+}
+.moment-modal .dialog-actions {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.moment-modal .dialog-actions > .text-button {
+  font-size: 13px;
+}
+.report-trigger {
+  background: var(--ground);
+  border: 1px solid #dedfda;
+  width: 100%;
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-top: 10px;
+  font-size: 14px;
+  text-align: left;
+  gap: 8px;
+}
+.report-trigger span {
+  font-size: 13px;
+  color: #60666a;
+}
+.report-trigger svg:last-child {
+  margin-left: auto;
+}
+.report-trigger:hover {
+  border-color: #bcbeb8;
+  background: #f1f2ee;
+}
+.report-modal {
+  width: min(1080px, 94vw);
+}
+.report-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(285px, 1fr);
+}
+.report-visual {
+  min-width: 0;
+  padding: 22px;
+  background: #f7f8f5;
+  border-right: 1px solid var(--line);
+}
+.report-notice {
+  margin-bottom: 12px;
+  color: #384244;
+}
+.report-paper {
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #dbded7;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 14px;
+  text-align: center;
+}
+.report-paper > p {
+  padding: 20px;
+}
+.report-paper button {
+  cursor: zoom-in;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+.report-paper button:focus-visible {
+  outline-offset: -4px;
+}
+.report-paper img {
+  width: 100%;
+  max-height: 46dvh;
+  object-fit: contain;
+  display: block;
+}
+.report-paper button span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 550;
+  padding: 10px 14px;
+  color: #54595d;
+  justify-content: flex-end;
+}
+.report-select {
+  margin-top: 16px;
+}
+.report-select p {
+  font-weight: 600;
+  color: #464b50;
+  margin-bottom: 6px;
+}
+.report-select > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-height: 146px;
+  overflow: auto;
+  padding: 5px;
+  margin: -5px;
+}
+.report-select .button {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 0 9px;
+  gap: 5px;
+}
+.report-select [aria-pressed='true'] {
+  color: #8c2c17;
+  background: #fff0e9;
+  border-color: #e8a28c;
+}
+.report-under {
+  margin: 18px 0 10px;
+  flex-wrap: wrap;
+}
+.report-under .switch-line {
+  margin: 0;
+  font-size: 13px;
+}
+.report-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+  align-content: start;
+  padding: 22px;
+}
+.report-fields label {
+  font-weight: 600;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  min-width: 0;
+}
+.report-fields input,
+.report-fields textarea {
+  min-width: 0;
+  width: 100%;
+  padding: 9px 11px;
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 14px;
+  line-height: 1.45;
+  border: 1px solid #c9cdc7;
+  border-radius: 9px;
+  background: white;
+  color: var(--ink);
+}
+.report-fields textarea {
+  resize: vertical;
+  min-height: 54px;
+}
+.report-fields :is(input, textarea)::placeholder {
+  color: #686c71;
+  opacity: 1;
+}
+.report-fields .text-button {
+  justify-self: start;
+  font-size: 13px;
+}
+.report-fields .report-markdown {
+  font-size: 13px;
+  font-family: var(--mono);
+}
+.report-fields [role='alert'] {
+  font-size: 13px;
+  color: #ac311d;
+}
+.report-modal .dialog-actions {
+  flex-wrap: wrap;
+}
+.report-back {
+  margin-right: auto;
+}
+.report-modal > .report-hint {
+  margin: 8px 22px;
+  color: #a52e18;
+}
+.strip-zoom {
+  width: min(97vw, 1712px);
+  overscroll-behavior: contain;
+}
+.strip-zoom .dialog-header {
+  position: sticky;
+  top: 0;
+  left: 0;
+  background: white;
+  z-index: 1;
+}
+.strip-zoom img {
+  display: block;
+  width: 100%;
+  min-width: min(1000px, 180vw);
+  max-width: none;
+}
+
+@media (max-width: 985px) {
+  .home-header .moment-trigger {
+    display: none;
+  }
+  .home-footer .moment-footer {
+    display: flex;
+  }
+}
+@media (max-width: 800px) {
+  .report-layout {
+    display: block;
+  }
+  .report-visual,
+  .report-fields {
+    padding: 16px;
+  }
+  .report-visual {
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+  }
+  .report-modal .dialog-actions {
+    padding: 12px 16px;
+    gap: 8px;
+  }
+  .report-paper {
+    min-height: 112px;
+  }
+  .report-modal .dialog-actions .button {
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+@media (max-width: 560px) {
+  .moment-body {
+    padding: 16px;
+  }
+  .moment-source {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .moment-body video {
+    height: auto;
+    aspect-ratio: 16/9;
+    max-height: 35dvh;
+  }
+  .moment-controls label {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .moment-nudge {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .moment-modal .dialog-actions > .button {
+    flex-grow: 1;
+  }
+  .report-modal .dialog-actions .button {
+    flex: 1 1 auto;
+  }
+  .report-modal .dialog-actions .report-back {
+    margin: 0;
+  }
+  .report-fields input,
+  .report-fields textarea,
+  .moment-controls select {
+    font-size: 16px;
+  }
+  .report-select .button {
+    flex: 1 0 auto;
+  }
+  .report-trigger {
+    flex-wrap: wrap;
+  }
+  .report-trigger span {
+    font-size: 12px;
+  }
+}
