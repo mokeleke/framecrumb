@@ -113,7 +113,8 @@ function position(value: unknown, box: boolean = false): Point | undefined {
 function imageFile(event: Row) {
   // Playwright v10 moved filmstrip files out of resources/ and replaced sha1.
   const file = id(event.file) ?? (id(event.sha1) ? 'resources/' + event.sha1 : '')
-  return /^(?:resources|screenshots|screencast)\/[a-zA-Z0-9_@-]+(?:\.(?:png|jpe?g))?$/i.test(file)
+  // Older screencasts put a fractional timestamp before the JPEG extension.
+  return /^(?:resources|screenshots|screencast)\/[a-zA-Z0-9_@-]+(?:(?:\.\d+)?\.(?:png|jpe?g))?$/i.test(file)
     ? file
     : undefined
 }

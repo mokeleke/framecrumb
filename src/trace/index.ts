@@ -53,7 +53,7 @@ export async function importTrace(file: Blob, options: TraceOptions = {}): Promi
     }
     const frames: Frame[] = []
     let total = 0
-    for (const { shot, delayed, point, caption, time, result } of selection) {
+    for (const { shot, delayed, point, caption, time, result, navigation } of selection) {
       checkAbort(signal)
       let image = await readImage(shot.file)
       let hint = normalized(point, shot, image)
@@ -65,7 +65,9 @@ export async function importTrace(file: Blob, options: TraceOptions = {}): Promi
           hint = location
         }
       }
-      if (image.blank && point) continue
+      // Navigation can race the first paint. Ignore transient white pages
+      // without hiding a single-page capture or an intentionally blank result.
+      if (image.blank && (point || (navigation && selection.length > 1))) continue
       if (result && image.src === frames.at(-1)?.src) continue
       total += image.src.length
       if (total > 64 * 1024 * 1024) throw new TraceProblem('limit')

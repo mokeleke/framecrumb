@@ -190,6 +190,50 @@ test('strips attached image metadata and rejects disguised active content and hu
   await expect(load(page, payload(huge))).rejects.toThrow(/safe import limits/)
 })
 
+test('an early white navigation paint cannot create an extra step between two identical runs', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 400, height: 240 })
+  const blank = await page.screenshot()
+  await page.setContent('<body style="background:#2459a4"><button>Continue</button>')
+  const button = await page.screenshot()
+  const screen = (file: string, timestamp: number) => ({
+    type: 'screencast-frame',
+    file: 'screencast/' + file + '.png',
+    pageId: 'A',
+    width: 400,
+    height: 240,
+    timestamp,
+  })
+  const navigate = [
+    { type: 'before', callId: 'nav', method: 'goto', pageId: 'A', startTime: 1 },
+    { type: 'after', callId: 'nav', endTime: 20 },
+  ]
+  const click = [
+    { type: 'before', callId: 'x', method: 'click', pageId: 'A', startTime: 50 },
+    screen('button', 61),
+    { type: 'input', callId: 'x', point: { x: 44, y: 21 }, timestamp: 70 },
+    { type: 'after', callId: 'x', endTime: 84 },
+  ]
+  const encode = (events: object[]) =>
+    zipSync({
+      'trace.trace': strToU8(events.map((event) => JSON.stringify(event)).join('\n')),
+      'screencast/blank.png': blank,
+      'screencast/button.png': button,
+    })
+  const clean = await load(page, encode([...navigate, ...click]))
+  const withBlank = await load(page, encode([...navigate, screen('blank', 27), ...click]))
+  expect(clean).toHaveLength(1)
+  expect(withBlank.map((f) => [f.src, f.caption, f.hint])).toEqual(
+    clean.map((f) => [f.src, f.caption, f.hint]),
+  )
+  const onlyPage = await load(page, encode([...navigate, screen('blank', 27)]))
+  expect(onlyPage).toHaveLength(1)
+  const afterClick = await load(page, encode([...navigate, ...click, screen('blank', 97)]))
+  expect(afterClick.at(-1)?.caption).toBe('Review the result')
+  expect(afterClick.at(-1)?.background).toEqual([255, 255, 255])
+})
+
 test('uses a visible delayed paint instead of marking a white navigation frame', async ({ page }) => {
   await page.setViewportSize({ width: 400, height: 240 })
   const blank = await page.screenshot()

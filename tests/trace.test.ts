@@ -32,6 +32,25 @@ const click = (startTime: number, callId = 'id', pageId?: string) => [
   { type: 'after', callId, endTime: startTime + 10 },
 ]
 
+test('reads fractional timestamp filenames in Playwright 1.42 traces without accepting arbitrary paths', async () => {
+  const name = 'page@abc-1798286478.89647.jpeg'
+  const rows = [
+    name,
+    'page@abc-1798286478.89649.jpeg',
+    'page@abc-old.name.jpeg',
+    'nested/' + name,
+    '../' + name,
+    '/other.jpg',
+    'page@abc..jpg',
+    'page@abc-1.2.3.png',
+  ]
+  const timeline = await trace(rows.map((file, index) => cast('A', 100 + index, file)))
+  assert.deepEqual(
+    timeline.pages.get('A')?.map((shot) => shot.file),
+    ['resources/' + name, 'resources/' + rows[1]],
+  )
+})
+
 test('links legacy frame snapshot names to the correct tab and uses CSS coordinates', async () => {
   const timeline = await trace([
     { type: 'context-options', monotonicTime: 100, wallTime: 1700000000000 },

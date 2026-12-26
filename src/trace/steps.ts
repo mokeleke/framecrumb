@@ -7,6 +7,7 @@ export type Selection = {
   caption: string
   point?: Point
   delayed?: Shot
+  navigation?: boolean
   result?: boolean
 }
 
@@ -42,7 +43,7 @@ function plan({ pages, actions, popups }: Timeline, locale: Locale): Selection[]
       // Wait for the page to paint, but don't use a subsequent click's result.
       const shot = preceding(shots, Math.min(end + 1200, next)) ?? action.after
       if (shot && shot.at >= action.start) {
-        selected.push({ shot, caption: action.label, time: shot.at })
+        selected.push({ shot, caption: action.label, time: shot.at, navigation: true })
         previousNavigation = true
       }
       continue
