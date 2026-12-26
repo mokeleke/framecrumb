@@ -1,6 +1,100 @@
 .section-title .refresh-mobile {
   display: none;
 }
+.quick-compare {
+  width: min(720px, 96vw);
+}
+.quick-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  position: relative;
+  margin: 18px 0 8px;
+}
+.quick-side {
+  min-width: 0;
+}
+.quick-side button {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  height: clamp(142px, 28vw, 226px);
+  padding: 14px 10px;
+  border-radius: 14px;
+  border: 1px dashed #b2b5b6;
+  background: #f9faf8;
+}
+.quick-side .paste-target,
+.quick-side button:hover {
+  background: #fff8f5;
+  border-color: #cc5632;
+}
+.quick-side button img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.quick-side button svg {
+  color: #72767f;
+}
+.quick-side button span {
+  font-size: 13px;
+  color: #50545c;
+}
+.quick-side b {
+  font-size: 14px;
+  font-weight: 640;
+}
+.quick-pair .quick-swap {
+  position: absolute;
+  left: calc(50% - 20px);
+  top: calc(50% - 20px);
+  border-radius: 100%;
+}
+.quick-swap:disabled {
+  opacity: 1;
+}
+.dialog-body .quick-hint,
+.dialog-body .quick-privacy {
+  font-size: 12px;
+}
+.quick-privacy {
+  margin-top: 12px;
+}
+.quick-title {
+  margin: 17px 0 12px;
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 580;
+}
+.quick-title input {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px;
+  min-width: 0;
+  font-weight: 450;
+}
+.quick-compare .dialog-actions {
+  justify-content: space-between;
+}
+@media (max-width: 390px) {
+  .quick-compare .dialog-actions .button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .quick-compare .dialog-actions .text-button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .quick-pair {
+    gap: 22px;
+  }
+}
 .sidebar-footer .refresh-desktop {
   margin-bottom: 8px;
 }
@@ -69,6 +163,24 @@
 .compare-modal .dialog-actions .text-button {
   margin-right: auto;
   color: #a63b20;
+}
+.compare-modal .dialog-actions,
+.report-preview .dialog-actions {
+  flex-wrap: wrap;
+}
+.compare-modal .dialog-actions p {
+  flex-basis: 100%;
+}
+.report-preview .dialog-actions p {
+  margin-right: auto;
+  flex: 1 1 280px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+@media (max-width: 695px) {
+  .report-preview .dialog-actions p {
+    flex-basis: 100%;
+  }
 }
 .compare-steps {
   display: flex;

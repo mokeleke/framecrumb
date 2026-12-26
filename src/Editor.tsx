@@ -587,7 +587,11 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
         />
       )}
       {panel === 'update' && (
-        <UpdateDialog {...{ locale, guide, source, run }} close={() => setPanel(null)} apply={applyUpdate} />
+        <UpdateDialog
+          {...{ locale, guide, source, run, credit }}
+          close={() => setPanel(null)}
+          apply={applyUpdate}
+        />
       )}
       {panel === 'captions' && step.videoId && (
         <CaptionDialog

@@ -1,7 +1,7 @@
 /** Capture the real comparison and the resulting editor instructions.
  * Run after npm run build. Only the local checklist fixture is restyled. */
 import assert from 'node:assert/strict'
-import { mkdir, readFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium, expect } from '@playwright/test'
@@ -225,7 +225,15 @@ try {
   })
   const old = await checklist(context, false)
   const updated = await checklist(context, true)
-  await compose(browser, await capture(context, old, updated))
+  if (process.argv.includes('--pair')) {
+    const out = resolve(root, 'examples/compare')
+    await mkdir(out, { recursive: true })
+    await copyFile(old[1].path, resolve(out, 'before.png'))
+    await copyFile(updated[1].path, resolve(out, 'after.png'))
+    console.log('Saved the two versions of step 2 in examples/compare.')
+  } else {
+    await compose(browser, await capture(context, old, updated))
+  }
 } finally {
   await browser.close()
 }

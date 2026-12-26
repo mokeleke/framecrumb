@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowLeft,
   FileCode2,
+  FileDiff,
   FileDown,
   Film,
   Image,
@@ -17,6 +18,8 @@ import {
 } from 'lucide-react'
 import { exampleCopy, exampleImage, samplePins } from './example'
 import { RecordingExample } from './RecordingExample'
+import { QuickCompare } from './review/QuickCompare'
+import type { Run } from './App'
 import { bilingual } from './model'
 import { GitHubLink, LocaleButton, Logo, Modal } from './ui'
 import { REPOSITORY, VERSION, type Locale } from './types'
@@ -24,6 +27,7 @@ import type { Output } from './exports'
 
 interface Props {
   locale: Locale
+  run: Run
   change: () => void
   pick: () => void
   openExample: (index: number) => void
@@ -133,6 +137,7 @@ function Example({ locale, open }: { locale: Locale; open: (index: number) => vo
 
 export function Home({
   locale,
+  run,
   change,
   pick,
   record,
@@ -143,12 +148,12 @@ export function Home({
 }: Props) {
   const t = bilingual(locale)
   const [help, setHelp] = useState(false)
-  const [sample, setSample] = useState(() => new URLSearchParams(location.search).get('demo') === 'recording')
+  const [demo, setDemo] = useState(() => new URLSearchParams(location.search).get('demo'))
   function dismissSample() {
-    setSample(false)
+    setDemo(null)
     if (location.protocol !== 'file:') {
       const url = new URL(location.href)
-      if (url.searchParams.get('demo') === 'recording') {
+      if (url.searchParams.get('demo') === demo) {
         url.searchParams.delete('demo')
         try {
           history.replaceState(null, '', url)
@@ -169,6 +174,10 @@ export function Home({
       <header className="home-header container">
         <Logo />
         <div className="header-controls">
+          <button className="button quiet compare-trigger" onClick={() => setDemo('compare')}>
+            <FileDiff size={16} />
+            {t('Compare screens', '对比画面')}
+          </button>
           <button className="button quiet help-trigger" onClick={() => setHelp(true)}>
             {t('How it works', '使用说明')}
           </button>
@@ -234,7 +243,7 @@ export function Home({
                 <LockKeyhole size={15} />
                 {t('No uploads or sign-up', '无需上传或注册')}
               </span>
-              <button className="text-button" onClick={() => setSample(true)}>
+              <button className="text-button" onClick={() => setDemo('recording')}>
                 {t('Try a 10s recording', '试用 10 秒录屏')}
                 <ArrowRight size={14} />
               </button>
@@ -270,6 +279,9 @@ export function Home({
           {t('Free and open source', '免费开源')} · MIT · v{VERSION}
         </span>
         <div>
+          <button className="text-button compare-footer" onClick={() => setDemo('compare')}>
+            {t('Compare screens', '对比画面')}
+          </button>
           <button className="text-button help-footer" onClick={() => setHelp(true)}>
             {t('How it works', '使用说明')}
           </button>
@@ -284,7 +296,8 @@ export function Home({
           </a>
         </div>
       </footer>
-      {sample && (
+      {demo === 'compare' && <QuickCompare {...{ locale, run }} close={dismissSample} />}
+      {demo === 'recording' && (
         <RecordingExample
           locale={locale}
           close={dismissSample}

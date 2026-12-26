@@ -4,6 +4,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  FileDiff,
   Files,
   RefreshCcw,
   RotateCcw,
@@ -14,6 +15,9 @@ import { MAX_STEPS, type Locale, type Guide, type Step, type Detail } from './ty
 import { importFiles, type VideoSource, type Imported } from './imports'
 import { matchFrames } from './refresh'
 import { Changes, type ChangeStatus } from './refresh/Changes'
+import { compareGuides } from './review/compare'
+import { reviewDocument } from './review/document'
+import { ReportPreview, type ReviewPreview } from './review/Preview'
 import { Modal } from './ui'
 import { reviseGuide, type Choice } from './update'
 import type { Run } from './App'
@@ -22,6 +26,7 @@ type Proposal = { result: Imported; matches: Choice[] }
 interface Props {
   locale: Locale
   guide: Guide
+  credit: boolean
   source?: VideoSource
   close: () => void
   run: Run
@@ -51,9 +56,10 @@ function Shot({ step, masks, children }: { step: Step; masks: Step; children?: R
   )
 }
 
-export function UpdateDialog({ locale, guide, source, run, close, apply }: Props) {
+export function UpdateDialog({ locale, guide, source, run, close, apply, credit }: Props) {
   const t = bilingual(locale)
   const [proposal, setProposal] = useState<Proposal>()
+  const [review, setReview] = useState<ReviewPreview>()
   const [detail, setDetail] = useState<Detail>(source?.detail ?? 'balanced')
   const [pos, setPos] = useState(0)
   const [use, setUse] = useState<(number | null)[]>(() => guide.steps.map(() => null))
@@ -118,8 +124,8 @@ export function UpdateDialog({ locale, guide, source, run, close, apply }: Props
           <h3>{t('Keep your instructions when the UI changes', '界面变了，保留原有操作说明')}</h3>
           <p>
             {t(
-              'Match a new recording, trace or set of screenshots to the steps in this guide. Compare the images before choosing which to replace.',
-              '导入新录屏、跟踪文件或一组新截图，匹配当前指南。对比两版画面后，再决定替换哪些步骤。',
+              'Match a new recording, trace or set of screenshots to this guide. Choose which screens to replace. You can save a before-and-after report before applying the edits.',
+              '导入新录屏、跟踪文件或一组新截图，匹配当前指南。选好要替换的画面后，可以先保存对照报告，再决定是否应用更改。',
             )}
           </p>
           <fieldset>
@@ -223,175 +229,212 @@ export function UpdateDialog({ locale, guide, source, run, close, apply }: Props
     setExtras(extras.filter((k) => !next.includes(k)))
   }
   const unused = incoming.map((s, i) => ({ s, i })).filter(({ i }) => !use.includes(i))
+  const revised = () => reviseGuide(guide, incoming, use, extras)
+  function preview() {
+    setError('')
+    void run(t('Preparing comparison', '正在生成对照报告'), async (signal, onProgress) => {
+      try {
+        const report = await compareGuides(guide, revised(), {
+          byStepId: true,
+          signal,
+          onProgress,
+          locale,
+          credit,
+        })
+        signal.throwIfAborted()
+        setReview({ report, html: reviewDocument(report) })
+      } catch {
+        if (!signal.aborted)
+          setError(
+            t(
+              'Could not prepare the report. Try selecting fewer screens.',
+              '无法生成报告，请减少所选画面后重试。',
+            ),
+          )
+      }
+    })
+  }
   return (
-    <Modal {...{ locale, close, title }} className="compare-modal">
-      <div className="dialog-body">
-        <div className="space compare-top">
-          <button className="text-button" onClick={() => setProposal(undefined)}>
-            <RotateCcw size={14} />
-            {t('Change source', '重新选择来源')}
-          </button>
-          <div className="muted">
-            {t(
-              `New screens ${incoming.length} · Close matches ${closeCount}`,
-              `${incoming.length} 个新画面 · ${closeCount} 个高相似匹配`,
-            )}
-          </div>
-        </div>
-        <div className="compare-steps">
-          {guide.steps.map((s, i) => (
-            <button
-              className={(pos === i ? 'active ' : '') + (use[i] !== null ? 'applied' : '')}
-              key={s.id}
-              ref={pos === i ? active : null}
-              aria-current={pos === i ? 'step' : undefined}
-              aria-label={t(`Compare step ${i + 1}`, `比对第 ${i + 1} 步`)}
-              onClick={() => setPos(i)}
-            >
-              {i + 1}
-              {use[i] !== null && <Check size={12} />}
+    <>
+      <Modal {...{ locale, close, title }} className="compare-modal">
+        <div className="dialog-body">
+          <div className="space compare-top">
+            <button className="text-button" onClick={() => setProposal(undefined)}>
+              <RotateCcw size={14} />
+              {t('Change source', '重新选择来源')}
             </button>
-          ))}
-        </div>
-        <div className="space compare-title">
-          <h3>
-            {pos + 1}. {stepTitle(old, pos, locale)}
-          </h3>
-          <span className={'match-label ' + confidence}>{labels[confidence]}</span>
-        </div>
-        <div className="comparison-pair">
-          <div>
-            <div className="compare-label">
-              {t('Current', '原画面')}
-              {old.time !== null ? ' · ' + clock(old.time) : ''}
-            </div>
-            <Shot step={old} masks={old} />
-          </div>
-          <div>
-            <div className="compare-label">
-              <select
-                value={n ?? -1}
-                onChange={(e) => assign(+e.target.value < 0 ? null : +e.target.value)}
-                aria-label={t('Replacement screen', '替换画面')}
-              >
-                <option value="-1">{t('Choose new screen…', '选择新画面…')}</option>
-                {incoming.map((s, i) => (
-                  <option key={s.id} value={i}>
-                    {frameName(s, i)}
-                  </option>
-                ))}
-              </select>
-              <label className="changes-switch">
-                <input
-                  type="checkbox"
-                  checked={highlight}
-                  disabled={!shot}
-                  onChange={(e) => showChanges(e.target.checked)}
-                  aria-label={t('Highlight changes', '高亮变化')}
-                />
-                {t('Highlight changes', '高亮变化')}
-              </label>
-            </div>
-            {shot ? (
-              <Shot step={shot} masks={old}>
-                {highlight && (
-                  <Changes
-                    before={old}
-                    after={shot}
-                    locale={locale}
-                    onStatus={(status) => setDifference({ pair, status })}
-                  />
-                )}
-              </Shot>
-            ) : (
-              <div className="comparison-frame muted">
-                {t('Choose a screen or keep the original.', '请选择新画面，或保留原图。')}
-              </div>
-            )}
-          </div>
-        </div>
-        {shot && highlight && (
-          <div className="changes-status" role="status">
-            {status ? feedback[status] : t('Comparing…', '正在比对…')}
-          </div>
-        )}
-        <div className="space compare-action">
-          <div className="actions">
-            <button
-              className="button small icon"
-              aria-label={t('Previous comparison', '上一个对比')}
-              disabled={pos === 0}
-              onClick={() => setPos(pos - 1)}
-            >
-              <ChevronLeft size={17} />
-            </button>
-            <button
-              className="button small icon"
-              aria-label={t('Next comparison', '下一个对比')}
-              disabled={pos === guide.steps.length - 1}
-              onClick={() => setPos(pos + 1)}
-            >
-              <ChevronRight size={17} />
-            </button>
-          </div>
-          <button className="button small dark" disabled={n === null} onClick={toggle}>
-            {isUsing ? t('Keep original', '保留原图') : t('Use this screen', '采用新画面')}
-            {!isUsing && <ArrowRight size={14} />}
-          </button>
-        </div>
-        <p className="advisory">
-          <TriangleAlert size={16} />
-          {t(
-            'Masks stay at the same relative positions. New steps have no masks. Recheck each image before sharing.',
-            '遮挡沿用原图相对位置，新增步骤不含任何遮挡。分享前请逐一核对。',
-          )}
-        </p>
-        {unused.length > 0 && (
-          <details className="more-screens">
-            <summary>
+            <div className="muted">
               {t(
-                `Add unused screens as new steps (${unused.length})`,
-                `将未使用的画面作为新步骤添加（${unused.length}）`,
+                `New screens ${incoming.length} · Close matches ${closeCount}`,
+                `${incoming.length} 个新画面 · ${closeCount} 个高相似匹配`,
               )}
-            </summary>
-            <div>
-              {unused.map(({ s, i }) => (
-                <label key={s.id}>
-                  <img src={s.src} alt="" />
-                  <span>
-                    <input
-                      type="checkbox"
-                      checked={extras.includes(i)}
-                      disabled={maxed && !extras.includes(i)}
-                      onChange={(e) =>
-                        setExtras(e.target.checked ? [...extras, i] : extras.filter((k) => k !== i))
-                      }
-                    />
-                    {frameName(s, i)}
-                  </span>
-                </label>
-              ))}
             </div>
-          </details>
-        )}
-      </div>
-      <div className="dialog-actions">
-        {closeCount > 0 && (
-          <button className="text-button" onClick={applyHigh}>
-            {t('Select close matches', '选择高相似匹配')}
+          </div>
+          <div className="compare-steps">
+            {guide.steps.map((s, i) => (
+              <button
+                className={(pos === i ? 'active ' : '') + (use[i] !== null ? 'applied' : '')}
+                key={s.id}
+                ref={pos === i ? active : null}
+                aria-current={pos === i ? 'step' : undefined}
+                aria-label={t(`Compare step ${i + 1}`, `比对第 ${i + 1} 步`)}
+                onClick={() => setPos(i)}
+              >
+                {i + 1}
+                {use[i] !== null && <Check size={12} />}
+              </button>
+            ))}
+          </div>
+          <div className="space compare-title">
+            <h3>
+              {pos + 1}. {stepTitle(old, pos, locale)}
+            </h3>
+            <span className={'match-label ' + confidence}>{labels[confidence]}</span>
+          </div>
+          <div className="comparison-pair">
+            <div>
+              <div className="compare-label">
+                {t('Current', '原画面')}
+                {old.time !== null ? ' · ' + clock(old.time) : ''}
+              </div>
+              <Shot step={old} masks={old} />
+            </div>
+            <div>
+              <div className="compare-label">
+                <select
+                  value={n ?? -1}
+                  onChange={(e) => assign(+e.target.value < 0 ? null : +e.target.value)}
+                  aria-label={t('Replacement screen', '替换画面')}
+                >
+                  <option value="-1">{t('Choose new screen…', '选择新画面…')}</option>
+                  {incoming.map((s, i) => (
+                    <option key={s.id} value={i}>
+                      {frameName(s, i)}
+                    </option>
+                  ))}
+                </select>
+                <label className="changes-switch">
+                  <input
+                    type="checkbox"
+                    checked={highlight}
+                    disabled={!shot}
+                    onChange={(e) => showChanges(e.target.checked)}
+                    aria-label={t('Highlight changes', '高亮变化')}
+                  />
+                  {t('Highlight changes', '高亮变化')}
+                </label>
+              </div>
+              {shot ? (
+                <Shot step={shot} masks={old}>
+                  {highlight && (
+                    <Changes
+                      before={old}
+                      after={shot}
+                      locale={locale}
+                      onStatus={(status) => setDifference({ pair, status })}
+                    />
+                  )}
+                </Shot>
+              ) : (
+                <div className="comparison-frame muted">
+                  {t('Choose a screen or keep the original.', '请选择新画面，或保留原图。')}
+                </div>
+              )}
+            </div>
+          </div>
+          {shot && highlight && (
+            <div className="changes-status" role="status">
+              {status ? feedback[status] : t('Comparing…', '正在比对…')}
+            </div>
+          )}
+          <div className="space compare-action">
+            <div className="actions">
+              <button
+                className="button small icon"
+                aria-label={t('Previous comparison', '上一个对比')}
+                disabled={pos === 0}
+                onClick={() => setPos(pos - 1)}
+              >
+                <ChevronLeft size={17} />
+              </button>
+              <button
+                className="button small icon"
+                aria-label={t('Next comparison', '下一个对比')}
+                disabled={pos === guide.steps.length - 1}
+                onClick={() => setPos(pos + 1)}
+              >
+                <ChevronRight size={17} />
+              </button>
+            </div>
+            <button className="button small dark" disabled={n === null} onClick={toggle}>
+              {isUsing ? t('Keep original', '保留原图') : t('Use this screen', '采用新画面')}
+              {!isUsing && <ArrowRight size={14} />}
+            </button>
+          </div>
+          <p className="advisory">
+            <TriangleAlert size={16} />
+            {t(
+              'Masks stay at the same relative positions. New steps have no masks. Recheck each image before sharing.',
+              '遮挡沿用原图相对位置，新增步骤不含任何遮挡。分享前请逐一核对。',
+            )}
+          </p>
+          {unused.length > 0 && (
+            <details className="more-screens">
+              <summary>
+                {t(
+                  `Add unused screens as new steps (${unused.length})`,
+                  `将未使用的画面作为新步骤添加（${unused.length}）`,
+                )}
+              </summary>
+              <div>
+                {unused.map(({ s, i }) => (
+                  <label key={s.id}>
+                    <img src={s.src} alt="" />
+                    <span>
+                      <input
+                        type="checkbox"
+                        checked={extras.includes(i)}
+                        disabled={maxed && !extras.includes(i)}
+                        onChange={(e) =>
+                          setExtras(e.target.checked ? [...extras, i] : extras.filter((k) => k !== i))
+                        }
+                      />
+                      {frameName(s, i)}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </details>
+          )}
+        </div>
+        <div className="dialog-actions">
+          {error && (
+            <p className="input-error" role="alert">
+              {error}
+            </p>
+          )}
+          {closeCount > 0 && (
+            <button className="text-button" onClick={applyHigh}>
+              {t('Select close matches', '选择高相似匹配')}
+            </button>
+          )}
+          <button className="button" disabled={!count && !extras.length} onClick={preview}>
+            <FileDiff size={16} />
+            {t('Preview report', '预览对照报告')}
           </button>
-        )}
-        <button className="button" onClick={close}>
-          {t('Cancel', '取消')}
-        </button>
-        <button
-          className="button primary"
-          disabled={!count && !extras.length}
-          onClick={() => apply(reviseGuide(guide, incoming, use, extras), result.video)}
-        >
-          {t(`Apply changes (${count + extras.length})`, `应用更改（${count + extras.length}）`)}
-        </button>
-      </div>
-    </Modal>
+          <button className="button" onClick={close}>
+            {t('Cancel', '取消')}
+          </button>
+          <button
+            className="button primary"
+            disabled={!count && !extras.length}
+            onClick={() => apply(revised(), result.video)}
+          >
+            {t(`Apply changes (${count + extras.length})`, `应用更改（${count + extras.length}）`)}
+          </button>
+        </div>
+      </Modal>
+      {review && <ReportPreview {...{ review, run }} close={() => setReview(undefined)} />}
+    </>
   )
 }

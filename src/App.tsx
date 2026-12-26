@@ -367,7 +367,7 @@ export function App() {
         />
       ) : (
         <Home
-          {...{ locale, change, openExample, downloadExample, record, tryRecording }}
+          {...{ locale, change, openExample, downloadExample, record, tryRecording, run }}
           recording={!!stream}
           pick={() => pick()}
         />
