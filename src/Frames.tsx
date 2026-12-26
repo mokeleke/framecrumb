@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Download, LoaderCircle, Pause, Play, Plus, Replace } from 'lucide-react'
 import { downloadFile } from './images'
-import { frameAt } from './media'
+import { frameAt, loadPlayback } from './media'
+import { playbackSource } from './media/webm'
 import { bilingual, clamp, clock } from './model'
 import { Modal } from './ui'
 import type { VideoSource } from './imports'
@@ -25,14 +26,19 @@ export function Frames({ step, source, locale, close, apply, allowInsert }: Prop
   const [busy, setBusy] = useState(false)
   const status = useRef<AbortController | null>(null)
   useEffect(() => {
-    const el = video.current!,
-      url = URL.createObjectURL(source.file)
-    const start = () => {
-      el.currentTime = step.time ?? 0
-    }
-    el.addEventListener('loadedmetadata', start, { once: true })
-    el.src = url
+    const el = video.current!
+    const media = playbackSource(source.file)
+    const url = URL.createObjectURL(media)
+    const controller = new AbortController()
+    loadPlayback(el, url, media !== source.file, controller.signal)
+      .then(() => {
+        if (!controller.signal.aborted) el.currentTime = step.time ?? 0
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setError(t('Could not play this video.', '无法播放视频。'))
+      })
     return () => {
+      controller.abort()
       status.current?.abort()
       el.pause()
       el.removeAttribute('src')

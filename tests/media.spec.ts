@@ -64,11 +64,22 @@ for (const setup of cases) {
     page.on('request', (req) => {
       if (/^https?:/.test(req.url())) requests.push(req.url())
     })
-    const available = await page.evaluate((codec) => MediaRecorder.isTypeSupported(codec), setup.codec)
+    const browser = context.browser()?.browserType().name()
+    const { recorder, stream, available } = await page.evaluate((codec) => {
+      const recorder = typeof MediaRecorder !== 'undefined'
+      return {
+        recorder,
+        stream: typeof HTMLCanvasElement.prototype.captureStream === 'function',
+        available: recorder && MediaRecorder.isTypeSupported(codec),
+      }
+    }, setup.codec)
+    test.skip(browser === 'webkit' && !recorder, 'This WebKit build does not provide MediaRecorder.')
+    test.skip(browser === 'webkit' && !stream, 'This WebKit build does not provide canvas.captureStream().')
     test.skip(
       !available && setup.codec.startsWith('video/mp4'),
       'H.264 encoder unavailable in this browser build.',
     )
+    expect(stream && available).toBe(true)
     await page.addScriptTag({ content: bundle })
     const result = await page.evaluate(async ({ codec, width, height }) => {
       const { detectVideo, frameAt } = window.testMedia
@@ -237,6 +248,17 @@ for (const setup of cases) {
       await expect
         .poll(() => player.evaluate((video: HTMLVideoElement) => !video.seeking && video.currentTime > 2.7))
         .toBe(true)
+      if (browser === 'firefox') {
+        // A missing WebM index can leave the preview on the first frame even
+        // when currentTime has moved. Check the same blue screen we insert.
+        const preview = await player.evaluate((video: HTMLVideoElement) => {
+          const ctx = document.createElement('canvas').getContext('2d')!
+          ctx.drawImage(video, video.videoWidth * 0.7, video.videoHeight * 0.3, 1, 1, 0, 0, 1, 1)
+          const [r, , b] = ctx.getImageData(0, 0, 1, 1).data
+          return r < 100 && b > 150
+        })
+        expect(preview).toBe(true)
+      }
       await button('Insert after').click()
       await expect(steps).toHaveCount(5)
       await expect(steps.nth(2).getByRole('button')).toHaveAttribute('aria-current', 'step')

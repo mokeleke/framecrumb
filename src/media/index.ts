@@ -1,6 +1,7 @@
 import { MAX_STEPS, type Detail, type Frame } from '../types'
 import { sampleTimes, SCAN_HEIGHT, SCAN_WIDTH, selectScenes } from './detection'
 import { readSamples } from './scan'
+import { indexRecording } from './webm'
 
 export type DetectOptions = {
   detail?: Detail
@@ -24,11 +25,13 @@ function waitFor(
   events: string[],
   ready: () => boolean,
   start: () => void,
+  poll = false,
 ): Promise<void> {
   check(signal)
   return new Promise((resolve, reject) => {
     function finish(error?: unknown) {
       clearTimeout(timer)
+      clearInterval(interval)
       for (const event of events) video.removeEventListener(event, inspect)
       video.removeEventListener('error', inspect)
       signal?.removeEventListener('abort', inspect)
@@ -48,6 +51,7 @@ function waitFor(
       () => finish(new Error('Video decoding timed out. Try a shorter clip or a different encoding.')),
       20_000,
     )
+    const interval = poll ? setInterval(inspect, 50) : undefined
     for (const event of events) video.addEventListener(event, inspect)
     video.addEventListener('error', inspect)
     signal?.addEventListener('abort', inspect, { once: true })
@@ -58,6 +62,27 @@ function waitFor(
       finish(error)
     }
   })
+}
+
+export function loadPlayback(video: HTMLVideoElement, url: string, indexed: boolean, signal?: AbortSignal) {
+  video.preload = 'auto'
+  return waitFor(
+    video,
+    signal,
+    ['loadedmetadata', 'loadeddata', 'progress', 'suspend'],
+    () => {
+      if (video.readyState < 1) return false
+      if (!indexed) return true
+      // Firefox initially clamps seeks to the buffered prefix of a recording.
+      // Its seekable range can expand *after* the last progress/suspend event.
+      const ranges = video.seekable
+      return ranges.length > 0 && ranges.end(ranges.length - 1) >= video.duration - 0.001
+    },
+    () => {
+      video.src = url
+    },
+    indexed,
+  )
 }
 
 async function open<T>(
@@ -78,7 +103,6 @@ async function open<T>(
     throw new Error(decodeError)
   }
   const video = document.createElement('video')
-  video.preload = 'auto'
   video.muted = true
   video.playsInline = true
   // WebKit can report successful seeks yet paint black if the video is detached,
@@ -93,18 +117,12 @@ async function open<T>(
     opacity: '0',
     pointerEvents: 'none',
   })
-  const url = URL.createObjectURL(file)
+  const media = webm ? await indexRecording(file, signal) : file
+  check(signal)
+  const url = URL.createObjectURL(media)
   try {
     document.body.append(video)
-    await waitFor(
-      video,
-      signal,
-      ['loadedmetadata'],
-      () => video.readyState >= 1,
-      () => {
-        video.src = url
-      },
-    )
+    await loadPlayback(video, url, media !== file, signal)
     if (!video.videoWidth || !video.videoHeight) throw new Error('This file has no playable video track.')
 
     const known = () => Number.isFinite(video.duration) && video.duration > 0
