@@ -97,8 +97,10 @@ export async function readSamples(
     if (!existing) progress((0.8 * ++collected) / times.length)
   }
 
+  // On short clips use ordered, exact seeks. At high playback rates a busy
+  // compositor can skip a whole interaction or deliver its callback late.
   if (
-    times.length >= 30 &&
+    times.at(-1)! >= 15 &&
     document.visibilityState === 'visible' &&
     typeof video.requestVideoFrameCallback === 'function'
   ) {

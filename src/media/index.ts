@@ -132,8 +132,8 @@ async function open<T>(
       await waitFor(
         video,
         signal,
-        ['durationchange', 'seeked', 'timeupdate'],
-        () => known() || (!video.seeking && video.currentTime > 0 && video.currentTime < 1e9),
+        ['durationchange', 'seeked'],
+        () => !video.seeking && (known() || (video.currentTime > 0 && video.currentTime < 1e9)),
         () => {
           video.currentTime = 1e9
         },
@@ -167,14 +167,17 @@ async function open<T>(
 
 async function seek({ video, duration, signal }: Source, time: number) {
   const target = Math.max(0, Math.min(time, duration - Math.min(0.001, duration / 2)))
+  const move = video.currentTime !== target || video.seeking
   await waitFor(
     video,
     signal,
-    ['seeked', 'loadeddata', 'canplay', 'timeupdate'],
+    // Chromium can report the new time and readyState in timeupdate before
+    // dispatching seeked. Don't sample or start the next seek on that event.
+    move ? ['seeked'] : ['loadeddata', 'canplay'],
     () => !video.seeking && video.readyState >= 2 && Math.abs(video.currentTime - target) <= 0.11,
     () => {
       // Setting currentTime requests an accurate seek. fastSeek can land at a different keyframe.
-      if (video.currentTime !== target || video.seeking) video.currentTime = target
+      if (move) video.currentTime = target
     },
   )
   check(signal)

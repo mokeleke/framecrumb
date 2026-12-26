@@ -13,16 +13,17 @@ Framecrumb looks for visible changes and pauses. It does not know what you click
 | A recording produced just one or two images | Continuous motion can leave no steady screens. Pick frames by hand or record shorter segments with pauses. |
 | The video fails to open | Try a WebM or H.264 MP4 that plays and seeks in your browser. A container extension alone doesn't establish codec support. |
 | A large video scans slowly | Keep the tab visible for accelerated decoding when available. Trim the recording or try a shorter clip on memory-constrained devices. |
+| A long Firefox WebM times out in WebKit | Try opening the original file in Firefox or Chromium. A 65-second VP8 recording timed out in our Linux WebKit test. |
 
 Check every exported screen for private information. The frame picker displays the original, unmasked recording. Recheck mask positions after changing an image.
 
 ## What happens in the browser
 
-1. A local object URL lets the browser decode a video. If a recorder omitted the WebM duration, Framecrumb seeks to the end to recover the last timestamp. If the browser reports a seekable duration far shorter than the buffered content, the importer reports the issue.
-2. A small set of seeks estimates the cost of scanning longer clips. If continuous decoding looks cheaper, Framecrumb plays the video muted at an accelerated rate and samples presented frames. Dropped samples, hidden tabs and playback restrictions fall back to explicit seeks.
+1. A local object URL lets the browser decode a video. Some Firefox VP8 recordings lack a keyframe index. When Framecrumb recognizes that layout, it builds an index in memory for scanning and for the frame picker. The original file stays unchanged. If the WebM duration is still missing, Framecrumb seeks to the end to recover the last timestamp. If the browser can seek only a small part of the buffered content, the importer reports the issue.
+2. For clips under 15 seconds, Framecrumb seeks to each sample directly. On longer clips, a few seeks estimate the cost of scanning. If continuous decoding looks cheaper, Framecrumb plays the video muted at an accelerated rate and samples presented frames. Dropped samples, hidden tabs and playback restrictions fall back to explicit seeks.
 3. Every preview is reduced to 192 × 108 pixels and packed as RGB565. The comparison filters out small codec differences and some cursor movement. It discounts small regions that change almost constantly, such as a webcam overlay. Compact changes can yield an optional location hint. Broad transitions generally yield none.
 4. The selector looks for runs of steady samples. It discards isolated flashes, favors the completed state of a small edit, and merges adjacent look-alikes. Returning to an earlier screen after another step is allowed. When the guide would exceed its limit, Framecrumb distributes selections over the recording and avoids placing two identical screens together.
-5. Only chosen frames are decoded again at their selected timestamps and encoded as JPEGs. The longer edge is limited to 1,920 pixels. Smaller frames retain their original dimensions. Timestamps are measured in seconds and seek precision depends on the browser and the source frame rate.
+5. Only chosen frames are decoded again at their selected timestamps and encoded as JPEGs. When the playback position changes, Framecrumb waits for the browser’s `seeked` event before reading the pixels. The longer edge is limited to 1,920 pixels. Smaller frames retain their original dimensions. Timestamps are measured in seconds and seek precision depends on the browser and the source frame rate.
 
 ## Browser API
 

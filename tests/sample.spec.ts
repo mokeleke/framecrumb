@@ -5,6 +5,8 @@ import { resolve } from 'node:path'
 import { unzipSync } from 'fflate'
 
 const app = pathToFileURL(resolve('dist/index.html')).href
+// Decoding the full clip can take longer than a UI interaction on shared CI CPUs.
+const decoding = { timeout: 15_000 }
 
 test('the arrow at the outer edge of the recording link is clickable at laptop widths', async ({ page }) => {
   await page.goto('/?lang=en')
@@ -73,7 +75,7 @@ for (const lang of ['en', 'zh'] as const) {
       }
       await page.screenshot({ path: info.outputPath('recording.png') })
       await button(page, zh ? '提取步骤' : 'Extract steps').click()
-      await expect(page.locator('.step-row')).toHaveCount(5)
+      await expect(page.locator('.step-row')).toHaveCount(5, decoding)
       const notes = (
         await readFile(zh ? 'examples/recording/sample.zh.srt' : 'examples/recording/sample.srt', 'utf8')
       )
@@ -98,7 +100,7 @@ for (const lang of ['en', 'zh'] as const) {
       await button(page, zh ? '更新截图' : 'Refresh screenshots').click()
       await button(page, zh ? '较多' : 'More').click()
       await button(page, zh ? '重新检测原录屏' : 'Rescan original recording').click()
-      await expect(page.locator('.comparison-frame img')).toHaveCount(2)
+      await expect(page.locator('.comparison-frame img')).toHaveCount(2, decoding)
       expect(calls).toEqual([])
     },
   )
@@ -115,7 +117,7 @@ test('users can opt out of sample captions, and leaving a sample restores the st
   await page.goto('/?lang=en&demo=recording')
   await page.getByRole('checkbox').uncheck()
   await button(page, 'Extract steps').click()
-  await expect(page.locator('.step-row')).toHaveCount(5)
+  await expect(page.locator('.step-row')).toHaveCount(5, decoding)
   await expect(page.getByRole('textbox', { name: 'Instructions' })).toHaveValue('')
   await button(page, 'Framecrumb · Back to start').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)

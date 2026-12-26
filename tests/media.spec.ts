@@ -33,10 +33,20 @@ test('offline VP9 sampling and manual seeks paint the selected tabs without a pr
   await page.setContent('<input type="file">')
   await page.setInputFiles('input', 'examples/recording/sample.webm')
   await page.addScriptTag({ content: bundle })
-  const tabs = await page.evaluate(async () => {
+  const result = await page.evaluate(async () => {
     const file = document.querySelector('input')!.files![0]
     const { detectVideo, frameAt } = window.testMedia
-    const { frames } = await detectVideo(file)
+    let started = 0
+    let completed = 0
+    let earlyReads = 0
+    document.addEventListener('seeking', () => ++started, true)
+    document.addEventListener('seeked', () => ++completed, true)
+    const { frames, sampled } = await detectVideo(file, {
+      onProgress() {
+        // The detector reports progress as it reads each thumbnail or JPEG.
+        if (started !== completed) ++earlyReads
+      },
+    })
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
     async function selected(frame: Frame) {
       const image = new Image()
@@ -52,9 +62,12 @@ test('offline VP9 sampling and manual seeks paint the selected tabs without a pr
     const found = []
     for (const frame of frames) found.push(await selected(frame))
     found.push(await selected(await frameAt(file, 7)), await selected(await frameAt(file, 3)))
-    return found
+    return { found, sampled, started, completed, earlyReads }
   })
-  expect(tabs).toEqual([[115], [220], [220], [350], [115], [350], [220]])
+  expect(result.found).toEqual([[115], [220], [220], [350], [115], [350], [220]])
+  expect(result.earlyReads).toBe(0)
+  expect(result.completed).toBe(result.started)
+  expect(result.completed).toBeGreaterThanOrEqual(result.sampled + result.found.length)
   await expect(page.locator('video')).toHaveCount(0)
 })
 
