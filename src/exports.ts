@@ -2,6 +2,7 @@ import { strToU8, zipSync } from 'fflate'
 import { bake, fromData, saveProject } from './images'
 import { bilingual, cleanTitle, clock, slug, stepTitle } from './model'
 import { makeGif, makeSheet } from './reel'
+import { stamp } from './moment/timeline'
 import { tourDocument, type TourStep } from './tour'
 import { REPOSITORY } from './types'
 import type { Guide, Locale } from './types'
@@ -9,6 +10,7 @@ import type { Guide, Locale } from './types'
 export type Output = 'html' | 'markdown' | 'gif' | 'sheet' | 'project'
 export type ExportOptions = {
   locale: Locale
+  preciseTimes?: boolean
   credit: boolean
   delayMs?: number
   width?: number
@@ -31,12 +33,16 @@ function imageName(i: number) {
   return `images/step-${String(i + 1).padStart(2, '0')}.png`
 }
 
-export function markdown(title: string, frames: TourStep[], opt: Pick<ExportOptions, 'credit' | 'locale'>) {
+export function markdown(
+  title: string,
+  frames: TourStep[],
+  opt: Pick<ExportOptions, 'credit' | 'locale' | 'preciseTimes'>,
+) {
   const t = bilingual(opt.locale)
   const body = frames
     .map((f, i) => {
       const name = literalMarkdown(f.title.replaceAll(/\r?\n/g, ' '))
-      const time = f.time === null ? '' : ' · `' + clock(f.time) + '`'
+      const time = f.time === null ? '' : ' · `' + (opt.preciseTimes ? stamp(f.time) : clock(f.time)) + '`'
       return `## ${i + 1}. ${name}${time}\n\n${f.note ? literalMarkdown(f.note) + '\n\n' : ''}![${name}](${imageName(i)})`
     })
     .join('\n\n')

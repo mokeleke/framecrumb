@@ -14,6 +14,7 @@ const help = [
   '  ' + command + ' trace.zip --config guide.json --embed README.md --force',
   '  ' + command + ' after.png --before before.png --report review.html --report review.png',
   '  ' + command + ' trace.zip --embed README.md --check --report drift.html',
+  '  ' + command + ' bug.webm --moment 4.5 --strip issue.png -o frames.md',
   '',
   'Inputs: one trace.zip, video or .crumb project, or ordered PNG/JPEG/WebP files.',
   '',
@@ -26,8 +27,11 @@ const help = [
   '  --title TEXT            Override the guide title.',
   '  --locale en|zh          Language for generated text (default en).',
   '  --detail few|balanced|more  Video scene detection (default balanced).',
+  '  --moment SECONDS        Inspect a brief change around this video time (up to 6 frames).',
+  '  --span SECONDS          Total window for --moment, 0.25 to 6 seconds (default 2).',
+  '  --strip FILE.png        Compact timeline with 1–6 frames and a detail view when possible.',
   '  --max-steps N           Limit detected steps to 1–48 (default 48).',
-  '  --width PIXELS          Target GIF or PNG width, subject to canvas limits.',
+  '  --width PIXELS          Target GIF or step sheet width, subject to canvas limits.',
   '  --delay MS              GIF delay per step, 100–60000 (default 2200).',
   '  --no-credit             Omit the optional credit.',
   '  --no-pins               Omit all pins while retaining masks and marks.',
@@ -73,6 +77,12 @@ function integer(value, name, min, max) {
   return Number(value)
 }
 
+function seconds(raw, name) {
+  if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(raw) || !Number.isFinite(Number(raw)))
+    throw new Error('--' + name + ' needs a nonnegative time in seconds.')
+  return Number(raw)
+}
+
 async function main() {
   const { positionals, values: v } = parseArgs({
     allowPositionals: true,
@@ -86,7 +96,10 @@ async function main() {
       title: { type: 'string' },
       captions: { type: 'string' },
       locale: { type: 'string', default: 'en' },
-      detail: { type: 'string', default: 'balanced' },
+      detail: { type: 'string' },
+      moment: { type: 'string' },
+      span: { type: 'string' },
+      strip: { type: 'string' },
       'max-steps': { type: 'string', default: '48' },
       delay: { type: 'string' },
       width: { type: 'string' },
@@ -115,6 +128,10 @@ async function main() {
     if (!type) throw new Error('Output must end in .html, .md, .zip, .gif, .png or .crumb.')
     return { path, type, extension }
   })
+  if (v.strip !== undefined) {
+    if (extname(v.strip).toLowerCase() !== '.png') throw new Error('--strip needs a .png file.')
+    outputs.push({ path: v.strip, type: 'strip', extension: '.png' })
+  }
   if (v.embed) {
     if (extname(v.embed).toLowerCase() !== '.md') throw new Error('--embed needs an existing .md file.')
     outputs.push({ path: v.embed, type: 'markdown', extension: '.md', embed: true })
@@ -137,12 +154,25 @@ async function main() {
     throw new Error('--write-config needs a .json path.')
   if (v.force && v.check) throw new Error('Use either --force or --check.')
   if (!['en', 'zh'].includes(v.locale)) throw new Error('--locale must be en or zh.')
-  if (!['few', 'balanced', 'more'].includes(v.detail))
+  if (v.detail !== undefined && !['few', 'balanced', 'more'].includes(v.detail))
     throw new Error('--detail must be few, balanced or more.')
+  if (v.span !== undefined && v.moment === undefined) throw new Error('--span requires --moment.')
+  let moment
+  if (v.moment !== undefined) {
+    if (kind !== 'video' || before) throw new Error('--moment needs one video without --before.')
+    if (v.detail !== undefined) throw new Error('Choose --moment or --detail, not both.')
+    const time = seconds(v.moment, 'moment')
+    const span = seconds(v.span ?? '2', 'span')
+    if (span < 0.25 || span > 6) throw new Error('--span must be between 0.25 and 6 seconds.')
+    if (Number(v['max-steps']) < 3) throw new Error('--moment needs a step limit of at least 3.')
+    moment = { time, span }
+  }
   if (v.title?.length > 140) throw new Error('--title can contain up to 140 characters.')
   const settings = {
     locale: v.locale,
-    detail: v.detail,
+    detail: v.detail ?? 'balanced',
+    moment,
+    preciseTimes: !!moment || v.strip !== undefined,
     title: v.title,
     credit: !v['no-credit'],
     hidePins: !!v['no-pins'],

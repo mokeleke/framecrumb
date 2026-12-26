@@ -1,7 +1,9 @@
 import { mapCaptions } from '../captions'
 import { generate, type Output } from '../exports'
 import { openProject, readData, still } from '../images'
-import { detectVideo, frameAt } from '../media'
+import { detectVideo, frameAt, inspectMoment } from '../media'
+import type { Moment } from '../media/moment'
+import { makeStrip } from '../moment/strip'
 import { cleanTitle, createSteps } from '../model'
 import { compareAssets, compareGuides, type AssetState } from '../review/compare'
 import { reviewDocument } from '../review/document'
@@ -12,6 +14,8 @@ import type { Detail, Frame, Guide, Locale } from '../types'
 import { applyRecipe, template, validateRecipe, type InputKind } from './recipe'
 
 type Settings = {
+  moment?: Moment
+  preciseTimes?: boolean
   locale: Locale
   detail: Detail
   maxSteps: number
@@ -36,6 +40,8 @@ export async function prepare(
 ) {
   const files = Array.from(document.querySelector('input')!.files!)
   const recipe = validateRecipe(config, kind, options.maxSteps)
+  if (options.moment && recipe.steps?.[0]?.at !== undefined)
+    throw new Error('Use --moment to pick frames or a config with explicit timestamps, not both.')
   let original: Guide
   let review: string | undefined
   if (kind === 'project') {
@@ -54,6 +60,11 @@ export async function prepare(
       )
     } else if (kind === 'images') {
       for (const file of files) frames.push(await still(file))
+    } else if (options.moment) {
+      const brief = await inspectMoment(files[0], { ...options.moment, maxSteps: options.maxSteps })
+      frames.push(...brief.frames)
+      if (!brief.changed)
+        review = 'No distinct change found in this interval. Check the sampled frames or move --moment.'
     } else if (recipe.steps?.[0].at !== undefined) {
       for (const step of recipe.steps) {
         const frame = await frameAt(files[0], step.at!)
@@ -90,6 +101,8 @@ export async function prepare(
     captions = { applied, overridden, unmatched, truncated }
   }
   guide = applyRecipe(original, recipe, options.title, options.hidePins)
+  if (options.moment && !guide.title.trim())
+    guide.title = options.locale === 'zh' ? '画面变化记录' : 'Screen sequence'
   guide.title = cleanTitle(guide.title, options.locale)
   settings = options
   const result = {
@@ -125,8 +138,9 @@ export async function review(check?: { states: AssetState[]; documentChanged: bo
   }
 }
 
-export async function render(type: Output | 'review-html' | 'review-png') {
-  if (type === 'review-html' || type === 'review-png') {
+export async function render(type: Output | 'review-html' | 'review-png' | 'strip') {
+  if (type === 'strip') output = await makeStrip(guide, settings)
+  else if (type === 'review-html' || type === 'review-png') {
     if (!report) throw new Error('Prepare a review before exporting it.')
     output =
       type === 'review-html'
