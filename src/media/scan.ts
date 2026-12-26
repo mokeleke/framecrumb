@@ -145,6 +145,7 @@ export async function readSamples(
   seek: (time: number) => Promise<number>,
   progress: (fraction: number) => void,
   signal?: AbortSignal,
+  mode: 'auto' | 'seek' = 'auto',
 ): Promise<Sample[]> {
   const samples = new Array<Sample>(times.length)
   let collected = 0
@@ -169,6 +170,7 @@ export async function readSamples(
   // On short clips use ordered, exact seeks. At high playback rates a busy
   // compositor can skip a whole interaction or deliver its callback late.
   if (
+    mode === 'auto' &&
     times.at(-1)! >= 15 &&
     document.visibilityState === 'visible' &&
     typeof video.requestVideoFrameCallback === 'function'

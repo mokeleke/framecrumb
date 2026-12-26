@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { compact } from '../../scripts/compact-video.mjs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -93,45 +93,6 @@ async function record(browser, path) {
   return times
 }
 
-// Use the same local FFmpeg installation as Playwright's recorder. A second
-// VP9 pass makes static parts of the checklist cheaper to store and removes
-// the original container's capture date.
-async function compact(directory) {
-  const metadata = new URL('browsers.json', import.meta.resolve('playwright-core/package.json'))
-  const { browsers } = JSON.parse(await readFile(metadata, 'utf8'))
-  const { revision } = browsers.find((entry) => entry.name === 'ffmpeg')
-  const cache = chromium.executablePath().split(/[\\/]chromium-\d+[\\/]/)[0]
-  const binary = { win32: 'ffmpeg-win64.exe', darwin: 'ffmpeg-mac', linux: 'ffmpeg-linux' }[process.platform]
-  const ffmpeg = join(cache, 'ffmpeg-' + revision, binary)
-  execFileSync(
-    ffmpeg,
-    [
-      '-loglevel',
-      'error',
-      '-i',
-      join(directory, 'capture.webm'),
-      '-map_metadata',
-      '-1',
-      '-an',
-      '-c:v',
-      'libvpx-vp9',
-      '-b:v',
-      '0',
-      '-crf',
-      '22',
-      '-deadline',
-      'good',
-      '-cpu-used',
-      '3',
-      '-g',
-      '75',
-      '-y',
-      join(directory, 'sample.webm'),
-    ],
-    { windowsHide: true },
-  )
-}
-
 function srt(times, language) {
   const format = (ms) => new Date(ms).toISOString().slice(11, 23).replace('.', ',')
   return captions
@@ -205,7 +166,7 @@ const browser = await chromium.launch({
 })
 try {
   const times = check ? undefined : await record(browser, join(directory, 'capture.webm'))
-  if (!check) await compact(directory)
+  if (!check) await compact(join(directory, 'capture.webm'), join(directory, 'sample.webm'))
   await verify(browser, directory, times)
 } finally {
   await browser.close()

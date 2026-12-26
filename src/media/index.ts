@@ -2,6 +2,7 @@ import { MAX_STEPS, type Detail, type Frame } from '../types'
 import { sampleTimes, SCAN_HEIGHT, SCAN_WIDTH, selectScenes } from './detection'
 import { paintAfterSeek, readSamples } from './scan'
 import { indexRecording } from './webm'
+import { momentTimes, selectMoments, type Moment } from './moment'
 
 export type DetectOptions = {
   detail?: Detail
@@ -218,6 +219,46 @@ async function capture(source: Source, time: number): Promise<Frame> {
 export async function frameAt(file: Blob, time: number, signal?: AbortSignal): Promise<Frame> {
   if (!Number.isFinite(time)) throw new RangeError('Frame time must be a finite number of seconds.')
   return open(file, signal, (source) => capture(source, time))
+}
+
+export async function videoDuration(file: Blob, signal?: AbortSignal) {
+  return open(file, signal, async (source) => source.duration)
+}
+
+export async function inspectMoment(
+  file: Blob,
+  options: Moment & Pick<DetectOptions, 'signal' | 'maxSteps' | 'onProgress'>,
+) {
+  const { signal, maxSteps = 6, onProgress } = options
+  return open(file, signal, async (source) => {
+    const times = momentTimes(source.duration, options)
+    const context = canvasContext(SCAN_WIDTH, SCAN_HEIGHT, true)
+    let scenes
+    try {
+      const samples = await readSamples(
+        source.video,
+        context,
+        times,
+        (time) => seek(source, time),
+        (f) => {
+          onProgress?.(f)
+          check(signal)
+        },
+        signal,
+        'seek',
+      )
+      scenes = selectMoments(samples, options.time, Math.min(maxSteps, 6))
+    } finally {
+      context.canvas.width = 0
+    }
+    const frames: Frame[] = []
+    for (const scene of scenes.selected) {
+      frames.push(await capture(source, scene.time))
+      onProgress?.(0.8 + (0.2 * frames.length) / scenes.selected.length)
+      check(signal)
+    }
+    return { frames, duration: source.duration, sampled: times.length, changed: scenes.changed }
+  })
 }
 
 export async function detectVideo(

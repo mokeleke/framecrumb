@@ -193,6 +193,11 @@ function spread(
   return selected
 }
 
+const allCells = new Uint8Array(CELLS)
+export function visualDistance(a: Sample, b: Sample) {
+  return change(heatmap(a, b), allCells).score
+}
+
 export function selectScenes(samples: Sample[], detail: Detail, maxSteps: number): Scene[] {
   if (!samples.length) return []
   if (samples.length === 1) return [{ time: samples[0].time }]

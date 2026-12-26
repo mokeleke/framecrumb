@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Notifications · Switch reset example</title>
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url(../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        background: #f1f2ec;
+        color: #182c2c;
+        font:
+          16px/1.4 Inter,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(616px, 94vw);
+        padding: 34px 36px 16px;
+        background: #fff;
+        border: 1px solid #dde3d9;
+        border-radius: 18px;
+        box-shadow: 0 8px 16px #223a3008;
+      }
+      header,
+      .row,
+      .setting {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      header {
+        padding-bottom: 24px;
+      }
+      svg {
+        width: 44px;
+        height: 44px;
+        flex: none;
+      }
+      h1,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 26px;
+        letter-spacing: -1px;
+      }
+      .row {
+        justify-content: space-between;
+        border-top: 1px solid #e7eae4;
+        padding: 20px 0;
+        gap: 8px;
+      }
+      b {
+        font-size: 19px;
+        letter-spacing: -0.5px;
+        font-weight: 630;
+      }
+      p {
+        color: #5e6c69;
+        font-size: 15px;
+        margin-top: 4px;
+      }
+      button {
+        font:
+          600 16px Inter,
+          system-ui,
+          sans-serif;
+        color: #516261;
+        border: 0;
+        padding: 6px 0 6px 6px;
+        background: transparent;
+        cursor: pointer;
+      }
+      .track {
+        display: block;
+        width: 60px;
+        padding: 4px;
+        border-radius: 32px;
+        background: #a7b2b4;
+      }
+      .track:after {
+        display: block;
+        content: '';
+        width: 25px;
+        height: 25px;
+        border-radius: 100%;
+        background: white;
+        box-shadow: 0 1px 3px #1233;
+      }
+      [aria-checked='true'] {
+        color: #007450;
+      }
+      [aria-checked='true'] .track {
+        background: #008960;
+      }
+      [aria-checked='true'] .track:after {
+        margin-left: auto;
+      }
+      @media (max-width: 520px) {
+        main {
+          padding: 22px 16px 10px;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        b {
+          font-size: 16px;
+        }
+        p {
+          font-size: 13px;
+        }
+        .setting {
+          gap: 6px;
+        }
+        .track {
+          width: 50px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <rect width="44" height="44" rx="13" fill="#e0f5e9" />
+          <g fill="none" stroke="#007450" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M12 28h20c-3-3-3-5-3-9a7 7 0 0 0-14 0c0 4 0 6-3 9Zm8 3q2 3 4 0" />
+            <path d="M22 10v2" />
+          </g>
+        </svg>
+        <h1>Notifications</h1>
+      </header>
+      <div class="row">
+        <div>
+          <b id="weekly">Weekly digest</b>
+          <p>Get a summary every Monday.</p>
+        </div>
+        <button type="button" class="setting" role="switch" aria-checked="false" aria-labelledby="weekly">
+          <span>Off</span><i class="track"></i>
+        </button>
+      </div>
+      <div class="row">
+        <div>
+          <b id="mentions">Mentions</b>
+          <p>When someone tags you in a comment.</p>
+        </div>
+        <button type="button" class="setting" role="switch" aria-checked="true" aria-labelledby="mentions">
+          <span>On</span><i class="track"></i>
+        </button>
+      </div>
+    </main>
+    <script>
+      // A deliberately broken local control for demonstrating a brief visual regression.
+      const delay = Number(new URLSearchParams(location.search).get('delay') || 180)
+      let timer
+      function update(control, on) {
+        control.setAttribute('aria-checked', String(on))
+        control.firstElementChild.textContent = on ? 'On' : 'Off'
+      }
+      for (const button of document.querySelectorAll('button')) {
+        button.addEventListener('click', () => {
+          update(button, button.getAttribute('aria-checked') !== 'true')
+          if (button.getAttribute('aria-labelledby') !== 'weekly') return
+          clearTimeout(timer)
+          timer = setTimeout(() => update(button, false), delay)
+        })
+      }
+    </script>
+  </body>
+</html>
