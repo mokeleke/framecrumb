@@ -240,6 +240,16 @@ export async function detectVideo(
     try {
       const samples = await readSamples(video, context, times, (time) => seek(source, time), progress, signal)
       scenes = selectScenes(samples, detail, limit)
+      Object.assign(window, {
+        scans: samples.map(({ time, pixels }) => {
+          const tab = [115, 220, 350].filter(
+            (x) => pixels[31 * SCAN_WIDTH + Math.floor((x * SCAN_WIDTH) / 800)] >>> 11 < 13,
+          )
+          let sum = 0
+          for (const pixel of pixels) sum = (sum * 31 + pixel) | 0
+          return [Math.round(time * 1000), tab.join('+'), sum.toString(16)]
+        }),
+      })
     } finally {
       context.canvas.width = 0
     }

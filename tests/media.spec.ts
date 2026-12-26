@@ -39,12 +39,23 @@ test('offline VP9 sampling and manual seeks paint the selected tabs without a pr
     let started = 0
     let completed = 0
     let earlyReads = 0
+    const clock: [number, number | null][] = []
     document.addEventListener('seeking', () => ++started, true)
     document.addEventListener('seeked', () => ++completed, true)
     const { frames, sampled } = await detectVideo(file, {
       onProgress() {
         // The detector reports progress as it reads each thumbnail or JPEG.
         if (started !== completed) ++earlyReads
+        const v = document.querySelector('video')
+        if (v && v.readyState >= 2) {
+          let real = null
+          if (typeof VideoFrame === 'function') {
+            const pic = new VideoFrame(v)
+            real = Math.round(pic.timestamp / 1000)
+            pic.close()
+          }
+          clock.push([Math.round(v.currentTime * 1000), real])
+        }
       },
     })
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
@@ -61,9 +72,30 @@ test('offline VP9 sampling and manual seeks paint the selected tabs without a pr
     }
     const found = []
     for (const frame of frames) found.push(await selected(frame))
+    const recorded = frames.map(({ time }) => Math.round(time! * 1000))
     found.push(await selected(await frameAt(file, 7)), await selected(await frameAt(file, 3)))
-    return { found, sampled, started, completed, earlyReads }
+    return {
+      found,
+      sampled,
+      started,
+      completed,
+      earlyReads,
+      recorded,
+      clock,
+      scans: (window as unknown as { scans: [number, string, string][] }).scans,
+    }
   })
+  const { found, recorded, completed, earlyReads, clock, scans } = result
+  const wrong = clock.filter(([now, pts]) => pts != null && (now < pts - 4 || now - pts > 72))
+  console.log(
+    'Scene ' +
+      JSON.stringify({ found, recorded, completed, earlyReads, wrong, video: clock.slice(-recorded.length) }),
+  )
+  if (
+    JSON.stringify(found) !== '[[115],[220],[220],[350],[115],[350],[220]]' ||
+    test.info().repeatEachIndex === 0
+  )
+    console.log('Sampling ' + scans.map(([time, tab, sum]) => time + ':' + tab + ':' + sum).join(' '))
   expect(result.found).toEqual([[115], [220], [220], [350], [115], [350], [220]])
   expect(result.earlyReads).toBe(0)
   expect(result.completed).toBe(result.started)
