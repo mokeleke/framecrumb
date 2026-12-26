@@ -89,13 +89,27 @@ for (const locale of ['en', 'zh'] as const) {
       await page
         .getByRole('textbox', { name: t('Observed', '实际结果'), exact: true })
         .fill('Flashes <img src=x> @example')
+      // The preview is rebuilt on both clicks. It must not move the buttons
+      // away from the pointer or resize them as check marks change.
+      const geometry = () =>
+        frames.nth(1).evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          const panel = el.closest('.report-visual')!.getBoundingClientRect()
+          return [box.x - panel.x, box.y - panel.y, box.width, box.height].map(Math.round)
+        })
+      const initial = await geometry()
       await page.locator('.report-under input').uncheck()
+      expect(await geometry()).toEqual(initial)
       await frames.nth(1).click()
+      await expect(frames.nth(1)).toHaveAttribute('aria-pressed', 'false')
+      expect(await geometry()).toEqual(initial)
       await button(page, t('Copy text', '复制文字')).click()
       const short = await page.locator('body').getAttribute('data-copied')
       expect(short).not.toMatch(/Framecrumb|00:01\.250|<img|@example|frames\.png/)
       expect(short).toContain('Flashes &lt;img src=x&gt; &#64;example')
+      expect(await geometry()).toEqual(initial)
       await frames.nth(1).click()
+      await expect(frames.nth(1)).toHaveAttribute('aria-pressed', 'true')
       const [download] = await Promise.all([
         page.waitForEvent('download'),
         button(page, t('Save ZIP', '保存 ZIP')).click(),

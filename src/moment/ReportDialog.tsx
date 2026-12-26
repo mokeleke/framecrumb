@@ -173,7 +173,7 @@ export function ReportDialog({
                       disabled={!active && ids.length >= 6}
                       onClick={() => select(active ? ids.filter((id) => id !== s.id) : [...ids, s.id])}
                     >
-                      {active && <Check size={13} />}
+                      <Check size={13} aria-hidden="true" />
                       {i + 1}
                       {s.time !== null ? ' · ' + stamp(s.time) : ''}
                     </button>
