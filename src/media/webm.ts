@@ -2,6 +2,13 @@
 // writing an index. Seeking into such a cluster may return the previous image
 // even after seeked. Add a temporary Cues table pointing only to keyframes.
 const indexed = new WeakMap<Blob, Blob>()
+export type Packet = { ms: number; start: number; end: number; key: number }
+export type VP8Track = { width: number; height: number; packets: Packet[]; duration: number }
+const tracks = new WeakMap<Blob, VP8Track>()
+
+export function recordingTrack(file: Blob) {
+  return tracks.get(file)
+}
 const unknownSize = '\x01' + '\xff'.repeat(7)
 const segment = '\x18\x53\x80\x67' + unknownSize
 const emptySeekHead = '\x11\x4d\x9b\x74\x01' + '\x00'.repeat(7)
@@ -38,6 +45,14 @@ export async function indexRecording(file: Blob, signal?: AbortSignal): Promise<
     return file
 
   const points: { time: number; position: number }[] = []
+  // Only send known, single-track, millisecond-timed VP8 to WebCodecs. A
+  // recording that does not fit can still use the native player and its cues.
+  const simpleColor = !metadata.includes('\x55\xb0')
+  let packets: Packet[] | undefined =
+    simpleColor && metadata.includes('\x2a\xd7\xb1\x83\x0f\x42\x40') ? [] : undefined
+  let width = 0,
+    height = 0,
+    key = -1
   let offset = first
   let base = 0
   let data = new DataView(new ArrayBuffer(0))
@@ -47,7 +62,7 @@ export async function indexRecording(file: Blob, signal?: AbortSignal): Promise<
   // Follow the writer's exact Cluster / Timestamp / SimpleBlock layout. Skip
   // each encoded payload by length, never interpreting video data as an index.
   while (offset < file.size) {
-    if (offset + 32 > base + data.byteLength) {
+    if (offset + 48 > base + data.byteLength) {
       signal?.throwIfAborted()
       base = offset
       data = new DataView(await file.slice(base, base + 1024 * 1024).arrayBuffer())
@@ -68,6 +83,43 @@ export async function indexRecording(file: Blob, signal?: AbortSignal): Promise<
     if (size < 4 || size >= 0x1000_0000 || base + i + 5 + size > file.size) return file
     const time = clusterTime + data.getInt16(i + 6)
     if (time < last) return file
+    if (packets) {
+      const flags = data.getUint8(i + 8)
+      const picture = i + 9
+      const isKey = flags === 0x80
+      // No lacing, hidden frames, duplicate times, scaled display or changes
+      // of resolution. Bound both the in-memory index and each encoded chunk.
+      if (
+        (flags !== 0 && !isKey) ||
+        time <= last ||
+        (!packets.length && (time !== 0 || !isKey)) ||
+        packets.length >= 100_000 ||
+        size < (isKey ? 14 : 7) ||
+        size > 8 * 1024 * 1024 ||
+        (data.getUint8(picture) & 0x11) !== (isKey ? 0x10 : 0x11)
+      ) {
+        packets = undefined
+      } else if (isKey) {
+        const w = data.getUint16(picture + 6, true)
+        const h = data.getUint16(picture + 8, true)
+        if (
+          data.getUint32(picture + 3) >>> 8 !== 0x9d012a ||
+          !w ||
+          !h ||
+          w > 4096 ||
+          h > 4096 ||
+          w * h > 4096 * 2160 ||
+          (key >= 0 && (w !== width || h !== height))
+        ) {
+          packets = undefined
+        } else {
+          width = w
+          height = h
+          key = packets.length
+        }
+      }
+      packets?.push({ ms: time, start: base + picture, end: base + i + 5 + size, key })
+    }
     if (time > last && last >= 0) interval = time - last
     last = time
     if (beginsCluster && data.getUint32(i + 5) === 0x81000080) {
@@ -94,6 +146,9 @@ export async function indexRecording(file: Blob, signal?: AbortSignal): Promise<
   // the first buffered fragment. Extend the last PTS by the final frame interval.
   new DataView(prefix.buffer).setFloat64(duration + 3, last + interval)
   const result = new Blob([prefix.subarray(0, first), cues, file.slice(first)], { type: file.type })
+  if (packets && packets.length && width && height) {
+    tracks.set(file, { width, height, packets, duration: (last + interval) / 1000 })
+  }
   indexed.set(file, result)
   return result
 }

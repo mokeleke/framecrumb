@@ -1,7 +1,16 @@
 import { MAX_STEPS, type Detail, type Frame } from '../types'
-import { sampleTimes, SCAN_HEIGHT, SCAN_WIDTH, selectScenes } from './detection'
+import {
+  sampleTimes,
+  SCAN_HEIGHT,
+  SCAN_WIDTH,
+  selectScenes,
+  thumbnail,
+  type Sample,
+  type Scene,
+} from './detection'
 import { paintAfterSeek, readSamples } from './scan'
-import { indexRecording } from './webm'
+import { indexRecording, recordingTrack, type VP8Track } from './webm'
+import { decodeFrames, DecoderUnavailable, supportsTrack } from './vp8'
 import { momentTimes, selectMoments, type Moment } from './moment'
 
 export type DetectOptions = {
@@ -11,7 +20,8 @@ export type DetectOptions = {
   maxSteps?: number
 }
 
-type Source = { video: HTMLVideoElement; duration: number; signal?: AbortSignal }
+type NativeSource = { video: HTMLVideoElement; duration: number; signal?: AbortSignal }
+type Source = NativeSource | { file: Blob; track: VP8Track; duration: number; signal?: AbortSignal }
 const decodeError = 'Could not read this video. Try an H.264 MP4 or a WebM that plays in this browser.'
 
 function check(signal?: AbortSignal) {
@@ -103,6 +113,19 @@ async function open<T>(
   if (!(webm || mp4 || head.startsWith('OggS') || (head.startsWith('RIFF') && head.endsWith('AVI ')))) {
     throw new Error(decodeError)
   }
+  const media = webm ? await indexRecording(file, signal) : file
+  const track = recordingTrack(file)
+  if (track && (await supportsTrack(track))) {
+    check(signal)
+    try {
+      return await read({ file, track, duration: track.duration, signal })
+    } catch (error) {
+      // Support probes do not guarantee a working decoder for a specific file.
+      // Retry native playback for codec errors only.
+      if (!(error instanceof DecoderUnavailable)) throw error
+    }
+  }
+  check(signal)
   const video = document.createElement('video')
   video.muted = true
   video.playsInline = true
@@ -118,8 +141,6 @@ async function open<T>(
     opacity: '0',
     pointerEvents: 'none',
   })
-  const media = webm ? await indexRecording(file, signal) : file
-  check(signal)
   const url = URL.createObjectURL(media)
   try {
     document.body.append(video)
@@ -166,8 +187,12 @@ async function open<T>(
   }
 }
 
-async function seek({ video, duration, signal }: Source, time: number) {
-  const target = Math.max(0, Math.min(time, duration - Math.min(0.001, duration / 2)))
+function boundedTime(time: number, duration: number) {
+  return Math.max(0, Math.min(time, duration - Math.min(0.001, duration / 2)))
+}
+
+async function seek({ video, duration, signal }: NativeSource, time: number) {
+  const target = boundedTime(time, duration)
   const move = video.currentTime !== target || video.seeking
   let landed = !move
   await waitFor(
@@ -199,30 +224,112 @@ function canvasContext(width: number, height: number, readOften = false) {
   return context
 }
 
-async function capture(source: Source, time: number): Promise<Frame> {
-  const at = await seek(source, time)
-  const { video } = source
-  const scale = Math.min(1, 1920 / Math.max(video.videoWidth, video.videoHeight))
-  const width = Math.max(1, Math.round(video.videoWidth * scale))
-  const height = Math.max(1, Math.round(video.videoHeight * scale))
-  const context = canvasContext(width, height)
+async function scan(
+  source: Source,
+  times: number[],
+  progress: (fraction: number) => void,
+  mode: 'auto' | 'seek',
+) {
+  const context = canvasContext(SCAN_WIDTH, SCAN_HEIGHT, true)
   try {
-    await paintAfterSeek(video, context, source.signal)
-    const src = context.canvas.toDataURL('image/jpeg', 0.94)
-    if (!src.startsWith('data:image/')) throw new Error('Could not encode this frame. Try a smaller video.')
-    return { src, time: at, width, height }
+    if ('video' in source) {
+      return await readSamples(
+        source.video,
+        context,
+        times,
+        (time) => seek(source, time),
+        progress,
+        source.signal,
+        mode,
+      )
+    }
+    const samples: Sample[] = []
+    await decodeFrames(
+      source.file,
+      source.track,
+      times,
+      (frame, i) => {
+        context.drawImage(frame, 0, 0, SCAN_WIDTH, SCAN_HEIGHT)
+        samples.push(thumbnail(context.getImageData(0, 0, SCAN_WIDTH, SCAN_HEIGHT).data, times[i]))
+        progress((0.8 * (i + 1)) / times.length)
+      },
+      source.signal,
+    )
+    return samples
   } finally {
     context.canvas.width = 0
   }
 }
 
+function outputCanvas(w: number, h: number) {
+  const scale = Math.min(1, 1920 / Math.max(w, h))
+  return canvasContext(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)))
+}
+
+async function capture(source: Source, scenes: Scene[], progress?: (count: number) => void) {
+  const frames: Frame[] = []
+  const times = scenes.map((scene) => boundedTime(scene.time, source.duration))
+  function save(context: CanvasRenderingContext2D, i: number) {
+    const { width, height } = context.canvas
+    const src = context.canvas.toDataURL('image/jpeg', 0.94)
+    if (!src.startsWith('data:image/')) throw new Error('Could not encode this frame. Try a smaller video.')
+    const frame: Frame = { src, time: times[i], width, height }
+    if (scenes[i].hint) frame.hint = scenes[i].hint
+    frames.push(frame)
+    progress?.(frames.length)
+    check(source.signal)
+  }
+  if ('video' in source) {
+    for (const [i, time] of times.entries()) {
+      await seek(source, time)
+      // Screen recordings can change resolution after a window resize.
+      const context = outputCanvas(source.video.videoWidth, source.video.videoHeight)
+      try {
+        await paintAfterSeek(source.video, context, source.signal)
+        save(context, i)
+      } finally {
+        context.canvas.width = 0
+      }
+    }
+  } else {
+    const context = outputCanvas(source.track.width, source.track.height)
+    try {
+      await decodeFrames(
+        source.file,
+        source.track,
+        times,
+        (frame, i) => {
+          context.drawImage(frame, 0, 0, context.canvas.width, context.canvas.height)
+          save(context, i)
+        },
+        source.signal,
+      )
+    } finally {
+      context.canvas.width = 0
+    }
+  }
+  return frames
+}
+
 export async function frameAt(file: Blob, time: number, signal?: AbortSignal): Promise<Frame> {
   if (!Number.isFinite(time)) throw new RangeError('Frame time must be a finite number of seconds.')
-  return open(file, signal, (source) => capture(source, time))
+  return open(file, signal, async (source) => (await capture(source, [{ time }]))[0])
 }
 
 export async function videoDuration(file: Blob, signal?: AbortSignal) {
   return open(file, signal, async (source) => source.duration)
+}
+
+function reporter(signal: AbortSignal | undefined, onProgress?: DetectOptions['onProgress']) {
+  let last = -1
+  return (fraction: number) => {
+    check(signal)
+    if (fraction > last) {
+      last = fraction
+      onProgress?.(fraction)
+    }
+    check(signal)
+  }
 }
 
 export async function inspectMoment(
@@ -230,33 +337,14 @@ export async function inspectMoment(
   options: Moment & Pick<DetectOptions, 'signal' | 'maxSteps' | 'onProgress'>,
 ) {
   const { signal, maxSteps = 6, onProgress } = options
+  const progress = reporter(signal, onProgress)
   return open(file, signal, async (source) => {
     const times = momentTimes(source.duration, options)
-    const context = canvasContext(SCAN_WIDTH, SCAN_HEIGHT, true)
-    let scenes
-    try {
-      const samples = await readSamples(
-        source.video,
-        context,
-        times,
-        (time) => seek(source, time),
-        (f) => {
-          onProgress?.(f)
-          check(signal)
-        },
-        signal,
-        'seek',
-      )
-      scenes = selectMoments(samples, options.time, Math.min(maxSteps, 6))
-    } finally {
-      context.canvas.width = 0
-    }
-    const frames: Frame[] = []
-    for (const scene of scenes.selected) {
-      frames.push(await capture(source, scene.time))
-      onProgress?.(0.8 + (0.2 * frames.length) / scenes.selected.length)
-      check(signal)
-    }
+    const samples = await scan(source, times, progress, 'seek')
+    const scenes = selectMoments(samples, options.time, Math.min(maxSteps, 6))
+    const frames = await capture(source, scenes.selected, (n) =>
+      progress(0.8 + (0.2 * n) / scenes.selected.length),
+    )
     return { frames, duration: source.duration, sampled: times.length, changed: scenes.changed }
   })
 }
@@ -271,31 +359,17 @@ export async function detectVideo(
 }> {
   const { detail = 'balanced', signal, onProgress, maxSteps = 24 } = options
   const limit = Number.isFinite(maxSteps) ? Math.min(MAX_STEPS, Math.max(1, Math.floor(maxSteps))) : 24
-  function progress(fraction: number) {
-    check(signal)
-    onProgress?.(fraction)
-    check(signal)
-  }
+  const progress = reporter(signal, onProgress)
   progress(0)
   return open(file, signal, async (source) => {
-    const { video, duration } = source
+    const { duration } = source
     const times = sampleTimes(duration, detail)
-    const context = canvasContext(SCAN_WIDTH, SCAN_HEIGHT, true)
-    let scenes
-    try {
-      const samples = await readSamples(video, context, times, (time) => seek(source, time), progress, signal)
-      scenes = selectScenes(samples, detail, limit)
-    } finally {
-      context.canvas.width = 0
-    }
+    const samples = await scan(source, times, progress, 'auto')
+    const scenes = selectScenes(samples, detail, limit)
     progress(0.84)
-    const frames: Frame[] = []
-    for (const scene of scenes) {
-      const frame = await capture(source, scene.time)
-      if (scene.hint) frame.hint = scene.hint
-      frames.push(frame)
-      progress(frames.length === scenes.length ? 1 : 0.84 + (0.16 * frames.length) / scenes.length)
-    }
+    const frames = await capture(source, scenes, (n) =>
+      progress(n === scenes.length ? 1 : 0.84 + (0.16 * n) / scenes.length),
+    )
     return { frames, duration, sampled: times.length }
   })
 }

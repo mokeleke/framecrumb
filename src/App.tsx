@@ -135,9 +135,16 @@ export function App() {
     const controller = new AbortController()
     setJob({ label, controller })
     setToast(null)
+    let lastPaint = -Infinity
     try {
       await work(controller.signal, (value) => {
-        if (!controller.signal.aborted) setJob({ label, controller, value })
+        if (controller.signal.aborted) return
+        // A decoder can report hundreds of samples a second. Leave the main
+        // thread free for decoding, drawing and the Cancel button.
+        const now = performance.now()
+        if (value < 1 && now - lastPaint < 100) return
+        lastPaint = now
+        setJob({ label, controller, value })
       })
     } catch (e) {
       if (!controller.signal.aborted) setToast({ message: problem(locale, e), error: true })

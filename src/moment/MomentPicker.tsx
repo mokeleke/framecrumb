@@ -4,8 +4,8 @@ import recording from '../../examples/moment/reset.webm'
 import type { Run } from '../App'
 import { fromData } from '../images'
 import { isVideo, type VideoSource } from '../imports'
-import { inspectMoment, loadPlayback, videoDuration } from '../media'
-import { playbackSource } from '../media/webm'
+import { inspectMoment, videoDuration } from '../media'
+import { connectPreview, StillPreview, useStillFrame } from '../VideoPreview'
 import { bilingual, clamp, createSteps, uid } from '../model'
 import type { Guide, Locale } from '../types'
 import { Modal } from '../ui'
@@ -43,28 +43,27 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const position = useRef<number | undefined>(1.25)
   const reviewing = !!selection
+  const [stills, showStills] = useState(false)
+  const snapshot = useStillFrame(stills && !reviewing && ready ? clip.file : undefined, at)
 
   useEffect(() => {
     const player = video.current
     if (!player || reviewing) return
     const controller = new AbortController()
     const { signal } = controller
-    let url = ''
     setReady(false)
+    showStills(false)
     setError('')
     async function prepare(el: HTMLVideoElement) {
       // Validate the local container before handing it to a visible player.
       const duration = await videoDuration(clip.file, signal)
       signal.throwIfAborted()
-      const media = playbackSource(clip.file)
-      url = URL.createObjectURL(media)
-      await loadPlayback(el, url, media !== clip.file, signal)
-      signal.throwIfAborted()
       const initial = position.current === undefined
       const time = clamp(position.current ?? (duration <= 6 ? duration / 2 : 0), 0, duration)
+      await connectPreview(el, clip.file, time, signal, () => showStills(true))
+      signal.throwIfAborted()
       if (initial && duration > 2 && duration <= 6) setSpan(6)
       position.current = time
-      el.currentTime = time
       setDuration(duration)
       setAt(time)
       setReady(true)
@@ -80,10 +79,6 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
     })
     return () => {
       controller.abort()
-      player.pause()
-      player.removeAttribute('src')
-      player.load()
-      if (url) URL.revokeObjectURL(url)
     }
   }, [clip, reviewing])
 
@@ -106,7 +101,7 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
     if (!player || !ready) return
     player.pause()
     const time = clamp(next, 0, duration)
-    player.currentTime = time
+    if (!stills) player.currentTime = time
     position.current = time
     setAt(time)
   }
@@ -114,7 +109,7 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
     if (!ready || !video.current) return
     const player = video.current
     player.pause()
-    const time = clamp(player.currentTime, 0, duration)
+    const time = clamp(stills ? at : player.currentTime, 0, duration)
     position.current = time
     setAt(time)
     setError('')
@@ -201,10 +196,15 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
               {clip.sample ? t('Example · Watch the first switch', '示例 · 留意第一个开关') : clip.file.name}
             </strong>
             <p>
-              {t(
-                'Pause near the problem. Only the selected interval is sampled.',
-                '在出现问题的附近暂停，只提取选定时间段内的画面。',
-              )}
+              {stills
+                ? t(
+                    'Playback is unavailable. Drag the slider to inspect individual frames.',
+                    '播放器无法播放。拖动时间条，逐帧查看。',
+                  )
+                : t(
+                    'Pause near the problem. Only the selected interval is sampled.',
+                    '在出现问题的附近暂停，只提取选定时间段内的画面。',
+                  )}
             </p>
           </div>
           <input
@@ -225,18 +225,35 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
           </button>
         </div>
         <video
+          hidden={stills}
           controls
           playsInline
           muted
           ref={video}
           aria-label={t('Source recording', '原始录屏')}
           onTimeUpdate={(e) => {
-            if (ready && e.currentTarget.readyState >= 1) {
+            if (ready && !stills && e.currentTarget.readyState >= 1) {
               position.current = clamp(e.currentTarget.currentTime, 0, duration)
               setAt(position.current)
             }
           }}
         />
+        {stills && (
+          <>
+            <StillPreview result={snapshot} locale={locale} />
+            <input
+              type="range"
+              className="moment-scrub"
+              aria-label={t('Frame time', '画面时间')}
+              min="0"
+              max={duration}
+              step=".001"
+              value={at}
+              disabled={!ready}
+              onChange={(e) => move(Number(e.target.value))}
+            />
+          </>
+        )}
         {error && (
           <p className="moment-error" role="alert">
             {error}
@@ -295,7 +312,11 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
         ) : (
           <span>{t('Runs locally · No uploads', '本机处理 · 无需上传')}</span>
         )}
-        <button className="button primary" disabled={!ready} onClick={capture}>
+        <button
+          className="button primary"
+          disabled={!ready || (stills && !snapshot?.frame)}
+          onClick={capture}
+        >
           <Images size={17} />
           {t('Find changes', '提取变化画面')}
         </button>

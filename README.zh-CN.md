@@ -83,6 +83,7 @@ node bin/framecrumb.mjs recording.webm --locale zh --detail more -o steps.png
 - 下载 [Framecrumb.html](https://github.com/mokeleke/framecrumb/releases/latest/download/Framecrumb.html) 后可直接在本机打开。代码和字体都在文件中，无需账号、浏览器插件、模型或 API 密钥，没有访问统计脚本。
 - **分享前请逐一核对。** 遮挡按位置生效，字段移动后可能露出内容。文字和字幕需要单独检查。请不要把原始跟踪文件或私人录屏发到公开 Issue。[文件处理说明](docs/privacy.md)
 - [选帧](docs/detection.md)主要看画面变化和停顿，可能漏掉一闪而过的菜单。可以用「选帧」手动补充。普通视频的点击建议是估算值，Playwright 跟踪文件可以提供实际操作坐标。
+- 部分 Firefox 录制的 VP8 WebM 在浏览器里无法连续播放时，仍能用时间条逐帧查看。可以下载[无声测试录屏](tests/fixtures/firefox-vp8.webm)试一下，依次会看到白底、红色矩形、白底和蓝屏。
 - 视频能否播放和定位取决于浏览器解码能力。建议使用可拖动进度条的 WebM 或 H.264 MP4。每份指南最多 48 步，视频首次扫描最多取 24 步。
 - 支持按时间匹配 [SRT 和 VTT 字幕](docs/captions.md)。没有语音转写。长说明建议用 HTML 或 Markdown 保留全文。
 

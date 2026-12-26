@@ -9,7 +9,7 @@ The Weekly digest switch turns on and then resets. A screenshot after the reset 
 ## From a recording
 
 1. Open **Video to bug report**. Choose a local recording or drop one onto the player. The built-in example has prewritten notes. A new recording starts with empty fields.
-2. Pause at the problem. The two arrow buttons move 40 milliseconds in either direction. Choose a time window and select **Find changes**. The displayed range is clipped to the recording.
+2. Pause at the problem. If a Firefox WebM opens as still pictures, drag the slider to the problem instead. The two arrow buttons move 40 milliseconds in either direction. Choose a time window and select **Find changes**. The displayed range is clipped to the recording.
 3. Select the frames that matter. Enlarge the preview and check the timestamps and text. Choose **Adjust time** to scan a different moment.
 4. Describe the action, what happened and what you expected. If a field needs covering, choose **Edit & redact**. Apply a mask and return through **Export → Bug report**. Inspect the final PNG again.
 5. Use **Copy text** and **PNG** to prepare an issue or a message to a coding assistant. Attach the PNG manually. If the browser blocks copying, select the Markdown in the preview. **Save ZIP** downloads `report.md` and `frames.png` together, with a relative image link.
@@ -42,7 +42,7 @@ Repeat `-o` to also render guides from the selected frames. For example, `-o evi
 
 ## What the image establishes
 
-The tutorial detector favors stable views. A moment scan makes up to 51 ordered seeks around the selected time and compares small versions of the decoded frames. Even a single different sample can survive between two identical states. The selector keeps the chosen time and tries to include both sides of a change. During continuous motion, it reduces the selection to a few distinct views. If no clear change is found, it returns reference samples with a warning.
+The tutorial detector favors stable views. A moment scan samples up to 51 times around the selected instant and compares small versions of the decoded frames. Even a single different sample can survive between two identical states. The selector keeps the chosen time and tries to include both sides of a change. During continuous motion, it reduces the selection to a few distinct views. If no clear change is found, it returns reference samples with a warning.
 
 The timestamps and deltas are sample positions in the video. They do not establish the exact instant of a click, the actual frame presentation time or how long a bug lasted. A short event between samples, a tiny change, compression, a low frame rate or decoder behavior can all affect the result. Narrow the window or use [explicit cuts](cli.md#pick-exact-video-frames) when needed. A close-up appears only when the visible differences fit a compact shared region.
 

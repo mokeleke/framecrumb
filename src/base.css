@@ -385,6 +385,47 @@ body:has(dialog[open]) {
 .progress-dialog {
   width: min(420px, 94vw);
 }
+/* Re-blurring the whole page for each frame can starve video decoding. */
+.progress-dialog::backdrop,
+.moment-modal::backdrop,
+.frames-modal::backdrop {
+  backdrop-filter: none;
+  background: #14151b83;
+}
+.video-well video[hidden],
+.moment-body video[hidden] {
+  display: none;
+}
+.still-preview {
+  background: #16181d;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  height: clamp(160px, 40dvh, 410px);
+  font-size: 14px;
+  text-align: center;
+  overflow: hidden;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.still-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.scrub-note {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.moment-body .still-preview {
+  margin: 16px auto 6px;
+  border-radius: 12px;
+}
+.moment-scrub {
+  width: 100%;
+  min-height: 30px;
+  margin: 0 0 8px;
+  accent-color: var(--orange);
+}
 progress {
   accent-color: var(--orange);
   display: block;
