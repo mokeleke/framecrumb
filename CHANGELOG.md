@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+- Read qualifying Firefox VP8 recordings directly through WebCodecs. A 65-second recording that failed in Linux WebKit now yields the four expected steps in Chromium, Firefox and WebKit.
+- When playback fails on a supported recording, drag the slider to choose a still image. The editor uses the visible picture when you insert or replace a step.
+- Reduce work during video scans by limiting progress updates and removing the blur behind video and progress dialogs.
+
 ## 1.2.0
 
 - [Capture a brief UI bug](https://mokeleke.github.io/framecrumb/bug-report/) in a short interval of a video. Select up to six frames, verify the enlarged details, and export a timestamped PNG and a Markdown report. The example uses a switch deliberately programmed to reset after a 180 ms timer.
