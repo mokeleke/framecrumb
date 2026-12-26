@@ -8,11 +8,12 @@ Suppose a guide has four steps and the latest release adds a confirmation dialog
 3. Select a revised video, a Playwright trace with screenshots or an ordered set of images. You can also rescan a recording still open in the editor. **More** looks for shorter pauses and allows up to 48 screens.
 4. Compare the current image with the proposed replacement. Move through the numbered steps. Click **Use this screen** where the match works. If the wrong frame is proposed, choose a different one from the dropdown. Leaving a step unchecked keeps the original image.
 5. Under **Add unused screens as new steps**, choose the new confirmation screen. Added screens go before the next accepted match in source order, or at the end if no later match was accepted. You can move them afterwards.
-6. Choose **Apply changes** and review the result. The whole refresh can be undone in one action.
+6. Choose **Preview report** to inspect the selected edits together. You can save an HTML report or a PNG summary without changing the guide. [See the comparison options](review.md).
+7. Choose **Apply changes** and review the result. The whole refresh can be undone in one action.
 
 No replacement is selected by default. **Select close matches** selects a subset in one click. You can still change the selection before applying it.
 
-Turn on **Highlight changes** to outline regions that differ on the proposed screen. Both images must have a similar aspect ratio. The overlay ignores old mask locations and tries to suppress compression noise. Tiny changes can be missed, while scrolling can highlight much of a page. The outlines are for review only and never appear in an export.
+Turn on **Highlight changes** to outline regions that differ on the proposed screen. Both images must have a similar aspect ratio. The overlay ignores old mask locations and tries to suppress compression noise. Tiny changes can be missed, while scrolling can highlight much of a page. The outlines appear in comparison reports and stay out of the guide you deliver to readers.
 
 ![Two differences outlined in the replacement image above the preserved step description](assets/refresh.png)
 

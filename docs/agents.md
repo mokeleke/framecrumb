@@ -24,6 +24,10 @@ For a repeatable workflow, record a [trace with screenshots](traces.md) and deci
 
 For a bug report, ask the agent to state the observed result separately from what you expected. A step sheet is usually enough to show a reviewer where a flow went wrong.
 
+For UI review, try the [two checklist captures](../examples/compare/).
+
+> Use Framecrumb to compare examples/compare/before.png with examples/compare/after.png. Save the complete comparison as HTML and a PNG I can paste into a pull request. Inspect both images and describe the visible changes. Keep everything local.
+
 ## Decide what the agent may see
 
 Framecrumb processes media locally. A connected agent may send files, tool output or screenshots to its own provider. Review your agent's data settings before giving it any sensitive material. Prefer synthetic examples or a copy you have already checked. Raw traces can contain cookies, requests and source files. Never publish one as a shortcut to explaining a problem.

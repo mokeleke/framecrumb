@@ -56,6 +56,19 @@ Repeat `-o` to render several formats from the same set of steps. Existing
 outputs are protected by default. Use `--force` to replace them. Inputs and the
 active configuration file remain protected, even with `--force`.
 
+## Compare two versions
+
+Add `--before` for the old input and `--report` for a script-free HTML
+comparison or a PNG summary. These examples use the [included screenshots](../examples/compare/).
+
+```sh
+node bin/framecrumb.mjs examples/compare/after.png --before examples/compare/before.png --report review.html --report review.png
+```
+
+Repeat `--before` for each old screenshot. Recordings, traces and `.crumb`
+projects work too. Both sets stay local. Check the old and new pixels and
+the current titles before sharing. [Comparison rules and limits](review.md)
+
 ## Update a section of a README
 
 1. Put these comments on separate lines in your existing README. Use a single
@@ -95,12 +108,17 @@ the requested outputs.
 `-o README.md --force` replaces the entire document.
 
 4. Check for stale output in CI after generating your trace. A difference, a
-   missing output or a changed action returns a nonzero exit code. No output
-   files are written in check mode.
+   missing output or a changed action returns a nonzero exit code. Check
+   mode leaves the baseline untouched.
 
 ```sh
 node bin/framecrumb.mjs trace.zip --config steps.json --no-timestamps --embed README.md --check
 ```
+
+To save a report on that run, append `--report changes.html` or
+`--report changes.png`. Reports are opt-in and require **one** Markdown
+target and a new path outside its assets directory. A successful render still
+writes the requested report when the check finds drift. [Exit codes and file handling](review.md#keep-a-report-when-ci-fails)
 
 For stable checks, pin the browser version, fonts, viewport, locale and sample
 data. Freeze fluctuating clocks, animations and IDs in the test page.
@@ -231,6 +249,8 @@ Read through your instructions before sharing. Masks only cover pixels.
 | `--delay MS` | GIF frame delay from 100 to 60,000 ms. Defaults to 2,200 ms. |
 | `--width PX` | Target GIF or sheet width. The renderer applies [canvas limits](reel.md). |
 | `--no-credit` | Removes the optional project credit. |
+| `--before FILE` | Baseline for a direct comparison. Repeat for ordered screenshots. |
+| `--report FILE` | A separate HTML or PNG comparison. Pair with `--before` or a Markdown `--check`. |
 | `--no-pins` | Hides all pins, including JSON overrides. Other annotations remain. |
 | `--no-timestamps` | Removes timings from rendered files while preserving video cuts in the JSON template. |
 

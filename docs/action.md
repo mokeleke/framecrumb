@@ -40,12 +40,23 @@ jobs:
             docs/screens/02.png
           title: Create a workspace
           embed: README.md
+          report: |
+            review/changes.html
+            review/changes.png
 ```
 
 To check a live flow, run your Playwright test first. Point `input` at the
 resulting `trace.zip` with [screenshots enabled](traces.md), and set
 `config: docs/steps.json` to reuse reviewed copy and annotations. Keep the
 trace private. Use the same options when regenerating your baseline.
+
+The optional `report` paths receive a [script-free comparison and a PNG](review.md).
+Framecrumb writes both on the runner even if a completed check detects
+drift. A missing input or invalid configuration can stop rendering earlier.
+The reports include screenshots from **both** versions. This example leaves
+them on the runner. If your project retains artifacts, choose the audience
+and retention period explicitly. A later step that needs to run after
+a failure should use an appropriate [status check](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions).
 
 If your test runs faster than the screenshot recorder, try a
 [slower documentation run](traces.md#when-the-test-is-faster-than-the-recording)
@@ -60,6 +71,7 @@ that recurs in both runs.
 | `input` | Required | One Playwright ZIP, video or `.crumb` project, or up to 48 PNG, JPEG or WebP files, one path per line in step order. |
 | `output` | Empty | One or more whole files, one per line. Supports `.md`, `.html`, `.zip`, `.gif`, `.png` and `.crumb`. |
 | `embed` | Empty | Existing Markdown file with one pair of Framecrumb markers. Preserves the surrounding text. |
+| `report` | Empty | New `.html` or `.png` review paths, one per line, outside the guide’s assets folder. Requires `check` and a single Markdown target. |
 | `config` | Empty | Path to [JSON step titles, notes, masks, pins or video cuts](cli.md#edit-copy-pins-and-masks). |
 | `mode` | `check` | Compare bytes without writing guides, or use `write` to create and replace requested files. |
 | `title` | Empty | Override the project or JSON title. |

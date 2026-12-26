@@ -1,6 +1,6 @@
 ---
 name: framecrumb
-description: Turn a local Playwright trace, screen recording or ordered screenshots into an illustrated README section, interactive HTML guide, PNG step sheet or GIF with Framecrumb. Use for generating, refreshing or checking visual instructions from existing media.
+description: Turn a local Playwright trace, recording or screenshots into an illustrated README, interactive HTML guide, PNG step sheet or GIF. Compare two versions of a UI for review. Use Framecrumb to generate, refresh or check visual instructions.
 license: MIT
 ---
 
@@ -35,6 +35,16 @@ Edit the JSON's `title`, `steps[].title` and `steps[].note`. Retain trace `expec
 ```
 
 This fragment shows properties of one step. Top-level `marks` affect all steps. Review every rendered mask against the new capture. A rectangle at an old position cannot follow a moving field. Inspect notes and titles separately. Ask for a sanitized input if sensitive content cannot be reliably covered.
+
+## Compare two versions
+
+When asked to show UI changes, use reviewed local inputs. The current file is positional. The earlier file follows `--before`. Repeat `--before` for multiple old screenshots in order.
+
+```sh
+framecrumb after.png --before before.png --report scratch/changes.html --report scratch/changes.png
+```
+
+Inspect the whole HTML report. The PNG summarizes at most six changes. Outlines can miss small details. Check old and new pixels for sensitive information, including removed steps. If checking an existing Markdown guide, add `--report scratch/drift.html` to a single Markdown `--check` instead. The report survives a mismatch. Preserve the exit status and leave the baseline intact. [Comparison details](https://github.com/mokeleke/framecrumb/blob/main/docs/review.md)
 
 ## Deliver only the requested files
 

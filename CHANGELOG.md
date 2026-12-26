@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- [Compare two versions](https://mokeleke.github.io/framecrumb/?lang=en&demo=compare) of a screen, recording, Playwright trace or project. Paste or drop screenshots into the browser and save a [single HTML report](https://mokeleke.github.io/framecrumb/examples/review.html) or a [PNG summary](https://mokeleke.github.io/framecrumb/examples/review.png). The report works without JavaScript.
+- In **Refresh screenshots**, preview and export the selected changes without applying them. Check the old and new pixels for sensitive details before sharing.
+- Use [`--before` and `--report`](docs/review.md) to compare local inputs. A Markdown `--check` can now produce separate reports when it finds drift. The baseline stays intact and the exit code still reflects the byte comparison.
+- The [GitHub Action](docs/action.md) accepts optional report paths. The [checklist example](examples/compare/) includes both screenshots and a command to reproduce the result.
+
 ## 1.0.0
 
 Framecrumb's first release turns local screen recordings, screenshots and Playwright traces into instructions readers can follow one step at a time.

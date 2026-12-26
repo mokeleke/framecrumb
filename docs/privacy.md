@@ -34,6 +34,9 @@ When the same field stays in the same place, press **Tab** from a selected mask 
 | GIF and PNG | Rendered pixels with short captions and optional credit. |
 | Editable `.crumb` | Selected images with redactions baked in, mask positions, other marks, text, timestamps and anonymous video group numbers when available. No source video or raw trace. |
 | CLI JSON | Chosen wording, marks, optional frame times and generic trace action checks. No image data. |
+| [Comparison HTML or PNG](review.md) | Current titles and re-rendered pictures of flagged steps, including old or removed screenshots. Text changes are flagged without copying the step notes or old Markdown into the report. |
+
+Check **both versions** of a comparison before sharing. A detail that has been removed from the new screen can still be visible in the old one. Framecrumb reapplies known mask positions, but cannot infer a redaction from a flat PNG or follow a moving field. Treat comparison files and CI logs as private until reviewed.
 
 A `.crumb` file is plain JSON. Anyone who receives it can inspect the data and remove editable marks. The covered pixels in a saved file have already been replaced. The original editing session may still allow undo.
 

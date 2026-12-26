@@ -29,16 +29,19 @@
 | 维护项目文档 | Markdown 和编号 PNG 截图 | [直接看 README](examples/playwright/README.md) · [下载 ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
 | 在项目首页展示功能 | 可调节宽度和节奏的循环 GIF | [看动图](https://mokeleke.github.io/framecrumb/examples/postcard.gif) |
 | 提交复现步骤，或把界面变化发给编程助手 | 一张按顺序排好的 PNG 长图 | [看长图](https://mokeleke.github.io/framecrumb/examples/steps.png) |
+| 在 PR 里说明界面改了哪里 | 新旧对照 PNG 或无脚本的 HTML 报告 | [看报告](https://mokeleke.github.io/framecrumb/examples/review.zh.html) · [看对照图](https://mokeleke.github.io/framecrumb/examples/review.zh.png) |
 
 关闭页面前，记得保存 **`.crumb` 可编辑项目**。项目文件保留选中的截图、文字和标记，遮挡会永久写入图片。如果还要补帧，请另存原始录屏。
 
 ## 界面改版后，复用旧教程
 
+手里只有两张截图？打开**[对比画面](https://mokeleke.github.io/framecrumb/?lang=zh&demo=compare)**，把新旧截图分别拖到两侧，就能看到哪些地方变了。保存 PNG 可以直接贴到 PR，也可以把整份 HTML 报告发给同事。对方断网、禁用 JavaScript 都能读。[用清单截图试一遍](examples/compare/)
+
 打开旧项目，点「更新截图」，再选择新录屏、跟踪文件或一组新截图。对照新旧画面，决定替换哪几步。原标题、说明和标记会跟着保留。匹配不准时，可以自己另选画面。详见[匹配规则](docs/refresh.md)。
 
 [![新清单多了添加按钮和到期提醒，编辑器标出差异，并在采用新图后保留了原有说明](docs/assets/refresh.png)](docs/refresh.md)
 
-*新版清单新增了按钮和到期提醒。这里只替换第 2 步的截图，说明和点击位置都保留了。实际改版如果移动了控件，需要调整点击点并复核遮挡。*
+*新版清单新增了按钮和到期提醒。选好替换画面后，点「预览对照报告」就能让同事先看改动。这里只替换第 2 步的截图，说明和点击位置都保留了。实际改版如果移动了控件，需要调整点击点并复核遮挡。*
 
 如果流程已有自动化测试，可以在编辑器里选「导出 → 命令行配置」，得到只含文案、步骤选择和标记位置的 JSON。以后重新跑测试，就能用新的 trace 和这份配置生成文档。
 
@@ -54,11 +57,11 @@ node examples/playwright/run.mjs --verify
 
 ```sh
 node bin/framecrumb.mjs trace.zip --locale zh --no-timestamps --write-config guide.json -o tour.html -o guide.md
-node bin/framecrumb.mjs trace.zip --locale zh --config guide.json --no-timestamps --check -o guide.md
+node bin/framecrumb.mjs trace.zip --locale zh --config guide.json --no-timestamps --check -o guide.md --report changes.html
 node bin/framecrumb.mjs recording.webm --locale zh --detail more -o steps.png
 ```
 
-第一条命令会生成文档基线和 JSON 模板，第二条命令检查 Markdown 与配图是否有变动。
+第一条命令会生成文档基线和 JSON 模板。第二条命令检查 Markdown 与配图是否有变动。发现文档过期时，命令会返回失败，保留原文档并另外生成[对照报告](docs/review.md)。每次检查请用新的报告文件名。
 
 [安装命令行工具](docs/install-cli.md) · [命令行用法](docs/cli.md) · [GitHub Action](docs/action.md) · [给编程助手的技能](docs/agents.md) · [可运行示例](examples/playwright/)
 

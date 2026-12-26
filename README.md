@@ -29,16 +29,19 @@ Prefer the keyboard? Outside a text field, press **R** then **Enter** to place a
 | A version-controlled how-to | Markdown with numbered PNGs | [Read a generated README](examples/playwright/README.md) · [Download a ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
 | A short looping demo | Animated GIF with adjustable width and timing | [Watch the result](https://mokeleke.github.io/framecrumb/examples/postcard.gif) |
 | A bug report or visual context for a coding agent | A single PNG with the steps in order | [View the step sheet](https://mokeleke.github.io/framecrumb/examples/steps.png) |
+| A UI change to review in a pull request | A before-and-after PNG or a script-free HTML report | [See the changes](https://mokeleke.github.io/framecrumb/examples/review.html) · [View the PNG](https://mokeleke.github.io/framecrumb/examples/review.png) |
 
 Save an editable **`.crumb`** before closing the tab. It contains the selected images, text and marks. Covered pixels are permanently replaced in that file. Keep the original recording separately if you might need other frames.
 
 ## When the UI changes
 
+**[Compare two screenshots](https://mokeleke.github.io/framecrumb/?lang=en&demo=compare)** without creating a project. Drop the old and new captures side by side. Save the highlighted changes as a PNG for your pull request, or send a single HTML file that works with JavaScript disabled. [Try the checklist pair](examples/compare/)
+
 Open your project and choose **Refresh screenshots**. Give it a new recording, trace or set of images. Compare each proposed replacement side by side. Skip an uncertain match or choose a different frame. [How matching works](docs/refresh.md)
 
 [![The updated checklist adds a button and a due date. Framecrumb highlights both changes and keeps the step instructions.](docs/assets/refresh.png)](docs/refresh.md)
 
-*The new checklist has an Add task button and a due date. Replacing the second screenshot keeps its instructions and hotspot. If a control moves, adjust its hotspot and check all masks again.*
+*The new checklist has an Add task button and a due date. Choose **Preview report** to show a teammate the proposed edits before applying them. Replacing the second screenshot keeps its instructions and hotspot. If a control moves, adjust its hotspot and check all masks again.*
 
 For a repeatable test, **Export → CLI config** saves the instructions and annotation positions as JSON without the images. Use it with a new trace in CI. A course author can edit the words in the browser and a developer can regenerate the screenshots from the test.
 
@@ -54,11 +57,11 @@ This records a local checklist twice and compares the resulting documentation. T
 
 ```sh
 node bin/framecrumb.mjs trace.zip --no-timestamps --write-config guide.json -o tour.html -o guide.md
-node bin/framecrumb.mjs trace.zip --config guide.json --no-timestamps --check -o guide.md
+node bin/framecrumb.mjs trace.zip --config guide.json --no-timestamps --check -o guide.md --report changes.html
 node bin/framecrumb.mjs recording.webm --detail more -o steps.png
 ```
 
-The first command writes a baseline and a JSON template. The second checks whether the Markdown and images have changed.
+The first command writes a baseline and a JSON template. The second checks the Markdown and images and writes a [separate report](docs/review.md), even when it finds drift. Choose a fresh report path each time.
 
 [Install the CLI](docs/install-cli.md) · [CLI recipes](docs/cli.md) · [GitHub Action](docs/action.md) · [Agent skill](docs/agents.md) · [Runnable example](examples/playwright/)
 
