@@ -1,6 +1,11 @@
 # Changelog
 
-## 1.2.1
+## 1.2.2
+
+- Check a decoded picture against its own duration before using it after a seek. A stale picture could move the first sample of a short switch reset by 40 ms, leaving two identical states in the report.
+- This is the first download with the Firefox fixes below. The 1.2.1 tag did not pass the full release checks and has no release assets.
+
+### Changes from the 1.2.1 tag
 
 - Read qualifying Firefox VP8 recordings directly through WebCodecs. A 65-second recording that failed in Linux WebKit now yields the four expected steps in Chromium, Firefox and WebKit.
 - When playback fails on a supported recording, drag the slider to choose a still image. The editor uses the visible picture when you insert or replace a step.

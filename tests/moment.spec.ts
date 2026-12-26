@@ -196,3 +196,47 @@ test('changing a recording clears unrelated example text and handles clipboard d
   await expect(button(page, 'Save ZIP')).toBeDisabled()
   await expect(page.locator('.report-paper')).toContainText('Select at least')
 })
+test('a one-frame compositor delay cannot move the start of a short toggle', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Inject a late frame on Chromium’s media clock.')
+  await page.context().setOffline(true)
+  await page.addInitScript(() => {
+    // Reproduce a completed seek with the *previous* decoded picture still on
+    // screen. Hold the real, already-decoded frame for just one extra read.
+    const Native = window.VideoFrame
+    let previous: VideoFrame | undefined
+    let injected = false
+    window.VideoFrame = new Proxy(Native, {
+      construct(target, args) {
+        const input = args[0]
+        const frame = Reflect.construct(target, args) as VideoFrame
+        if (!(input instanceof HTMLVideoElement) || injected) return frame
+        const ms = Math.round(input.currentTime * 1000)
+        if (ms === 1130) {
+          previous?.close()
+          previous = frame.clone()
+        }
+        if (ms === 1170 && previous) {
+          injected = true
+          const old = previous
+          previous = undefined
+          frame.close()
+          document.body.dataset.held = String(old.timestamp)
+          return old
+        }
+        return frame
+      },
+    })
+  })
+  await page.goto(app + '?lang=zh&demo=moment')
+  await page.getByRole('button', { name: '提取变化画面' }).click({ timeout: 26000 })
+  const frames = page.locator('.report-select button')
+  await expect(frames).toHaveCount(3, { timeout: 26000 })
+  await expect(page.locator('body')).toHaveAttribute('data-held', /^\d+$/)
+  expect((await pixels(page)).panels.map((panel) => panel.green > 300)).toEqual([false, true, false])
+  await expect(frames.nth(0)).toContainText('00:01.130', { timeout: 1000 })
+  await expect(frames.nth(1)).toContainText('00:01.250')
+  await expect(frames.nth(2)).toContainText('00:01.370')
+})

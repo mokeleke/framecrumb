@@ -30,9 +30,12 @@ export async function paintAfterSeek(
         // Some engines omit duration and report a timestamp on a different clock.
         if (frame.duration === null || !Number.isFinite(frame.timestamp)) break
         const lag = video.currentTime - frame.timestamp / 1e6
-        // A sparse recording may hold a frame longer than its reported duration.
-        if (attempt < delays.length && (lag < -0.01 || lag >= Math.max(0.1, frame.duration / 1e6 + 0.002)))
-          continue
+        // A 33 ms picture left behind by a previous seek is already stale
+        // on our 40 ms scan grid. Allow rounding at timestamp boundaries,
+        // reserving the wider tolerance for decoders reporting no length.
+        const span = frame.duration > 0 ? frame.duration / 1e6 + 0.002 : 0.1
+        // Sparse recordings may legitimately hold a picture for longer.
+        if (attempt < delays.length && (lag < -0.002 || lag >= span)) continue
         context.drawImage(frame, 0, 0, width, height)
         return
       } finally {
