@@ -26,6 +26,12 @@
 .comparison-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .compare-label {display:flex;align-items:center;height:38px;font-size:13px;color:var(--muted)}
 .compare-label select {font-size:13px;background:white;border:1px solid var(--line);padding:5px 9px;border-radius:7px;color:var(--ink)}
+.compare-label{gap:7px;justify-content:space-between}
+.compare-label select{min-width:0}
+.changes-switch{display:flex;align-items:center;color:#42464d;font-size:12px;gap:6px;cursor:pointer;white-space:nowrap}
+.changes-switch input{accent-color:var(--orange);width:15px;height:15px;margin:0}
+.changes-switch:has(input:disabled){opacity:.5;cursor:default}
+.changes-status{font-size:12px;margin:9px 0;color:var(--muted);text-align:right}
 .comparison-frame {display:flex;align-items:center;justify-content:center;container-type:size;height:clamp(140px,min(26vw,calc(92dvh - 470px)),350px);background:#eff0ee;border-radius:9px;overflow:hidden;box-shadow:0 0 0 1px var(--line);text-align:center}
 .comparison-frame>div {width:min(100cqw,calc(100cqh * var(--ratio)));position:relative}
 .comparison-frame img {width:100%;height:100%}

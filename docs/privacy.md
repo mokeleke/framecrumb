@@ -33,6 +33,8 @@ A `.crumb` file is plain JSON. Anyone who receives it can inspect the data and r
 
 ## CLI, traces and CI
 
+When a guide gets shorter, old numbered screenshots can remain in its `.assets` folder. The CLI warns about those files and never deletes them. Review the entire folder before committing it, including any images you removed from the guide.
+
 Keep raw traces and recordings private. A trace archive may include network requests, cookies, page snapshots and source code. Framecrumb reads local trace events and decodes screenshots. It does not replay requests or run recorded page scripts. Consult the [trace notes](traces.md) for limits.
 
 Installing dependencies and browsers requires network access on a fresh machine. CLI rendering runs inside an offline browser context. A GitHub-hosted runner is a separate machine. Inputs must be appropriate for the runner and its repository permissions. The included [Action](action.md) checks or writes files on that runner. Uploads, commits and artifact retention depend on the rest of your workflow.

@@ -79,6 +79,25 @@ test('CLI generates every format, burns in masks, updates only a marked README s
   await writeFile(info.outputPath('README.md'), changed)
   await expect(run(dir, ...args, '--check')).rejects.toThrow(/outdated output files/)
   expect(await read('README.md')).toBe(changed)
+  const handWritten = '# High level\n\n### Publish your work\n\n<!-- framecrumb:start -->\n'
+  const end = '<!-- framecrumb:end -->\n\n## Next tasks\n'
+  await writeFile(info.outputPath('README.md'), handWritten + end)
+  const embed = ['step a.png', 'step b.png', '--config', 'copy.json','--embed', 'README.md']
+  await run(dir,...embed,'--force')
+  const nested=await read('README.md')
+  expect(nested).not.toContain('## Friendly walkthrough')
+  expect(nested.startsWith(handWritten+'\n#### 1. Open &amp; edit')).toBe(true)
+  expect(nested.endsWith(end)).toBe(true)
+  await writeFile(info.outputPath('README.assets/step-03.png'), 'old image')
+  await writeFile(info.outputPath('README.assets/user.png'), 'unrelated content')
+  for(const mode of ['--force', '--check']){
+    const {stderr}=await run(dir,...embed,mode)
+    expect(stderr).toContain('Review unused screenshots')
+    expect(stderr).toContain('step-03.png')
+    expect(stderr).not.toContain('user.png')
+    expect(await read('README.assets/step-03.png')).toBe('old image')
+    expect(await read('README.assets/user.png')).toBe('unrelated content')
+  }
   await writeFile(info.outputPath('README.md'), '# Missing markers')
   await expect(run(dir, 'step a.png', '-o', 'should-not-exist.html', '--embed', 'README.md', '--force'))
     .rejects.toThrow(/ordered pair/)
@@ -180,10 +199,22 @@ test('CLI detects a real WebM and accepts explicit timestamps for repeatable vid
   expect(auto.steps.length).toBeGreaterThanOrEqual(2)
   expect(auto.steps[0].at).toBeGreaterThanOrEqual(0)
   await writeFile(info.outputPath('video.json'), JSON.stringify({
-    steps: [{ at: 0.3, title: 'Red' }, { at: 1.65, title: 'Blue' }],
+    steps: [{ at: 0.3, title: 'Red' }, { at: 1.65, title: 'Blue', note: 'Edited instruction' }],
   }))
-  await run(dir, 'capture.webm', '--config', 'video.json', '-o', 'cuts.crumb')
+  await writeFile(info.outputPath('local.vtt'), 'WEBVTT\n\n00:00.100 --> 00:00.500\n<i>选择红色</i>\n\n00:01.500 --> 00:01.800\nPrivate draft\n\n03:12.000 --> 03:13.000\nUnrelated track\n')
+  const args=['capture.webm', '--config', 'video.json', '--captions', 'local.vtt', '-o', 'cuts.crumb', '--write-config', 'with-notes.json']
+  const { stdout, stderr }=await run(dir, ...args)
+  expect(stdout).toContain('steps filled: 1, notes kept from config: 1')
+  expect(stderr).toContain('unmatched cues: 1')
+  const copy=JSON.parse(await readFile(info.outputPath('with-notes.json'),'utf8'))
+  expect(copy.steps.map((s: {note:string})=>s.note)).toEqual(['选择红色','Edited instruction'])
   const project = JSON.parse(await readFile(info.outputPath('cuts.crumb'), 'utf8'))
+  expect(project.frames.map((f: {note:string})=>f.note)).toEqual(['选择红色','Edited instruction'])
+  await run(dir, ...args,'--check')
+  await writeFile(info.outputPath('off.srt'),'1\n00:20:00,500 --> 00:20:01,000\nToo late\n')
+  await expect(run(dir,'capture.webm','--captions','off.srt','-o','bad.html')).rejects.toThrow(/No captions matched/)
+  await expect(run(dir,'cuts.crumb','--captions','off.srt','-o','bad.html')).rejects.toThrow(/needs one video/)
+  expect(await readdir(dir)).not.toContain('bad.html')
   expect(project.frames.map((f: { time: number }) => f.time)).toEqual([0.3, 1.65])
   expect((await pixel(page, project.frames[0].src, 0.5, 0.5))[0]).toBeGreaterThan(170)
   expect((await pixel(page, project.frames[1].src, 0.5, 0.5))[2]).toBeGreaterThan(170)

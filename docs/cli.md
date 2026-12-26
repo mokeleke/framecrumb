@@ -11,6 +11,10 @@ builds a four-step guide and compares it with a second recording.
 
 ## First run
 
+For a standalone command, [install the release archive](install-cli.md).
+Replace `node bin/framecrumb.mjs` below with `npm exec --offline -- framecrumb`
+when using that package.
+
 Use Node.js 22.19 or newer. In this repository, install dependencies including
 the development tools and the matching Playwright browser.
 
@@ -55,7 +59,10 @@ active configuration file remain protected, even with `--force`.
 ## Update a section of a README
 
 1. Put these comments on separate lines in your existing README. Use a single
-   pair and leave the comments unindented.
+   pair and leave the comments unindented. If a Markdown heading of level 2–5
+   immediately precedes the opening marker, Framecrumb uses that heading and
+   nests the numbered steps one level below it. Otherwise the generated guide
+   gets its own level 2 heading.
 
 ```md
 <!-- framecrumb:start -->
@@ -79,8 +86,10 @@ node bin/framecrumb.mjs trace.zip --config steps.json --no-timestamps --embed RE
 
 Only the marked section is replaced. Framecrumb also writes numbered images to
 `README.assets/`. Review and commit the Markdown and the images together. A
-shorter guide can leave unused images from the previous run. Review those files
-before publishing the directory. Framecrumb never deletes old screenshots.
+shorter guide can leave unused images from the previous run. Framecrumb warns
+about extra numbered PNGs in both write and check modes and leaves them untouched.
+Review these files before publishing the directory. A passing check only covers
+the requested outputs.
 
 **Use `--embed` for a hand-written README.** The command
 `-o README.md --force` replaces the entire document.
@@ -193,6 +202,23 @@ the following example.
 node bin/framecrumb.mjs capture.webm --config cuts.json -o quick.gif --delay 1600 --width 800
 ```
 
+## Turn subtitles into instructions
+
+Try the complete workflow on [the sample recording](../examples/recording/).
+This command uses the English subtitles, writes the selected times and notes
+to JSON and creates a standalone guide.
+
+```sh
+node bin/framecrumb.mjs examples/recording/sample.webm --captions examples/recording/sample.srt --title "Review a checklist" --write-config review.json -o review.html
+```
+
+Use a UTF-8 SRT or WebVTT file up to 4 MiB from the same video. Review the
+reported number of unmatched cues and clipped notes. When no cue matches,
+the command stops. If a step in `--config` already has a `note`, even an
+empty one, that field wins. Omit the field to keep following the subtitles.
+Read through your instructions before sharing. Masks only cover pixels.
+[See the timing rules](captions.md).
+
 ## Options and limits
 
 | Option | Behavior |
@@ -200,6 +226,7 @@ node bin/framecrumb.mjs capture.webm --config cuts.json -o quick.gif --delay 160
 | `--locale en` or `--locale zh` | Language of generated labels. The default is English. |
 | `--title TEXT` | Overrides the project or JSON title. |
 | `--detail few`, `balanced` or `more` | Scene sensitivity for automatic video selection. Defaults to balanced. |
+| `--captions FILE` | Fill video step instructions from a local `.srt` or `.vtt` track. |
 | `--max-steps N` | Limits detected steps to 1–48. Defaults to 48. |
 | `--delay MS` | GIF frame delay from 100 to 60,000 ms. Defaults to 2,200 ms. |
 | `--width PX` | Target GIF or sheet width. The renderer applies [canvas limits](reel.md). |

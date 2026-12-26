@@ -12,6 +12,8 @@ Suppose a guide has four steps and the latest release adds a confirmation dialog
 
 No replacement is selected by default. **Select close matches** selects a subset in one click. You can still change the selection before applying it.
 
+Turn on **Highlight changes** to outline regions that differ on the proposed screen. Both images must have a similar aspect ratio. The overlay ignores old mask locations and tries to suppress compression noise. Tiny changes can be missed, while scrolling can highlight much of a page. The outlines are for review only and never appear in an export.
+
 ## What carries over
 
 | Item | After a replacement |

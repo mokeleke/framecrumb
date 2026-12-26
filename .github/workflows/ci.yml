@@ -36,7 +36,9 @@ jobs:
         run: node examples/recording/capture.mjs --check
       - name: Build release files
         run: npm run package
-      - name: Upload the single-file app and checksum
+      - name: Install the packaged CLI in a fresh project and render a guide
+        run: node scripts/smoke-cli.mjs
+      - name: Upload the single-file app, CLI and checksums
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Framecrumb

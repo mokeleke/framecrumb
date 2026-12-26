@@ -1,8 +1,18 @@
+import { readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import { build } from 'esbuild'
-import { chromium } from 'playwright'
 
-const root = fileURLToPath(new URL('../../', import.meta.url))
+// Source checkouts compile on demand. Release builds call this once at pack time
+// and remove the build tool from the installed program.
+export async function buildBrowser() {
+  const { build } = await import('esbuild')
+  return build({
+    absWorkingDir: fileURLToPath(new URL('../../', import.meta.url)),
+    entryPoints: ['src/cli/browser.ts'], metafile: true,
+    platform: 'browser', format: 'iife', globalName: 'FramecrumbCLI',
+    bundle: true, write: false, target: 'es2022', minify: true, logLevel: 'silent',
+  })
+}
 
 async function collect(page, type) {
   const size = await page.evaluate(type => globalThis.FramecrumbCLI.render(type), type)
@@ -17,14 +27,15 @@ async function collect(page, type) {
 }
 
 export async function withRenderer(inputs, kind, settings, recipe, callback) {
-  const bundle = await build({
-    absWorkingDir: root, entryPoints: ['src/cli/browser.ts'],
-    platform: 'browser', format: 'iife', globalName: 'FramecrumbCLI',
-    bundle: true, write: false, target: 'es2022', minify: true, logLevel: 'silent',
-  })
+  const { chromium } = await import('playwright')
+  const content = typeof FRAMECRUMB_RELEASE === 'undefined'
+    ? (await buildBrowser()).outputFiles[0].text
+    : await readFile(new URL('../lib/browser.js', import.meta.url), 'utf8')
   const browser = await chromium.launch({ headless: true }).catch(error => {
-    if (error.message.includes("Executable doesn't exist"))
-      throw new Error('Chromium is missing. Run npx playwright install chromium and try again.')
+    if (error.message.includes("Executable doesn't exist")) {
+      const { version } = createRequire(import.meta.url)('playwright/package.json')
+      throw new Error('Chromium is missing. Run npx playwright@' + version + ' install --only-shell chromium and try again.')
+    }
     throw error
   })
   let timedOut = false
@@ -41,7 +52,7 @@ export async function withRenderer(inputs, kind, settings, recipe, callback) {
       "default-src 'none'; script-src 'unsafe-inline'; img-src blob: data:; media-src blob:" +
       '"><input type="file" multiple>',
     )
-    await page.addScriptTag({ content: bundle.outputFiles[0].text })
+    await page.addScriptTag({ content })
     await page.locator('input').setInputFiles(inputs)
     const result = await page.evaluate(
       ({ kind, settings, recipe }) => globalThis.FramecrumbCLI.prepare(kind, settings, recipe),

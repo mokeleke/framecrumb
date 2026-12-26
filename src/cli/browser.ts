@@ -1,3 +1,4 @@
+import { mapCaptions } from '../captions'
 import { generate, type Output } from '../exports'
 import { openProject, readData, still } from '../images'
 import { detectVideo, frameAt } from '../media'
@@ -22,7 +23,7 @@ let guide: Guide
 let settings: Settings
 let output: Blob
 
-export async function prepare(kind: InputKind, options: Settings, config: unknown) {
+export async function prepare(kind: InputKind, { captions: track, ...options }: Settings & { captions?: string }, config: unknown) {
   const files = Array.from(document.querySelector('input')!.files!)
   const recipe = validateRecipe(config, kind, options.maxSteps)
   let original: Guide
@@ -48,10 +49,26 @@ export async function prepare(kind: InputKind, options: Settings, config: unknow
   }
   if (!original.steps.length || original.steps.length > options.maxSteps)
     throw new Error('Choose between 1 and ' + options.maxSteps + ' steps.')
+  let captions
+  if (track !== undefined) {
+    const times = original.steps.map(step => step.time!)
+    const {notes, unmatched, truncated} = mapCaptions(track, times, options.locale)
+    if (!notes.some(Boolean)) throw new Error('No captions matched the selected video frames. Check the subtitle timings.')
+    let applied = 0, overridden = 0
+    for (const [index, note] of notes.entries()) {
+      if (!note) continue
+      if (recipe.steps?.[index]?.note !== undefined) overridden++
+      else {
+        original.steps[index].note = note
+        applied++
+      }
+    }
+    captions = { applied, overridden, unmatched, truncated }
+  }
   guide = applyRecipe(original, recipe, options.title, options.hidePins)
   guide.title = cleanTitle(guide.title, options.locale)
   settings = options
-  const result = { count: guide.steps.length, config: template(original, guide, kind, recipe) }
+  const result = { count: guide.steps.length, config: template(original, guide, kind, recipe), captions }
   // Recorded test timings vary between CI runs. Keep cut points in the editing
   // template even when they are hidden in the published guide.
   if (options.hideTimes) guide.steps = guide.steps.map(step => ({ ...step, time: null }))

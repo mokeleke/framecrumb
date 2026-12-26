@@ -50,7 +50,9 @@ node bin/framecrumb.mjs trace.zip --locale zh --config guide.json --no-timestamp
 node bin/framecrumb.mjs recording.webm --locale zh --detail more -o steps.png
 ```
 
-第一条命令会生成文档基线和 JSON 模板，第二条命令检查 Markdown 与配图是否有变动。[命令行用法](docs/cli.md) · [GitHub Action](docs/action.md) · [可运行示例](examples/playwright/)
+第一条命令会生成文档基线和 JSON 模板，第二条命令检查 Markdown 与配图是否有变动。
+
+[安装命令行工具](docs/install-cli.md) · [命令行用法](docs/cli.md) · [GitHub Action](docs/action.md) · [给编程助手的技能](docs/agents.md) · [可运行示例](examples/playwright/)
 
 ## 隐私和实际限制
 

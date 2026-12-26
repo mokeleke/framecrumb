@@ -50,7 +50,9 @@ node bin/framecrumb.mjs trace.zip --config guide.json --no-timestamps --check -o
 node bin/framecrumb.mjs recording.webm --detail more -o steps.png
 ```
 
-The first command writes a baseline and a JSON template. The second checks whether the Markdown and images have changed. [CLI recipes](docs/cli.md) · [GitHub Action](docs/action.md) · [Runnable example](examples/playwright/)
+The first command writes a baseline and a JSON template. The second checks whether the Markdown and images have changed.
+
+[Install the CLI](docs/install-cli.md) · [CLI recipes](docs/cli.md) · [GitHub Action](docs/action.md) · [Agent skill](docs/agents.md) · [Runnable example](examples/playwright/)
 
 ## What stays on your machine
 

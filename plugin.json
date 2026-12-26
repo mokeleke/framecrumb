@@ -1,0 +1,12 @@
+
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "framecrumb",
+  "description": "Create and check illustrated README sections from local Playwright traces, screen recordings or screenshots.",
+  "version": "1.0.0",
+  "author": { "name": "mokeleke", "url": "https://github.com/mokeleke" },
+  "homepage": "https://mokeleke.github.io/framecrumb/",
+  "repository": "https://github.com/mokeleke/framecrumb",
+  "license": "MIT",
+  "keywords": ["documentation", "playwright", "screenshots", "readme", "screen-recording"]
+}

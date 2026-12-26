@@ -2,13 +2,16 @@
 import { readFile } from 'node:fs/promises'
 import { extname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { withRenderer } from '../src/cli/renderer.mjs'
 
+const installed = typeof FRAMECRUMB_RELEASE !== 'undefined'
+const command = installed ? 'framecrumb' : 'node bin/framecrumb.mjs'
 const help = [
   'Framecrumb · Turn a recording, Playwright trace or screenshots into a guide.',
   '',
-  '  node bin/framecrumb.mjs INPUT... -o guide.html [-o guide.gif]',
-  '  node bin/framecrumb.mjs trace.zip --write-config guide.json',
-  '  node bin/framecrumb.mjs trace.zip --config guide.json --embed README.md --force',
+  '  ' + command + ' INPUT... -o guide.html [-o guide.gif]',
+  '  ' + command + ' trace.zip --write-config guide.json',
+  '  ' + command + ' trace.zip --config guide.json --embed README.md --force',
   '',
   'Inputs: one trace.zip, video or .crumb project, or ordered PNG/JPEG/WebP files.',
   '',
@@ -16,6 +19,7 @@ const help = [
   '                          Repeat -o to export several formats in one run.',
   '  --embed FILE.md         Replace only a marked section in an existing Markdown file.',
   '  --config FILE.json      Apply step titles, notes, masks, pins and video timestamps.',
+  '  --captions FILE         Match local SRT or WebVTT instructions to a video.',
   '  --write-config FILE.json  Write editable copy for the detected steps.',
   '  --title TEXT            Override the guide title.',
   '  --locale en|zh          Language for generated text (default en).',
@@ -31,7 +35,8 @@ const help = [
   '  -h, --help              Show usage.  -v, --version  Show version.',
   '',
   'Rendering runs in an offline Chromium instance. Review screenshots before sharing.',
-  'See docs/cli.md for setup, JSON examples and README markers.',
+  installed ? 'See https://github.com/mokeleke/framecrumb/blob/main/docs/cli.md for JSON examples and README markers.'
+    : 'See docs/cli.md for setup, JSON examples and README markers.',
 ].join('\n')
 
 const formats = new Map([
@@ -64,6 +69,7 @@ async function main() {
       help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
       output: { type: 'string', short: 'o', multiple: true }, embed: { type: 'string' },
       config: { type: 'string' }, 'write-config': { type: 'string' }, title: { type: 'string' },
+      captions: { type: 'string' },
       locale: { type: 'string', default: 'en' }, detail: { type: 'string', default: 'balanced' },
       'max-steps': { type: 'string', default: '48' }, delay: { type: 'string' }, width: { type: 'string' },
       'no-credit': { type: 'boolean' }, 'no-pins': { type: 'boolean' },
@@ -74,6 +80,8 @@ async function main() {
   if (v.help) return console.log(help)
   if (v.version) return console.log(JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')).version)
   const kind = inputKind(positionals)
+  if (v.captions !== undefined && (kind !== 'video' || !/\.(srt|vtt)$/i.test(v.captions)))
+    throw new Error('--captions needs one video input and a local .srt or .vtt file.')
   const inputs = positionals.map(file => resolve(file))
   const configPath = v['write-config']
   const outputs = (v.output ?? []).map(path => {
@@ -100,7 +108,8 @@ async function main() {
   }
   if (inputs.length > settings.maxSteps) throw new Error('Too many screenshots for the selected step limit.')
   const { outputBatch, readText, unpackMarkdown, addMarkdown } = await import('../src/cli/files.mjs')
-  const batch = await outputBatch(v.config ? [...inputs, v.config] : inputs, v)
+  const batch = await outputBatch([...inputs, ...[v.config, v.captions].filter(Boolean)], v)
+  if (v.captions) settings.captions = await readText(v.captions, 4 * 1024 * 1024)
   const paths = [...outputs.map(out => out.path), ...(configPath ? [configPath] : [])]
   for (const path of paths) await batch.verify(path)
   let recipe = {}
@@ -111,16 +120,22 @@ async function main() {
   }
   try {
     let steps
-    const { withRenderer } = await import('../src/cli/renderer.mjs')
-    await withRenderer(inputs, kind, settings, recipe, async ({ count, config }, render) => {
+    await withRenderer(inputs, kind, settings, recipe, async ({ count, config, captions }, render) => {
       steps = count
+      if (captions) {
+        const { applied, overridden, unmatched, truncated } = captions
+        console.log('Captions · steps filled: ' + applied + ', notes kept from config: ' + overridden)
+        if (unmatched || truncated) console.warn('Review captions · unmatched cues: ' + unmatched + ', clipped instructions: ' + truncated)
+      }
       if (configPath) await batch.add(configPath, Buffer.from(JSON.stringify(config, null, 2) + '\n'))
       for (const type of new Set(outputs.map(out => out.type))) {
         const data = await render(type)
         const markdown = type === 'markdown' ? unpackMarkdown(data, count) : undefined
         for (const out of outputs.filter(out => out.type === type)) {
-          if (out.extension === '.md') await addMarkdown(batch, out.path, markdown, out.embed)
-          else await batch.add(out.path, markdown ? markdown.zip() : data)
+          if (out.extension === '.md') {
+            const unused = await addMarkdown(batch, out.path, markdown, out.embed)
+            if (unused.length) console.warn('Framecrumb · Review unused screenshots before sharing. Left untouched:\n' + unused.join('\n'))
+          } else await batch.add(out.path, markdown ? markdown.zip() : data)
         }
       }
     })
@@ -134,7 +149,8 @@ async function main() {
 
 main().catch(error => {
   const message = error.code === 'ERR_MODULE_NOT_FOUND'
-    ? 'Missing dependencies. Run npm ci in the Framecrumb checkout.'
+    ? (installed ? 'Missing dependencies. Reinstall the Framecrumb release tarball.'
+      : 'Missing dependencies. Run npm ci in the Framecrumb checkout.')
     : error.message.replace(/^page\.evaluate: (?:Error: )?/, '').split('\n    at ')[0]
   console.error('Framecrumb · ' + message)
   process.exitCode = 1

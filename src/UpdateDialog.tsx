@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowRight, Check, ChevronLeft, ChevronRight, Files, RefreshCcw, RotateCcw, TriangleAlert } from 'lucide-react'
 import { bilingual, clock, maskAreas, stepTitle } from './model'
 import { MAX_STEPS, type Locale, type Guide, type Step, type Detail } from './types'
 import { importFiles, type VideoSource, type Imported } from './imports'
 import { matchFrames } from './refresh'
+import { Changes, type ChangeStatus } from './refresh/Changes'
 import { Modal } from './ui'
 import { reviseGuide, type Choice } from './update'
 import type { Run } from './App'
@@ -18,12 +19,13 @@ interface Props {
   apply:(guide:Guide,video:VideoSource|undefined)=>void
 }
 
-function Shot({step,masks}:{step:Step; masks:Step}) {
+function Shot({step,masks,children}:{step:Step; masks:Step; children?:ReactNode}) {
   const pin = step.pin??masks.pin
   const ratio=step.width/step.height
   return <div className="comparison-frame">
     <div style={{'--ratio':ratio,aspectRatio:ratio} as CSSProperties}>
       <img alt="" src={step.src} draggable={false}/>
+      {children}
       {maskAreas(masks).map(({x,y,w,h},i)=><span key={i} className="cover" style={{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'}}/>)}
       {pin&&<span className="comparison-pin" style={{left:pin.x*100+'%',top:pin.y*100+'%'}}/>}
     </div>
@@ -39,6 +41,8 @@ export function UpdateDialog({locale,guide,source,run,close,apply}:Props){
   const [extras,setExtras]=useState<number[]>([])
   const [candidate,choose]=useState<(number|null)[]>([])
   const [error,setError]=useState('')
+  const [highlight,showChanges]=useState(false)
+  const [difference,setDifference]=useState<{pair:string;status:ChangeStatus}>()
   const files=useRef<HTMLInputElement>(null)
   const active=useRef<HTMLButtonElement>(null)
   useEffect(()=>{
@@ -93,6 +97,14 @@ export function UpdateDialog({locale,guide,source,run,close,apply}:Props){
   const old=guide.steps[pos]
   const n=candidate[pos]
   const shot=n===null?null:incoming[n]
+  const pair=old.id+':'+shot?.id
+  const status=difference?.pair===pair?difference.status:undefined
+  const feedback={
+    ready:t('Outlines mark visible changes outside the masks.','边框标出遮挡区域外的可见变化。'),
+    unchanged:t('No clear changes detected outside the masks.','遮挡区域外未发现明显变化。'),
+    size:t('The aspect ratios differ. Compare the screens side by side.','画面比例不同，请直接对照两侧截图。'),
+    error:t('Could not highlight differences. Compare the images directly.','无法高亮变化，请直接对照原图。'),
+  }
   const isUsing=use[pos]!==null
   const match=matches[pos]
   const confidence=n!==match.next?'manual':match.confidence
@@ -132,8 +144,13 @@ export function UpdateDialog({locale,guide,source,run,close,apply}:Props){
             <option value="-1">{t('Choose new screen…','选择新画面…')}</option>
             {incoming.map((s,i)=><option key={s.id} value={i}>{frameName(s,i)}</option>)}
           </select>
-        </div>{shot?<Shot step={shot} masks={old}/>:<div className="comparison-frame muted">{t('Choose a screen or keep the original.','请选择新画面，或保留原图。')}</div>}</div>
+          <label className="changes-switch"><input type="checkbox" checked={highlight} disabled={!shot} onChange={e=>showChanges(e.target.checked)}
+            aria-label={t('Highlight changes','高亮变化')}/>{t('Highlight changes','高亮变化')}</label>
+        </div>{shot?<Shot step={shot} masks={old}>
+          {highlight&&<Changes before={old} after={shot} locale={locale} onStatus={status=>setDifference({pair,status})}/>}
+        </Shot>:<div className="comparison-frame muted">{t('Choose a screen or keep the original.','请选择新画面，或保留原图。')}</div>}</div>
       </div>
+      {shot&&highlight&&<div className="changes-status" role="status">{status?feedback[status]:t('Comparing…','正在比对…')}</div>}
       <div className="space compare-action">
         <div className="actions"><button className="button small icon" aria-label={t('Previous comparison','上一个对比')} disabled={pos===0} onClick={()=>setPos(pos-1)}><ChevronLeft size={17}/></button>
           <button className="button small icon" aria-label={t('Next comparison','下一个对比')} disabled={pos===guide.steps.length-1} onClick={()=>setPos(pos+1)}><ChevronRight size={17}/></button>

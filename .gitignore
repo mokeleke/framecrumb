@@ -5,6 +5,10 @@ logs/
 test-results/
 playwright-report/
 blob-report/
+trace.zip
+playwright/.auth/
+.auth/
+.recordings/
 .local/
 .env*
 *.local

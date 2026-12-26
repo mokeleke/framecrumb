@@ -8,6 +8,8 @@ Use subtitles from the same cut of the video. Framecrumb reads local UTF-8 SRT a
 3. Choose a subtitle file. Review each proposed instruction. Existing instructions are shown alongside their possible replacements and left unchecked.
 4. Deselect anything you do not want, then apply the instructions. Undo reverses the whole edit.
 
+The [CLI](cli.md#turn-subtitles-into-instructions) uses the same timing rules with `--captions FILE`. A `note` you supply in JSON always takes precedence over the matched text.
+
 ## Timing rules
 
 The editor groups frames by recording, then sorts them by timestamp for matching. It returns the suggestions to their current positions in the guide. If you duplicated a step, only the first copy at that timestamp receives a suggestion.

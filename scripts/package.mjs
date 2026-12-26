@@ -7,6 +7,7 @@ import { strict as assert } from 'node:assert'
 import { chromium } from 'playwright'
 import { unzipSync } from 'fflate'
 import { buildApp } from './build.mjs'
+import { packCli } from './pack-cli.mjs'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
 const dist=path=>resolve(root,'dist',path)
@@ -21,7 +22,8 @@ await mkdir(site('examples'),{recursive:true})
 await mkdir(release(''),{recursive:true})
 const bytes=await readFile(app)
 const checksum=createHash('sha256').update(bytes).digest('hex')
-const sum=checksum+'  Framecrumb.html\n'
+const cli=await packCli({output:release('framecrumb-cli.tgz')})
+const sum=checksum+'  Framecrumb.html\n'+cli.sha256+'  framecrumb-cli.tgz\n'
 await Promise.all([
   copyFile(app,release('Framecrumb.html')),
   writeFile(release('SHA256SUMS'),sum),
@@ -82,7 +84,7 @@ async function verify(folder,allowlist){
 }
 await verify(site('examples'),['postcard.html','postcard.zh.html','postcard.gif','steps.png','postcard.zip'])
 await verify(site(''),['index.html','social.png','examples'])
-await verify(release(''),['Framecrumb.html','SHA256SUMS'])
+await verify(release(''),['Framecrumb.html','framecrumb-cli.tgz','SHA256SUMS'])
 assert.deepEqual(await readFile(site('index.html')),await readFile(release('Framecrumb.html')))
 console.log('Verified both interactive examples, GIF, PNG and Markdown offline.')
 console.log(sum.trim())

@@ -1,0 +1,65 @@
+# Install the Framecrumb CLI
+
+Convert a Playwright trace, a screen recording or an ordered set of screenshots
+into an interactive guide. Check a README in CI or generate Markdown, GIF,
+PNG and editable project files from the same source.
+
+## Install from a GitHub Release
+
+Use Node.js 22.19 or newer and npm. Download `framecrumb-cli.tgz` and
+`SHA256SUMS` from the **same** [Framecrumb release](https://github.com/mokeleke/framecrumb/releases).
+Compare the archive's SHA-256 with its entry in `SHA256SUMS`. Use
+`sha256sum framecrumb-cli.tgz` on Linux, `shasum -a 256 framecrumb-cli.tgz`
+on macOS or `Get-FileHash .\framecrumb-cli.tgz -Algorithm SHA256` in PowerShell.
+
+In your project directory, [install the downloaded archive](https://docs.npmjs.com/cli/v11/commands/npm-install/).
+Keep it at the recorded path if you plan to reinstall from a lockfile.
+
+```sh
+npm install --save-dev --ignore-scripts ./framecrumb-cli.tgz
+npm exec --offline -- framecrumb --version
+npm exec --offline -- framecrumb --help
+```
+
+Framecrumb distributes this [private package](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#private)
+through GitHub Releases only. Always specify the archive when installing.
+The [`npm exec`](https://docs.npmjs.com/cli/v11/commands/npm-exec/) examples
+use offline mode to run the installed command. To try it in a disposable
+folder, run `npm install --no-save --ignore-scripts ./framecrumb-cli.tgz` there.
+
+## Install Chromium separately
+
+Help and version work without a browser. Rendering needs the
+[Playwright Chromium headless shell](https://playwright.dev/docs/browsers#chromium-headless-shell).
+If it is missing, choose when to install it. This release uses Playwright 1.65.2.
+
+```sh
+npx playwright@1.65.2 install --only-shell chromium
+```
+
+On a minimal Linux runner, install the [system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies)
+in advance. For a custom browser cache use the same `PLAYWRIGHT_BROWSERS_PATH`
+when installing and running. The CLI never downloads browsers automatically.
+The first npm install and browser setup generally need network access.
+
+## Make a guide
+
+Run commands from the folder containing your inputs. These examples use two
+screenshots in order, a video with subtitles and a trace with screenshots.
+The last command checks the trace's Markdown and images without writing.
+
+```sh
+npm exec --offline -- framecrumb 01.png 02.png --title "Quick start" -o guide.html
+npm exec --offline -- framecrumb demo.webm --captions demo.srt --title "Quick tour" -o demo.html
+npm exec --offline -- framecrumb trace.zip --no-timestamps -o tour.md -o tour.gif
+npm exec --offline -- framecrumb trace.zip --no-timestamps -o tour.md --check
+```
+
+Use `--force` to replace existing outputs. For a handwritten README, use
+`--embed README.md` with [section markers and a JSON recipe](https://github.com/mokeleke/framecrumb/blob/main/docs/cli.md#update-a-section-of-a-readme).
+Review the screenshots for private information before sharing. Rendering uses
+a fresh offline browser context.
+
+The package contains the command, a precompiled browser bundle, this guide,
+the MIT license and third-party notices. Only `playwright` and `fflate` are
+direct runtime dependencies. There are no installation scripts.

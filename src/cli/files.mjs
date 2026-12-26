@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { copyFile, lstat, mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import { copyFile, lstat, mkdir, readdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join, resolve } from 'node:path'
 import { unzipSync, zipSync } from 'fflate'
 
@@ -95,7 +95,14 @@ function insertGuide(original, guide) {
       !standalone(a, start) || !standalone(b, end))
     throw new Error('Use exactly one ordered pair of ' + start + ' and ' + end + ' in the Markdown file.')
   const newline = original.includes('\r\n') ? '\r\n' : '\n'
-  const body = guide.trimEnd().replace(/^(#{1,2}) /gm, '#$1 ').replace(/\n/g, newline)
+  // A section heading immediately before the markers already names this guide.
+  // Keep the author's heading intact and nest the numbered steps beneath it.
+  const previous = original.slice(0, a).trimEnd().split(/\r?\n/).at(-1)
+  const section = /^ {0,3}(#{2,5})[ \t]+\S/.exec(previous)
+  const content = section
+    ? guide.replace(/^# [^\n]*\n+/, '').replace(/^## /gm, section[1] + '# ')
+    : guide.replace(/^(#{1,2}) /gm, '#$1 ')
+  const body = content.trimEnd().replace(/\n/g, newline)
   return original.slice(0, a + start.length) + newline.repeat(2) + body + newline.repeat(2) + original.slice(b)
 }
 
@@ -127,6 +134,13 @@ export async function addMarkdown(batch, path, markdown, embed) {
   const url = encodeURIComponent(folder).replaceAll('(', '%28').replaceAll(')', '%29')
   let text = markdown.text.replace(/\]\(images\/(step-\d+\.png)\)$/gm, (_, file) => '](' + url + '/' + file + ')')
   if (embed) text = insertGuide(await readText(path, 8 * 1024 * 1024), text)
+  // An older, longer guide may have left extra screenshots in this folder.
+  // Never assume ownership of them, even when --force is set.
+  const current = new Set(markdown.images.map(image => image.name))
+  const leftovers = dir
+    ? (await readdir(assetDir)).filter(name => /^step-\d{2}\.png$/.test(name) && !current.has(name))
+    : []
   for (const image of markdown.images) await batch.add(join(assetDir, image.name), image.data)
   await batch.add(path, Buffer.from(text))
+  return leftovers.map(name => join(assetDir, name))
 }
