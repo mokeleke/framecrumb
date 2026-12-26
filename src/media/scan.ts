@@ -2,6 +2,47 @@ import { SCAN_HEIGHT, SCAN_WIDTH, thumbnail, type Sample } from './detection'
 
 type Collect = (index: number, time: number) => void
 
+// A completed seek and the compositor's current image can disagree. Keep the
+// exact frame whose time we inspected until its pixels have been copied.
+export async function paintAfterSeek(
+  video: HTMLVideoElement,
+  context: CanvasRenderingContext2D,
+  signal?: AbortSignal,
+) {
+  const { width, height } = context.canvas
+  if (typeof VideoFrame === 'function') {
+    const delays = [0, 4, 12, 20, 40]
+    for (let attempt = 0; attempt <= delays.length; ++attempt) {
+      if (attempt) {
+        await new Promise<void>((resolve) => setTimeout(resolve, delays[attempt - 1]))
+        signal?.throwIfAborted()
+      }
+      let frame: VideoFrame
+      try {
+        frame = new VideoFrame(video)
+      } catch (error) {
+        // The first image in a newly opened video can still be unavailable.
+        if (!(error instanceof DOMException && error.name === 'InvalidStateError')) break
+        if (attempt === delays.length) throw new Error('The browser did not render this video frame.')
+        continue
+      }
+      try {
+        // Some engines omit duration and report a timestamp on a different clock.
+        if (frame.duration === null || !Number.isFinite(frame.timestamp)) break
+        const lag = video.currentTime - frame.timestamp / 1e6
+        // A sparse recording may hold a frame longer than its reported duration.
+        if (attempt < delays.length && (lag < -0.01 || lag >= Math.max(0.1, frame.duration / 1e6 + 0.002)))
+          continue
+        context.drawImage(frame, 0, 0, width, height)
+        return
+      } finally {
+        frame.close()
+      }
+    }
+  }
+  context.drawImage(video, 0, 0, width, height)
+}
+
 // Sequential decoding helps recordings with distant keyframes. Keep partially
 // collected samples if playback stalls, the tab is hidden, or autoplay is denied.
 async function playThrough(
@@ -88,13 +129,22 @@ export async function readSamples(
 ): Promise<Sample[]> {
   const samples = new Array<Sample>(times.length)
   let collected = 0
+  function record(index: number, time: number) {
+    const first = !samples[index]
+    samples[index] = thumbnail(context.getImageData(0, 0, SCAN_WIDTH, SCAN_HEIGHT).data, time)
+    if (first) progress((0.8 * ++collected) / times.length)
+  }
+  async function sampleAt(index: number) {
+    const at = await seek(times[index])
+    await paintAfterSeek(video, context, signal)
+    record(index, at)
+  }
   function collect(index: number, time: number) {
     const existing = samples[index]
     const target = times[index]
     if (existing && Math.abs(existing.time - target) <= Math.abs(time - target)) return
     context.drawImage(video, 0, 0, SCAN_WIDTH, SCAN_HEIGHT)
-    samples[index] = thumbnail(context.getImageData(0, 0, SCAN_WIDTH, SCAN_HEIGHT).data, time)
-    if (!existing) progress((0.8 * ++collected) / times.length)
+    record(index, time)
   }
 
   // On short clips use ordered, exact seeks. At high playback rates a busy
@@ -109,7 +159,7 @@ export async function readSamples(
     // Measure this particular file and decoder, not a codec or browser name.
     const start = performance.now()
     for (const i of [0, Math.round(last / 3), Math.round((2 * last) / 3), last]) {
-      collect(i, await seek(times[i]))
+      await sampleAt(i)
     }
     const seekEstimate = ((performance.now() - start) / collected) * (times.length - collected)
     if (seekEstimate > (times[last] * 1200) / rate && document.visibilityState === 'visible') {
@@ -119,7 +169,7 @@ export async function readSamples(
   }
   // Every missed slot, including any dropped by the compositor, gets an accurate seek.
   for (let i = 0; i < times.length; ++i) {
-    if (!samples[i]) collect(i, await seek(times[i]))
+    if (!samples[i]) await sampleAt(i)
   }
   return samples
 }

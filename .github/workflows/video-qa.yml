@@ -21,7 +21,8 @@ jobs:
       - name: Inspect selected frames in the public checklist example
         run: |
           status=0
-          npm run e2e -- tests/media.spec.ts -g "offline VP9" --repeat-each 48 --workers 3 > /tmp/recording-log 2>&1 || status=$?
+          npm run e2e -- tests/media.spec.ts -g "offline VP9" --repeat-each 96 --workers 3 > /tmp/recording-log 2>&1 || status=$?
           tail -45 /tmp/recording-log
-          grep -q '48 passed' /tmp/recording-log
+          node -e 'const s = require("node:fs").readFileSync("/tmp/recording-log", "utf8"); console.log("::notice title=VP9 scan::" + JSON.stringify(s.slice(-1800)).replaceAll("%","%25"))'
+          grep -q '96 passed' /tmp/recording-log
           exit "$status"
