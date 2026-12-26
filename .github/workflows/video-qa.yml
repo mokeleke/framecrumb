@@ -21,8 +21,8 @@ jobs:
       - name: Inspect selected frames in the public checklist example
         run: |
           status=0
-          npm run e2e -- tests/media.spec.ts -g "offline VP9" --repeat-each 16 --workers 2 > /tmp/recording-log 2>&1 || status=$?
+          npm run e2e -- tests/media.spec.ts -g "offline VP9" --repeat-each 48 --workers 3 > /tmp/recording-log 2>&1 || status=$?
           tail -12 /tmp/recording-log
-          grep '^Scene' /tmp/recording-log || true
+          grep '^Scene' /tmp/recording-log | sort | uniq -c | tail -20 || true
           grep '^Sampling' /tmp/recording-log | sort -u | tail -6 || true
           exit "$status"

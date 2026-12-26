@@ -165,6 +165,25 @@ async function open<T>(
   }
 }
 
+// A seek can finish before a busy compositor has replaced the previous image.
+// An image may legitimately cover a long interval in low-frame-rate recordings.
+async function waitForFrame(video: HTMLVideoElement, target: number, signal?: AbortSignal) {
+  if (typeof VideoFrame !== 'function') return
+  for (const delay of [0, 4, 12, 20]) {
+    try {
+      const frame = new VideoFrame(video)
+      const lag = target - frame.timestamp / 1e6
+      const coverage = Math.max(0.1, (frame.duration ?? 0) / 1e6 + 0.002)
+      frame.close()
+      if (lag >= -0.01 && lag < coverage) return
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'InvalidStateError')) return
+    }
+    await new Promise<void>((resolve) => setTimeout(resolve, delay))
+    check(signal)
+  }
+}
+
 async function seek({ video, duration, signal }: Source, time: number) {
   const target = Math.max(0, Math.min(time, duration - Math.min(0.001, duration / 2)))
   const move = video.currentTime !== target || video.seeking
@@ -181,6 +200,7 @@ async function seek({ video, duration, signal }: Source, time: number) {
     },
   )
   check(signal)
+  await waitForFrame(video, target, signal)
   return target
 }
 
