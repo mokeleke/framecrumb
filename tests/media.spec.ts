@@ -25,6 +25,39 @@ const cases = [
   { codec: 'video/mp4;codecs=avc1.42E01E', width: 540, height: 960 },
 ]
 
+test('offline VP9 sampling and manual seeks paint the selected tabs without a preview player', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit' && process.platform === 'win32', 'Windows WebKit lacks a VP9 decoder.')
+  await page.setContent('<input type="file">')
+  await page.setInputFiles('input', 'examples/recording/sample.webm')
+  await page.addScriptTag({ content: bundle })
+  const tabs = await page.evaluate(async () => {
+    const file = document.querySelector('input')!.files![0]
+    const { detectVideo, frameAt } = window.testMedia
+    const { frames } = await detectVideo(file)
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    async function selected(frame: Frame) {
+      const image = new Image()
+      image.src = frame.src
+      await image.decode()
+      // Only the selected tab has a dark green background. Black frames would
+      // mark all three tabs, even when the browser reports successful seeks.
+      return [115, 220, 350].filter((x) => {
+        context.drawImage(image, x, 145, 1, 1, 0, 0, 1, 1)
+        return context.getImageData(0, 0, 1, 1).data[0] < 100
+      })
+    }
+    const found = []
+    for (const frame of frames) found.push(await selected(frame))
+    found.push(await selected(await frameAt(file, 7)), await selected(await frameAt(file, 3)))
+    return found
+  })
+  expect(tabs).toEqual([[115], [220], [220], [350], [115], [350], [220]])
+  await expect(page.locator('video')).toHaveCount(0)
+})
+
 for (const setup of cases) {
   test('real capture, seek, hints and cancellation for ' + setup.codec, async ({ page, context }) => {
     const requests: string[] = []
@@ -157,6 +190,7 @@ for (const setup of cases) {
     expect(result.progress.every((p, i, all) => i === 0 || p >= all[i - 1])).toBe(true)
     expect(result.cancelled).toBe('AbortError')
     expect(result.active).toBe(0)
+    await expect(page.locator('video')).toHaveCount(0)
     if (result.recording) {
       // Import the same native WebM into the built offline app, with its real CSP.
       await context.setOffline(true)
@@ -244,5 +278,6 @@ test('bad media, playlists, pre-cancelled work and invalid timestamps fail clean
     )
   })
   expect(errors).toEqual(['Error', 'Error', 'Error', 'RangeError', 'AbortError'])
+  await expect(page.locator('video')).toHaveCount(0)
   expect(requests).toEqual([])
 })

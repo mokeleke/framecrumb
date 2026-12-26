@@ -81,8 +81,21 @@ async function open<T>(
   video.preload = 'auto'
   video.muted = true
   video.playsInline = true
+  // WebKit can report successful seeks yet paint black if the video is detached,
+  // hidden or outside the viewport. Keep a transparent pixel in its render tree.
+  video.inert = true
+  Object.assign(video.style, {
+    position: 'fixed',
+    left: '0',
+    top: '0',
+    width: '1px',
+    height: '1px',
+    opacity: '0',
+    pointerEvents: 'none',
+  })
   const url = URL.createObjectURL(file)
   try {
+    document.body.append(video)
     await waitFor(
       video,
       signal,
@@ -129,6 +142,7 @@ async function open<T>(
     video.pause()
     video.removeAttribute('src')
     video.load()
+    video.remove()
     URL.revokeObjectURL(url)
   }
 }

@@ -104,7 +104,10 @@ test('users can opt out of sample captions, and leaving a sample restores the st
   page,
   browserName,
 }) => {
-  test.skip(browserName === 'webkit', 'The Windows WebKit build has no decoder for this WebM.')
+  test.skip(
+    browserName === 'webkit' && process.platform === 'win32',
+    'The Windows WebKit build has no decoder for this WebM.',
+  )
   await page.goto('/?lang=en&demo=recording')
   await page.getByRole('checkbox').uncheck()
   await button(page, 'Extract steps').click()

@@ -19,7 +19,7 @@ Use [sample.webm](sample.webm) to try Framecrumb without recording your own scre
 | 6–8 s | Two completed tasks | Select All. |
 | 8–10 s | The full checklist | Verify the completion count. |
 
-The 800 × 500 VP9 WebM contains only the page viewport. There is no sound, desktop chrome, account or remote content. Both subtitle tracks are hand-written instructions timed to the clicks. The exported frames depend on the video decoder. Chromium and Firefox extracted five views in our offline Windows tests. The Playwright WebKit build on the same machine could not decode the clip.
+The 800 × 500 VP9 WebM contains only the page viewport. There is no sound, desktop chrome, account or remote content. Both subtitle tracks are hand-written instructions timed to the clicks. The exported frames depend on the video decoder. Playwright's Chromium and Firefox builds extracted five views on Windows and Linux. WebKit extracted five views on Linux. On Windows our WebKit build could not decode the clip, so the editor offered the image example instead.
 
 ## Rebuild the guide from the command line
 
