@@ -1,6 +1,6 @@
 import { MAX_STEPS, type Detail, type Frame } from '../types'
 import { sampleTimes, SCAN_HEIGHT, SCAN_WIDTH, selectScenes } from './detection'
-import { readSamples } from './scan'
+import { paintAfterSeek, readSamples } from './scan'
 import { indexRecording } from './webm'
 
 export type DetectOptions = {
@@ -165,28 +165,6 @@ async function open<T>(
   }
 }
 
-// Under load Chromium can fire seeked while the compositor still holds the
-// previous image, or has no image yet. Give a late frame a few turns to arrive.
-// A sparse recording can legitimately hold one image longer than advertised.
-async function waitForFrame(video: HTMLVideoElement, signal?: AbortSignal) {
-  if (typeof VideoFrame !== 'function') return
-  for (const delay of [0, 4, 12, 20]) {
-    try {
-      const frame = new VideoFrame(video)
-      const { timestamp, duration } = frame
-      frame.close()
-      // Some engines expose no duration and a timestamp on a different clock.
-      if (duration === null || !Number.isFinite(timestamp)) return
-      const lag = video.currentTime - timestamp / 1e6
-      if (lag >= -0.01 && lag < Math.max(0.1, duration / 1e6 + 0.002)) return
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'InvalidStateError')) return
-    }
-    await new Promise<void>((resolve) => setTimeout(resolve, delay))
-    check(signal)
-  }
-}
-
 async function seek({ video, duration, signal }: Source, time: number) {
   const target = Math.max(0, Math.min(time, duration - Math.min(0.001, duration / 2)))
   const move = video.currentTime !== target || video.seeking
@@ -203,7 +181,6 @@ async function seek({ video, duration, signal }: Source, time: number) {
     },
   )
   check(signal)
-  await waitForFrame(video, signal)
   return target
 }
 
@@ -225,7 +202,7 @@ async function capture(source: Source, time: number): Promise<Frame> {
   const height = Math.max(1, Math.round(video.videoHeight * scale))
   const context = canvasContext(width, height)
   try {
-    context.drawImage(video, 0, 0, width, height)
+    await paintAfterSeek(video, context, source.signal)
     const src = context.canvas.toDataURL('image/jpeg', 0.94)
     if (!src.startsWith('data:image/')) throw new Error('Could not encode this frame. Try a smaller video.')
     return { src, time: at, width, height }

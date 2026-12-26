@@ -46,6 +46,11 @@ jobs:
           path: dist/release
           if-no-files-found: error
           retention-days: 7
+      - name: Stage the site built alongside the tested CLI and offline editor
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/site
   action:
     name: Test the public Action
     timeout-minutes: 10
@@ -72,6 +77,26 @@ jobs:
             examples/playwright/README.assets/step-01.png
             examples/playwright/README.assets/step-02.png
           output: .local/guide.html
+
+  pages:
+    name: Deploy the tested site
+    needs: [test, action]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   release:
     name: Publish tested release files
