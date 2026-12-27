@@ -2,6 +2,29 @@ import { SCAN_HEIGHT, SCAN_WIDTH, thumbnail, type Sample } from './detection'
 
 type Collect = (index: number, time: number) => void
 
+// Do not hang on a paused or background video that never presents.
+// WebKit can expose only a playback clock, without a VideoFrame duration.
+export async function waitForPicture(video: HTMLVideoElement, limit: number, signal?: AbortSignal) {
+  signal?.throwIfAborted()
+  await new Promise<void>((resolve) => {
+    let token: number | undefined
+    function done() {
+      clearTimeout(timeout)
+      signal?.removeEventListener('abort', done)
+      if (token !== undefined) video.cancelVideoFrameCallback(token)
+      resolve()
+    }
+    const timeout = setTimeout(done, limit)
+    signal?.addEventListener('abort', done, { once: true })
+    if (typeof video.requestVideoFrameCallback === 'function') {
+      token = video.requestVideoFrameCallback((_, { mediaTime }) => {
+        if (Math.abs(video.currentTime - mediaTime) < 0.1) done()
+      })
+    }
+  })
+  signal?.throwIfAborted()
+}
+
 // A completed seek and the compositor's current image can disagree. Keep the
 // exact frame whose time we inspected until its pixels have been copied.
 export async function paintAfterSeek(
@@ -45,23 +68,7 @@ export async function paintAfterSeek(
   }
   // A browser without comparable timestamps can still notify us when it
   // presents the sought frame. A paused or hidden video may never do so.
-  if (document.visibilityState === 'visible') {
-    await new Promise<void>((resolve) => {
-      let token: number | undefined
-      function done() {
-        clearTimeout(timeout)
-        if (token !== undefined) video.cancelVideoFrameCallback(token)
-        resolve()
-      }
-      const timeout = setTimeout(done, 40)
-      if (typeof video.requestVideoFrameCallback === 'function') {
-        token = video.requestVideoFrameCallback((_, { mediaTime }) => {
-          if (Math.abs(video.currentTime - mediaTime) < 0.1) done()
-        })
-      }
-    })
-    signal?.throwIfAborted()
-  }
+  if (document.visibilityState === 'visible') await waitForPicture(video, 40, signal)
   context.drawImage(video, 0, 0, width, height)
 }
 

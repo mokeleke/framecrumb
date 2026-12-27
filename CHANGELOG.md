@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+
+- Fix a race in native video playback that could put the opening picture under a later timestamp in WebKit. The reader now waits for the initial picture before its first jump. If you made a report that starts with an unexpected scene, reopen the recording and export it again.
+- Check all three delivery states in the [chat example](https://mokeleke.github.io/framecrumb/find-flash/) and test fresh seeks in Chromium, Firefox and WebKit.
+
 ## 1.6.0
 
 - [Find a brief UI change](https://mokeleke.github.io/framecrumb/find-flash/) without a timestamp. The offline editor and CLI scan for pixels that change and return to their earlier state. Select one of up to six candidates to inspect three frames.

@@ -11,7 +11,7 @@ Use Node.js 22.19 or newer and npm. From your own project folder you can
 and record it in your lockfile.
 
 ```sh
-npm install --save-dev --ignore-scripts https://github.com/mokeleke/framecrumb/releases/download/v1.6.0/framecrumb-cli.tgz
+npm install --save-dev --ignore-scripts https://github.com/mokeleke/framecrumb/releases/download/v1.6.1/framecrumb-cli.tgz
 npm exec --offline -- framecrumb --version
 ```
 

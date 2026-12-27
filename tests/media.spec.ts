@@ -83,6 +83,41 @@ test('offline VP9 sampling and manual seeks paint the selected tabs without a pr
   await expect(page.locator('video')).toHaveCount(0)
 })
 
+test('the first seek in a newly opened clip shows the requested status, even after reopening', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit' && process.platform === 'win32', 'Windows WebKit lacks a VP9 decoder.')
+  await page.setContent('<input type="file">')
+  await page.setInputFiles('input', 'examples/flash/inbox.webm')
+  await page.addScriptTag({ content: bundle })
+  const states = await page.evaluate(async () => {
+    const file = document.querySelector('input')!.files![0]
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+    const result: string[] = []
+    // Each frameAt opens its own native player. The original draft at
+    // 0 seconds has no status under the last chat message.
+    for (const time of [0, 2.989, 3.109, 3.268, 3.109, 2.989, 3.268]) {
+      const frame = await window.testMedia.frameAt(file, time)
+      const image = new Image()
+      image.src = frame.src
+      await image.decode()
+      ctx.drawImage(image, 350, 360, 120, 96, 0, 0, 120, 96)
+      const pixels = ctx.getImageData(0, 0, 120, 96).data
+      let red = 0,
+        green = 0
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] - pixels[i + 1] > 55 && pixels[i + 1] < 110) red++
+        if (pixels[i + 1] - pixels[i] > 40 && pixels[i] < 140) green++
+      }
+      result.push(red > 65 ? 'failed' : green > 20 ? 'sent' : 'draft')
+    }
+    return result
+  })
+  expect(states).toEqual(['draft', 'sent', 'failed', 'sent', 'failed', 'sent', 'sent'])
+  await expect(page.locator('video')).toHaveCount(0)
+})
+
 for (const setup of cases) {
   test('real capture, seek, hints and cancellation for ' + setup.codec, async ({ page, context }) => {
     const requests: string[] = []

@@ -8,7 +8,7 @@ import {
   type Sample,
   type Scene,
 } from './detection'
-import { paintAfterSeek, readSamples } from './scan'
+import { paintAfterSeek, readSamples, waitForPicture } from './scan'
 import { indexRecording, recordingTrack, type WebMTrack } from './webm'
 import { decodeFrames, DecoderUnavailable, supportsTrack } from './decoder'
 import { simpleVP9 } from './simple-vp9'
@@ -22,7 +22,7 @@ export type DetectOptions = {
   maxSteps?: number
 }
 
-type NativeSource = { video: HTMLVideoElement; duration: number; signal?: AbortSignal }
+type NativeSource = { video: HTMLVideoElement; duration: number; signal?: AbortSignal; started?: boolean }
 type Source = NativeSource | { file: Blob; track: WebMTrack; duration: number; signal?: AbortSignal }
 const decodeError = 'Could not read this video. Try an H.264 MP4 or a WebM that plays in this browser.'
 
@@ -193,8 +193,16 @@ function boundedTime(time: number, duration: number) {
   return Math.max(0, Math.min(time, duration - Math.min(0.001, duration / 2)))
 }
 
-async function seek({ video, duration, signal }: NativeSource, time: number) {
+async function seek(source: NativeSource, time: number) {
+  const { video, duration, signal } = source
   const target = boundedTime(time, duration)
+  // WebKit can complete a seek during initial loading while still painting
+  // the opening picture. Let the first frame reach the compositor before
+  // jumping away, even when loadedmetadata already reports readyState 4.
+  if (!source.started && target > 0 && video.currentTime === 0 && !video.seeking) {
+    await waitForPicture(video, 80, signal)
+  }
+  source.started = true
   const move = video.currentTime !== target || video.seeking
   let landed = !move
   await waitFor(

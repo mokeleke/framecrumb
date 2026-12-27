@@ -17,6 +17,22 @@ const png = createRequire(import.meta.url)('pngjs').PNG.sync as {
 function marks(bytes: Buffer, type: 'badge' | 'status' | 'switch') {
   const { width, height, data } = png.read(bytes)
   expect(width).toBe(1664)
+  if (type === 'status') {
+    // In the full frames, both outside panels must contain the green
+    // Sent status. A stale opening draft is also missing the red Failed
+    // label, so checking the middle frame alone can miss a bad first seek.
+    const sent = [40, 576, 1112].map((left) => {
+      let green = 0
+      for (let y = 355; y < 391; ++y) {
+        for (let x = left + 174; x < left + 225; ++x) {
+          const i = (y * width + x) * 4
+          if (data[i + 1] - data[i] > 30 && data[i] < 165 && data[i + 2] < 176) green++
+        }
+      }
+      return green > 10
+    })
+    expect(sent).toEqual([true, false, true])
+  }
   expect(height).toBeGreaterThan(650)
   return [52, 588, 1124].map((left) => {
     let count = 0
