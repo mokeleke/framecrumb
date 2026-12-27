@@ -30,7 +30,7 @@ article{margin-bottom:0}</style>
 
 export async function buildReviewLesson(out) {
   await mkdir(out, { recursive: true })
-  for (const name of ['before.png', 'after.png']) {
+  for (const name of ['before.png', 'after.png', 'at-720px.html']) {
     await copyFile(join(root, 'examples/compare', name), join(out, name))
   }
   const css =
@@ -125,6 +125,7 @@ function lesson(lang, suffix, css, doc) {
    <section class="native">
     <span class="kicker">GitHub · Pull Request Artifacts</span>
     <h2>${t('Keep the report with the PR', '让报告跟随这次代码改动')}</h2>
+    <p>${t('We used this workflow for', '我们在')} <a href="${repo}/pull/1">PR #1</a>${t('. At a 720 px viewport the outline around “Due today” grew from 47 × 17 to 118 × 42 CSS pixels. ', ' 中用这套方法核对了放大效果。窗口宽 720 像素时，“Due today” 外框从 47 × 17 放大到 118 × 42 个 CSS 像素。')}<a href="at-720px.html">${t('Open the exact PR report without signing in', '免登录查看当时附到 PR 上的英文报告')} ↗</a></p>
     <p>${t('If you have access to', '如果你能使用')} <a href="https://docs.github.com/en/pull-requests/reference/pull-request-artifacts">${t('GitHub’s public preview', 'GitHub 的公开预览功能')}</a>${t(', you can publish the reviewed HTML as a pull request artifact. Check the PR, commit and both screenshots first. People with access to the PR may see the report.', '，可将核对过的 HTML 作为报告附到 PR 上。请先确认目标 PR、提交版本和两张截图。有权查看 PR 的人可能会看到这份报告。')}</p>
     <a class="instructions" href="${repo}/blob/main/docs/pr-artifacts.md">${t('Read the publishing steps', '查看发布前的检查项和命令')} →</a>
     <p class="small">${t('Framecrumb creates local files. Publishing is a separate action. If your viewer cannot display the embedded controls, use the PNG or open the HTML locally.', 'Framecrumb 只生成本地文件，发布需要单独操作。如果预览中无法使用控件，可以改用 PNG，或在本地打开 HTML。')}</p>

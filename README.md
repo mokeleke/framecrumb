@@ -32,7 +32,7 @@ Prefer the keyboard? Outside a text field, press **R** then **Enter** to place a
 | A short demo for a README | GIF with optional zoom, a file size limit and a Markdown link | [Edit a sample trace](https://mokeleke.github.io/framecrumb/?lang=en&demo=trace) · [View the GIF](examples/playwright/demo.gif) |
 | A bug report for a developer or coding agent | Up to six frames with timestamps, a zoomed detail when possible and an editable Markdown report | [Watch the switch reset](https://mokeleke.github.io/framecrumb/bug-report/) |
 | A handout with the full sequence | One long PNG with steps in order | [View the step sheet](https://mokeleke.github.io/framecrumb/examples/steps.png) |
-| A UI change to review in a pull request | A before-and-after PNG or a script-free HTML report | [Zoom to a change](https://mokeleke.github.io/framecrumb/pull-request/) · [Use the report in a PR](docs/pr-artifacts.md) |
+| A UI change to review in a pull request | A before-and-after PNG or a script-free HTML report | [Zoom to a change](https://mokeleke.github.io/framecrumb/pull-request/) · [Report from PR #1](https://mokeleke.github.io/framecrumb/pull-request/at-720px.html) · [Attach yours](docs/pr-artifacts.md) |
 
 Save an editable **`.crumb`** before closing the tab. It contains the selected images, text and marks. Covered pixels are permanently replaced in that file. Keep the original recording separately if you might need other frames.
 

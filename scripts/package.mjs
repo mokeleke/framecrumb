@@ -168,6 +168,7 @@ try {
     await review.locator('summary').click()
     assert.ok(await review.locator('details pre').isVisible())
     await review.goto(url(site('pull-request/' + (suffix ? 'zh.html' : 'index.html'))))
+    assert.equal(await review.locator('a[href="at-720px.html"]').count(), 1)
     const sample = review.locator('.actual-report')
     assert.equal(await sample.getByRole('radio').count(), 2)
     assert.equal(await sample.locator('.region').count(), 2)
@@ -247,7 +248,14 @@ await verify(site('bug-report'), [
   'report.zip',
   'report.zh.zip',
 ])
-await verify(site('pull-request'), ['index.html', 'zh.html', 'before.png', 'after.png'])
+await verify(site('pull-request'), ['index.html', 'zh.html', 'before.png', 'after.png', 'at-720px.html'])
+assert.equal(
+  createHash('sha256')
+    .update(await readFile(site('pull-request/at-720px.html')))
+    .digest('hex'),
+  '322c0fe6a8504728445ba339acc098bee20d6cb02094f04c6c8c9368dd7d87f7',
+  'The published copy must match the HTML retrieved from PR #1.',
+)
 await verify(site('playwright'), [
   'index.html',
   'zh.html',

@@ -4,6 +4,12 @@
 
 A small change can disappear when two wide screenshots sit side by side. In the sample, select **Zoom to changes** to inspect a new **Add task** button and a **Due today** label. The report shows the same part of each screenshot, even with scripts off. **Full view** restores the whole page.
 
+### What we attached to our own PR
+
+[Open the exact HTML from PR #1 without signing in](https://mokeleke.github.io/framecrumb/pull-request/at-720px.html). It shows the old and new report controls at a 720 px viewport. In this example, the outline around **Due today** grew from 47 × 17 to 118 × 42 CSS pixels. Both sides use public checklist data.
+
+For [PR #1](https://github.com/mokeleke/framecrumb/pull/1), we published `compare-at-720px` at commit `0047c10`, then read it back through GitHub’s authenticated API and checked that the HTML matched byte for byte. Our anonymous API request returned HTTP 401. The public copy above works independently of access to the artifact viewer. Only publish a separate copy when the full report is safe to share.
+
 ## Make a local report
 
 1. Take a screenshot before the change and another after it. Use the same viewport, data, zoom and scroll position. Use test data you can share.

@@ -5,3 +5,5 @@
 *.webm binary
 *.mp4 binary
 *.zip binary
+# Preserve the exact downloaded PR artifact, including its two embedded screenshots.
+examples/compare/at-720px.html binary
