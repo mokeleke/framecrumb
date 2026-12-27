@@ -8,6 +8,50 @@ const app = pathToFileURL(resolve('dist/index.html')).href
 // Decoding the full clip can take longer than a UI interaction on shared CI CPUs.
 const decoding = { timeout: 15_000 }
 
+test('the repository link has a readable label and stays on screen without contacting GitHub', async ({
+  page,
+  context,
+}) => {
+  await context.setOffline(true)
+  const external: string[] = []
+  page.on('request', (r) => {
+    if (/^https?:/.test(r.url())) external.push(r.url())
+  })
+  for (const locale of ['zh', 'en']) {
+    await page.goto(app + '?lang=' + locale)
+    const link = page.locator('header').getByRole('link', { name: /GitHub/ })
+    await expect(link).toHaveAttribute('href', 'https://github.com/mokeleke/framecrumb')
+    await expect(link).toHaveAttribute('rel', /noreferrer/)
+    await page.evaluate(() => document.fonts.ready)
+    for (const width of [300, 320, 375, 535, 536, 544, 545, 821, 986, 1000, 1171, 1440]) {
+      await page.setViewportSize({ width, height: 800 })
+      // Some browsers reserve space for a scrollbar in the CSS viewport.
+      await page.waitForFunction((w) => window.innerWidth === w, width)
+      const compact = await page.evaluate(() => matchMedia('(max-width: 535px)').matches)
+      await expect(link).toHaveAccessibleName(
+        compact ? 'GitHub' : locale === 'zh' ? '在 GitHub 收藏' : 'Star on GitHub',
+      )
+      await expect
+        .poll(
+          () =>
+            link.evaluate((el) => {
+              const rect = el.getBoundingClientRect()
+              const header = el.closest('header')!
+              return (
+                header.scrollWidth <= header.clientWidth + 1 &&
+                rect.left >= 0 &&
+                rect.right <= innerWidth &&
+                el.contains(document.elementFromPoint(rect.right - 4, rect.top + rect.height / 2))
+              )
+            }),
+          { message: `Repository link hit area at ${width}px in ${locale}` },
+        )
+        .toBe(true)
+    }
+  }
+  expect(external).toEqual([])
+})
+
 test('the arrow at the outer edge of the recording link is clickable at laptop widths', async ({ page }) => {
   await page.goto('/?lang=en')
   const sample = page.locator('.privacy-line button')

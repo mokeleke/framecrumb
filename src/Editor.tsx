@@ -446,7 +446,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
             >
               <Keyboard size={18} />
             </button>
-            <GitHubLink iconOnly />
+            <GitHubLink locale={locale} iconOnly />
           </div>
         </div>
       </aside>

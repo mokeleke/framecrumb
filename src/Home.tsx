@@ -176,7 +176,7 @@ export function Home({
     ['docx', FileText, t('Word', 'Word 文档'), t('Editable .docx file', '可编辑的 .docx 文件')],
     ['markdown', FileDown, t('Markdown', 'Markdown'), t('README + PNG images', 'README 与 PNG 图片')],
     ['gif', Film, t('Animated GIF', 'GIF 动图'), t('A looping walkthrough', '循环演示各个步骤')],
-    ['sheet', Image, t('Step sheet', '步骤长图'), t('All steps in one PNG', '一张 PNG 看完全部步骤')],
+    ['sheet', Image, t('Step sheet', '步骤长图'), t('All steps in one PNG', '一张 PNG 看全程')],
   ] as const
   return (
     <div className="home" inert={recording}>
@@ -196,7 +196,7 @@ export function Home({
           </button>
           <LocaleButton locale={locale} change={change} />
           <div className="sep" />
-          <GitHubLink />
+          <GitHubLink locale={locale} />
         </div>
       </header>
       <main className="container">
