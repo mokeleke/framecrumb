@@ -27,7 +27,7 @@ async function collect(page, type) {
     console.log(
       'Framecrumb · ' +
         (closeups === 0
-          ? 'No isolated change found. GIF kept the full view.'
+          ? `No isolated change found. ${type.toUpperCase()} kept the full view.`
           : closeups === 1
             ? 'Zoomed in on one change.'
             : `Zoomed in on ${closeups} changes.`),

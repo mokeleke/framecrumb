@@ -234,5 +234,5 @@ test('the CLI repeats a zoom export, and rejects conflicting or empty targets', 
   await run(...args, '--check')
   await expect(run(...args, '--no-pins')).rejects.toThrow(/--no-pins/)
   await expect(run(...args, '--delay', '200')).rejects.toThrow(/1000 ms/)
-  await expect(run('-o', info.outputPath('other.png'))).rejects.toThrow(/gif output/)
+  await expect(run('-o', info.outputPath('other.png'))).rejects.toThrow(/\.gif or \.svg output/)
 })

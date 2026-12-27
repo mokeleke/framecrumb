@@ -19,7 +19,7 @@ const help = [
   '',
   'Inputs: one trace.zip, video or .crumb project, or ordered PNG/JPEG/WebP files.',
   '',
-  '  -o, --output FILE       .html, .docx, .md + assets, .zip (Markdown), .gif, .png or .crumb',
+  '  -o, --output FILE       .html, .docx, .md + assets, .zip (Markdown), .gif, .svg, .png or .crumb',
   '                          Repeat -o to export several formats in one run.',
   '  --embed FILE.md         Replace only a marked section in an existing Markdown file.',
   '  --config FILE.json      Apply step titles, notes, masks, pins and video timestamps.',
@@ -35,9 +35,9 @@ const help = [
   '  --span SECONDS          Total window for --moment, 0.25 to 6 seconds (default 2).',
   '  --strip FILE.png        Compact timeline with 1–6 frames and a detail view when possible.',
   '  --max-steps N           Limit detected steps to 1–48 (default 48).',
-  '  --width PIXELS          Target GIF or step sheet width, subject to canvas limits.',
-  '  --delay MS              GIF delay per step, 100–60000 (default 2200).',
-  '  --zoom                  Zoom GIFs to hotspots. Needs at least 1000 ms per step.',
+  '  --width PIXELS          Target GIF, SVG or step sheet width, subject to canvas limits.',
+  '  --delay MS              GIF/SVG delay per step, 100–60000 (default 2200).',
+  '  --zoom                  Zoom GIFs and SVGs to hotspots. Needs at least 1000 ms per step.',
   '  --zoom-changes          Match close-ups across steps. No hotspots required. Minimum 1000 ms.',
   '  --max-gif-mb N          Fit GIFs within 1–100 MB (decimal), or fail without saving.',
   '  --no-credit             Omit the optional credit.',
@@ -60,6 +60,7 @@ const formats = new Map([
   ['.html', 'html'],
   ['.docx', 'docx'],
   ['.gif', 'gif'],
+  ['.svg', 'svg'],
   ['.png', 'sheet'],
   ['.crumb', 'project'],
   ['.md', 'markdown'],
@@ -144,7 +145,7 @@ async function main() {
   const outputs = (v.output ?? []).map((path) => {
     const extension = extname(path).toLowerCase()
     const type = formats.get(extension)
-    if (!type) throw new Error('Output must end in .html, .docx, .md, .zip, .gif, .png or .crumb.')
+    if (!type) throw new Error('Output must end in .html, .docx, .md, .zip, .gif, .svg, .png or .crumb.')
     return { path, type, extension }
   })
   if (v.strip !== undefined) {
@@ -220,7 +221,8 @@ async function main() {
   if (v.zoom && settings.zoomChanges) throw new Error('Choose either --zoom or --zoom-changes.')
   if (v.zoom || settings.zoomChanges) {
     const option = v.zoom ? '--zoom' : '--zoom-changes'
-    if (!outputs.some((out) => out.type === 'gif')) throw new Error(option + ' requires a .gif output.')
+    if (!outputs.some((out) => out.type === 'gif' || out.type === 'svg'))
+      throw new Error(option + ' requires a .gif or .svg output.')
     if (v.zoom && v['no-pins']) throw new Error('--zoom needs hotspots. Remove --no-pins.')
     if (settings.delayMs !== undefined && settings.delayMs < 1000)
       throw new Error(option + ' needs at least 1000 ms per step.')

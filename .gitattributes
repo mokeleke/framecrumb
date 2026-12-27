@@ -7,3 +7,5 @@
 *.zip binary
 # Preserve the exact downloaded PR artifact, including its two embedded screenshots.
 examples/compare/at-720px.html binary
+# Generated SVG embeds a raster per step. Keep the animation out of text diffs.
+examples/motion/steps.svg binary

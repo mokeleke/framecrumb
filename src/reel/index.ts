@@ -1,11 +1,12 @@
 import type { Rect } from '../types.ts'
 import { encoder } from './encode.ts'
+import { svgEncoder } from './svg.ts'
 import { motionEncoder } from './motion-encode.ts'
 import { fitGif } from './fit.ts'
 import { changeMoves, changeViews } from './travel.ts'
 import { zoomViews } from './zoom.ts'
 import { checkFrames, gifLayout, sheetLayout, validSize, type ReelFrame, type ReelOptions } from './layout.ts'
-import { noteLines, paintCell, paintGif, paintHeader } from './paint.ts'
+import { imageBox, noteLines, paintCell, paintGif, paintHeader } from './paint.ts'
 
 export type { ReelFrame, ReelOptions } from './layout.ts'
 
@@ -63,7 +64,13 @@ function countMoves(frames: readonly ReelFrame[], opt: ReelOptions) {
   return opt.zoom ? frames.filter((f) => f.pin).length : 0
 }
 
-async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boolean, samples?: number) {
+async function render(
+  frames: readonly ReelFrame[],
+  opt: ReelOptions,
+  format: 'gif' | 'svg' | 'sheet',
+  samples?: number,
+) {
+  const asGif = format === 'gif'
   opt.signal?.throwIfAborted()
   checkFrames(frames, opt.locale)
   opt.onProgress?.(0)
@@ -73,24 +80,33 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
     if (!ctx)
       throw new Error(opt.locale === 'zh' ? '浏览器无法创建画布。' : 'Could not create an export canvas.')
     const measure = noteLines.bind(null, ctx)
-    const moves = asGif ? countMoves(frames, opt) : 0
-    const layout = asGif
-      ? gifLayout(frames, opt.width, measure, moves)
-      : sheetLayout(frames, opt.width, measure)
+    const moves = format !== 'sheet' ? countMoves(frames, opt) : 0
+    const layout =
+      format !== 'sheet'
+        ? gifLayout(frames, opt.width, measure, asGif ? moves : 0)
+        : sheetLayout(frames, opt.width, measure)
     const { width, height, scale } = layout
-    canvas.width = width
-    canvas.height = height
-    ctx.scale(scale, scale)
+    const svg = format === 'svg' && 'screen' in layout ? svgEncoder(layout, frames.length, opt) : null
+    // Retain detail for SVG close-ups within a fixed raster memory budget.
+    const density = svg && moves ? Math.min(1.6, Math.sqrt(36_000_000 / (frames.length * width * height))) : 1
+    canvas.width = Math.round(width * density)
+    canvas.height = Math.round(height * density)
+    if (svg) ctx.scale(canvas.width / layout.w, canvas.height / layout.h)
+    else ctx.scale(scale, scale)
     ctx.imageSmoothingQuality = 'high'
     const gif = asGif ? (moves ? motionEncoder(opt.delayMs) : encoder(opt.delayMs)) : null
-    if (gif && opt.zoom && !moves)
+    if ((gif || svg) && opt.zoom && !moves)
       throw new Error(
-        opt.locale === 'zh' ? '请先在至少一个步骤添加点击点。' : 'Add at least one hotspot for a zoom GIF.',
+        opt.locale === 'zh'
+          ? '请先在至少一个步骤添加点击点。'
+          : svg
+            ? 'Add at least one hotspot for a zoom SVG.'
+            : 'Add at least one hotspot for a zoom GIF.',
       )
     const views = moves
       ? zoomViews(opt.delayMs ?? 2200, width * height, moves, frames.length, samples)
       : undefined
-    if (!gif) paintHeader(ctx, layout.w, layout.h, opt, frames.length)
+    if (!gif && !svg) paintHeader(ctx, layout.w, layout.h, opt, frames.length)
     for (const [i, frame] of frames.entries()) {
       const image = await decode(frame, opt, i)
       try {
@@ -102,7 +118,10 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
               : frame.pin
                 ? views
                 : undefined
-          if (shots) {
+          if (svg) {
+            paintGif(ctx, layout, opt, image, frame, i, frames.length, opt.zoom ? 0 : undefined)
+            svg.add(canvas, imageBox(image, layout.screen), frame.pin, shots)
+          } else if (shots) {
             for (const [j, view] of shots.entries()) {
               opt.signal?.throwIfAborted()
               paintGif(ctx, layout, opt, image, frame, i, frames.length, view.amount, view.crop)
@@ -130,7 +149,7 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
       await new Promise<void>((resolve) => setTimeout(resolve, 0))
       opt.signal?.throwIfAborted()
     }
-    const result = gif ? gif.finish() : await png(canvas, opt)
+    const result = svg ? svg.finish() : gif ? gif.finish() : await png(canvas, opt)
     opt.signal?.throwIfAborted()
     opt.onProgress?.(1)
     return { file: result, width, samples: views ? (views.length - 1) / 2 : 0 }
@@ -142,13 +161,17 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
 /** Supply already flattened frames. This exporter never loads the source video. */
 export async function makeGif(frames: readonly ReelFrame[], options: ReelOptions): Promise<Blob> {
   const { maxGifBytes } = options
-  if (maxGifBytes === undefined) return (await render(frames, options, true)).file
+  if (maxGifBytes === undefined) return (await render(frames, options, 'gif')).file
   const moves = countMoves(frames, options)
   return fitGif({ ...options, maxGifBytes }, frames.length, moves, ({ width, samples }, onProgress) =>
-    render(frames, { ...options, width, onProgress }, true, samples),
+    render(frames, { ...options, width, onProgress }, 'gif', samples),
   )
 }
 
+export async function makeSvg(frames: readonly ReelFrame[], options: ReelOptions): Promise<Blob> {
+  return (await render(frames, options, 'svg')).file
+}
+
 export async function makeSheet(frames: readonly ReelFrame[], options: ReelOptions): Promise<Blob> {
-  return (await render(frames, options, false)).file
+  return (await render(frames, options, 'sheet')).file
 }

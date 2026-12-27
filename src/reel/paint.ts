@@ -96,6 +96,14 @@ function credit(ctx: Context, right: number, y: number, size: number, color: str
   return x
 }
 
+// SVG's moving layer and the canvas exporter must clip to the same pixels.
+export function imageBox(image: HTMLImageElement, { x, y, w, h }: Box): Box {
+  const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight)
+  const dw = Math.max(1, Math.round(image.naturalWidth * scale))
+  const dh = Math.max(1, Math.round(image.naturalHeight * scale))
+  return { x: x + Math.floor((w - dw) / 2), y: y + Math.floor((h - dh) / 2), w: dw, h: dh }
+}
+
 function picture(
   ctx: Context,
   image: HTMLImageElement,
@@ -104,14 +112,10 @@ function picture(
   amount?: number,
   crop?: Rect,
 ) {
-  const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight)
-  const dw = Math.max(1, Math.round(image.naturalWidth * scale))
-  const dh = Math.max(1, Math.round(image.naturalHeight * scale))
   // Show the full image even on mixed-aspect guides. A moving shot may crop
   // the middle of the sequence, but must return to this exact rectangle.
   fill(ctx, '#eae8e3', x, y, w, h)
-  const bx = x + Math.floor((w - dw) / 2),
-    by = y + Math.floor((h - dh) / 2)
+  const { x: bx, y: by, w: dw, h: dh } = imageBox(image, { x, y, w, h })
   if (crop) {
     const { naturalWidth: sw, naturalHeight: sh } = image
     ctx.drawImage(image, crop.x * sw, crop.y * sh, crop.w * sw, crop.h * sh, bx, by, dw, dh)

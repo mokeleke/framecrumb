@@ -3,13 +3,13 @@ import { bake, fromData, saveProject } from './images'
 import { bilingual, cleanTitle, clock, coverSequence, slug, stepTitle } from './model'
 import { wordDocument } from './docx'
 import { changeCrops } from './reel/changes'
-import { makeGif, makeSheet } from './reel'
+import { makeGif, makeSheet, makeSvg } from './reel'
 import { stamp } from './moment/timeline'
 import { tourDocument, type TourStep } from './tour'
 import { REPOSITORY } from './types'
 import type { Guide, Locale } from './types'
 
-export type Output = 'html' | 'markdown' | 'docx' | 'gif' | 'sheet' | 'project'
+export type Output = 'html' | 'markdown' | 'docx' | 'gif' | 'svg' | 'sheet' | 'project'
 export type ExportOptions = {
   locale: Locale
   preciseTimes?: boolean
@@ -68,12 +68,13 @@ export async function generate(
   const title = cleanTitle(guide.title, opt.locale)
   const stem = slug(title)
   if (type === 'project') return { file: await saveProject(guide, opt.signal), name: stem + '.crumb' }
-  const follow = type === 'gif' && opt.zoomChanges
+  const animated = type === 'gif' || type === 'svg'
+  const follow = animated && opt.zoomChanges
   const steps = follow ? coverSequence(guide.steps) : guide.steps
   const crops = follow ? await changeCrops(steps, opt.signal, (f) => opt.onProgress?.(0.15 * f)) : undefined
   const start = crops ? 0.15 : 0
   const frames: TourStep[] = []
-  const weight = type === 'gif' || type === 'sheet' ? 0.35 : 0.95
+  const weight = animated || type === 'sheet' ? 0.35 : 0.95
   const png = type === 'markdown' || type === 'docx'
   const screenshots: Uint8Array[] = []
   for (const [i, step] of steps.entries()) {
@@ -82,7 +83,7 @@ export async function generate(
     const src = await bake(
       step,
       i + 1,
-      type === 'html' || (type === 'gif' && (opt.zoom || crops)) ? 'annotated' : 'numbered',
+      type === 'html' || (animated && (opt.zoom || crops)) ? 'annotated' : 'numbered',
       png,
       (value) => {
         layout = value
@@ -127,7 +128,7 @@ export async function generate(
       file: new Blob([new Uint8Array(zip)], { type: 'application/zip' }),
     }
   }
-  const render = type === 'gif' ? makeGif : makeSheet
+  const render = type === 'gif' ? makeGif : type === 'svg' ? makeSvg : makeSheet
   const file = await render(frames, {
     ...opt,
     title,
@@ -136,7 +137,7 @@ export async function generate(
   })
   return {
     file,
-    name: stem + (type === 'gif' ? '.gif' : '-steps.png'),
+    name: stem + (type === 'sheet' ? '-steps.png' : '.' + type),
     closeups: crops?.filter(Boolean).length,
   }
 }

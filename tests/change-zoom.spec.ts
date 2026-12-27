@@ -234,7 +234,7 @@ test('change zoom works on the unannotated flash recording, saved times and a cl
   const args = ['--no-pins', '--max-gif-mb', '1', '-o', file]
   await expect(run(...args, '--zoom')).rejects.toThrow(/either --zoom/)
   await expect(run(...args, '--delay', '500')).rejects.toThrow(/1000 ms/)
-  await expect(run('-o', info.outputPath('oops.html'))).rejects.toThrow(/gif output/)
+  await expect(run('-o', info.outputPath('oops.html'))).rejects.toThrow(/\.gif or \.svg output/)
   const saved = await run(...args, '--find-flash', '--write-config', config)
   expect(saved.stdout).toContain('Zoomed in on 2 changes.')
   const bytes = await readFile(file)
