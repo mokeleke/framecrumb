@@ -32,6 +32,7 @@ When the same field stays in the same place, press **Tab** from a selected mask 
 | Interactive HTML | Selected, flattened images, step text, timestamps when present, click targets, styles and a small viewer. A credit link is optional. |
 | [Word document](https://mokeleke.github.io/framecrumb/word/) | Editable headings and instructions, optional timestamps, embedded PNGs with marks and masks flattened, and a page number. Disable the credit to omit the repository link in the footer. |
 | Markdown or ZIP | Guide text, timestamps when present and numbered PNGs with flattened marks. |
+| SVG | One flattened raster image per step. Each image can be extracted, including steps hidden by a fragment link. |
 | GIF and PNG | Rendered pixels with short captions and optional credit. |
 | Editable `.crumb` | Selected images with redactions baked in, mask positions, other marks, text, timestamps and anonymous video group numbers when available. No source video or raw trace. |
 | CLI JSON | Chosen wording, marks, optional frame times and generic trace action checks. No image data. |
@@ -47,7 +48,7 @@ The [report](bug-reports.md) includes only the selected screens, the visible tit
 
 The report PNG and its separate GIF preview combine mask positions from all selected steps and flatten them on each screen before enlarging the details. Changing the selection can change this combined mask. Review the result again after removing a frame. The report GIF shows the title and screen headings. It omits the other report fields and step notes. The ZIP includes the PNG and Markdown.
 
-A guide GIF with **Zoom in on changes** also combines the mask positions across steps, hides hotspots and can include step notes. Other guide exports use each step's own masks. For a comparison GIF, check both screenshots in the preview. A solid patch in an imported PNG has no editable mask coordinates.
+A GIF or SVG guide with **Zoom in on changes** also combines the mask positions across steps, hides hotspots and can include step notes. Other guide exports use each step's own masks. For a comparison GIF, check both screenshots in the preview. A solid patch in an imported PNG has no editable mask coordinates.
 
 **Copy image** writes only the PNG you previewed, including its visible labels and masks, to the clipboard. **Copy text** writes the report Markdown separately. Each action replaces the previous clipboard contents. The editor does not read the clipboard to verify a copy. If you prefer to avoid clipboard history or device sync, download the PNG or ZIP instead. Check what you paste or attach before sending it to another person, issue tracker or coding assistant.
 

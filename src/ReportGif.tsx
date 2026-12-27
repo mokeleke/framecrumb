@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Film } from 'lucide-react'
-import { GifPreview } from './ExportDialog'
+import { AnimationPreview } from './AnimationPreview'
 import { generate } from './exports'
 import { downloadFile } from './images'
 import { bilingual } from './model'
@@ -79,7 +79,7 @@ export function ReportGif({
         </p>
       )}
       {preview && (
-        <GifPreview
+        <AnimationPreview
           locale={locale}
           file={preview.file}
           filename={preview.name}

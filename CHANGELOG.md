@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0
+
+- [Export a README animation and its stills as one SVG](https://mokeleke.github.io/framecrumb/readme-svg/). Select a step in the preview to copy its image reference. The loop snippet uses a still when the reader prefers reduced motion.
+- Use `-o demo.svg` with `--zoom` or `--zoom-changes` in the CLI. The Action accepts SVG alongside GIF, with size limits applied only to GIF files.
+- Keep preview actions in view on short screens. If clipboard access fails, the editor selects the snippet for manual copying.
+
 ## 1.9.0
 
 - [Turn screenshots into a Word handout](https://mokeleke.github.io/framecrumb/word/). Titles and instructions stay editable. The screenshots include permanent redactions and numbered click targets.

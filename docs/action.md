@@ -95,11 +95,13 @@ jobs:
         with:
           input: examples/playwright/checklist.zip
           config: examples/playwright/steps.json
-          output: docs/demo.gif
+          output: |
+            docs/demo.gif
+            docs/demo.svg
           zoom: 'true'
           max_gif_mb: '1'
           mode: write
-      - run: wc -c docs/demo.gif
+      - run: wc -c docs/demo.gif docs/demo.svg
 ```
 
 At least one step needs a hotspot. Omit `config` to try the automatic labels.
@@ -108,7 +110,11 @@ The GIF can be narrower or have fewer zoom frames. If no attempt fits,
 the step fails. To render a [project saved by a test](../examples/capture/),
 use its `.crumb` path for `input` and omit `config`.
 
-Inspect the GIF before sharing. To check an existing GIF, use `mode: check`
+The [SVG demo](../examples/motion/) uses one embedded image per step.
+The size limit only applies to the GIF. For SVG alone, omit `max_gif_mb`
+and set `output: docs/demo.svg`.
+
+Inspect both files before sharing. To check existing exports, use `mode: check`
 on the same runner and browser version that produced it.
 
 For a recording or project without hotspots, replace `zoom: 'true'` with
@@ -121,7 +127,7 @@ in on a local change. Spread-out changes can stay wide.
 | Name | Default | Meaning |
 | --- | --- | --- |
 | `input` | Required | One Playwright ZIP, video or `.crumb` project, or up to 48 PNG, JPEG or WebP files, one path per line in step order. |
-| `output` | Empty | One or more whole files, one per line. Supports `.md`, `.html`, `.docx`, `.zip`, `.gif`, `.png` and `.crumb`. |
+| `output` | Empty | One or more whole files, one per line. Supports `.md`, `.html`, `.docx`, `.zip`, `.gif`, `.svg`, `.png` and `.crumb`. |
 | `embed` | Empty | Existing Markdown file with one pair of Framecrumb markers. Preserves the surrounding text. |
 | `report` | Empty | New `.html` or `.png` review paths, one per line, outside the guide’s assets folder. Requires `check` and a single Markdown target. |
 | `instructions` | Empty | Path to a UTF-8 `.md` or `.txt` [checklist](cli.md#pair-a-checklist-with-screenshots). Use one nonblank line per step. |
@@ -130,8 +136,8 @@ in on a local change. Spread-out changes can stay wide.
 | `title` | Empty | Override the project or JSON title. |
 | `locale` | `en` | Generated labels in English (`en`) or Chinese (`zh`). |
 | `timestamps` | `'false'` | Set to `'true'` to include recorded times in the guide. |
-| `zoom` | `'false'` | Set to `'true'` to animate GIFs toward hotspots. Requires a `.gif` output. |
-| `zoom_changes` | `'false'` | Match close-ups across adjacent steps in a `.gif`. Choose either this option or `zoom`. |
+| `zoom` | `'false'` | Set to `'true'` to zoom in on hotspots. Requires a `.gif` or `.svg` output. |
+| `zoom_changes` | `'false'` | Match close-ups across adjacent steps in a `.gif` or `.svg`. Choose either this option or `zoom`. |
 | `max_gif_mb` | Empty | Limit GIF output to 1–100 whole MB (1 MB = 1,000,000 bytes). Requires a `.gif` output. |
 | `credit` | `'true'` | Set to `'false'` to omit the optional Framecrumb credit. |
 

@@ -50,12 +50,29 @@ another folder by giving Node the path to `bin/framecrumb.mjs`.
 | `guide.md` | Markdown and sibling `guide.assets/step-01.png`, `step-02.png`, … |
 | `guide.zip` | Markdown package containing `README.md` and numbered PNGs in `images/` |
 | `guide.gif` | Looping animation with step titles |
+| `guide.svg` | [Animated README demo and reusable stills](../examples/motion/) in one self-contained image |
 | `guide.png` | A sheet with all the steps |
 | `guide.crumb` | Editable project with screenshots and annotations |
 
 Repeat `-o` to render several formats from the same set of steps. Existing
 outputs are protected by default. Use `--force` to replace them. Inputs and the
 active configuration file remain protected, even with `--force`.
+
+## Use one SVG for the demo and its screenshots
+
+```sh
+node bin/framecrumb.mjs examples/playwright/checklist.zip --config examples/playwright/steps.json --zoom --width 800 --delay 1600 -o tasks.svg
+```
+
+Embed `tasks.svg` for the loop and `tasks.svg#step-4` for a still of step 4.
+The [working README](../examples/motion/) shows how to use `<picture>`
+with `tasks.svg#still` for reduced motion. Each step is a raster image.
+The browser moves the camera without downloading a frame for every zoom position.
+
+A zoom SVG can be smaller than a GIF. With no zoom, try both.
+Use `-o tasks.svg -o tasks.gif --max-gif-mb 1` to limit only the GIF.
+An SVG is useful for a repository README. For a destination that blocks
+SVG files or drops URL fragments, share a GIF or PNGs instead.
 
 ## Make a README demo from a trace
 
@@ -341,11 +358,11 @@ Read through your instructions before sharing. Masks only cover pixels.
 | `--instructions FILE` | [Match a text list](#pair-a-checklist-with-screenshots) to steps in order, one line each. |
 | `--captions FILE` | Fill video step instructions from a local `.srt` or `.vtt` track. |
 | `--max-steps N` | Limits detected steps to 1–48. Defaults to 48. |
-| `--delay MS` | GIF time per step, 100–60,000 ms. Defaults to 2,200 ms. Use at least 1,000 ms with `--zoom` or `--zoom-changes`. |
-| `--zoom` | Animate moves to hotspots in GIF output. Requires at least one hotspot and a `.gif` target. Incompatible with `--no-pins`. |
-| `--zoom-changes` | Follow visible changes across steps. Requires a `.gif` target. Works with `--no-pins` and cannot be combined with `--zoom`. |
+| `--delay MS` | GIF or SVG time per step, 100–60,000 ms. Defaults to 2,200 ms. Use at least 1,000 ms with `--zoom` or `--zoom-changes`. |
+| `--zoom` | Animate moves to hotspots. Requires at least one hotspot and a `.gif` or `.svg` target. Incompatible with `--no-pins`. |
+| `--zoom-changes` | Follow visible changes across steps. Requires a `.gif` or `.svg` target. Works with `--no-pins` and cannot be combined with `--zoom`. |
 | `--max-gif-mb N` | Require a GIF of at most N × 1,000,000 bytes. Accepts integers from 1 to 100. Needs a `.gif` target. Omit for no file limit. |
-| `--width PX` | Target GIF or sheet width. The renderer applies [canvas limits](reel.md). |
+| `--width PX` | Target GIF, SVG or sheet width. The renderer applies [canvas limits](reel.md). |
 | `--no-credit` | Removes the optional project credit. |
 | `--before FILE` | Baseline for a direct comparison. Repeat for ordered screenshots. |
 | `--report FILE` | A separate HTML or PNG comparison. Pair with `--before` or a Markdown `--check`. |

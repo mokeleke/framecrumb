@@ -67,7 +67,7 @@ export function App() {
   // Direct links don't need the home page's full-size canvas illustration.
   const [initialDemo, setInitialDemo] = useState(() => {
     const demo = new URLSearchParams(location.search).get('demo')
-    return demo === 'trace' || demo === 'outline' ? demo : null
+    return demo === 'trace' || demo === 'outline' || demo === 'svg' ? demo : null
   })
   const [job, setJob] = useState<Job | null>(null)
   const [toast, setToast] = useState<AlertMessage | null>(null)
@@ -323,12 +323,12 @@ export function App() {
     dispatch({ type: 'start', guide: exampleGuide(locale), index, clean: true })
     window.scrollTo(0, 0)
   }
-  function tryTrace(withList = false) {
+  function tryTrace(mode: 'trace' | 'svg' | 'outline' = 'trace') {
     return run(t('Reading the sample trace', '正在读取示例跟踪文件'), async (signal, progress) => {
       const guide = await checklist(locale, signal, progress)
       signal.throwIfAborted()
       window.scrollTo(0, 0)
-      if (withList) {
+      if (mode === 'outline') {
         // Use the real trace with its titles and targets. Leave its instructions
         // empty so readers can preview, edit and undo the bundled text file.
         dispatch({
@@ -339,7 +339,8 @@ export function App() {
         })
         return
       }
-      dispatch({ type: 'start', guide, clean: true })
+      dispatch({ type: 'start', guide, clean: true, initialSvg: mode === 'svg' })
+      if (mode === 'svg') return
       setToast({
         message: t(
           'Three click targets came from Playwright. The instructions came from the sample JSON.',
@@ -349,7 +350,7 @@ export function App() {
     })
   }
   useEffect(() => {
-    if (initialDemo) void tryTrace(initialDemo === 'outline').finally(() => setInitialDemo(null))
+    if (initialDemo) void tryTrace(initialDemo).finally(() => setInitialDemo(null))
   }, [])
   function tryRecording(file: File, subtitles?: string) {
     void run(t('Finding key moments', '正在提取关键画面'), async (signal, progress) => {

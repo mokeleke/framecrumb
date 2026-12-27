@@ -224,7 +224,7 @@ function lesson({
    <pre><code>npm exec --offline -- framecrumb "path/to/tour.crumb" --zoom --max-gif-mb 1 -o demo.gif</code></pre>
  </article>
 </main>
-<footer><a href="../playwright-video/${more}">${t('Check the first video frame', '检查录屏的起始画面')}</a><a href="../pull-request/${more}">${t('Before and after in a PR', '在 PR 中对比截图')}</a><a href="../learn/${more}">${t('Recording to guide', '从录屏制作操作指南')}</a><a href="../bug-report/${more}">${t('Video to bug report', '从录屏提取问题画面')}</a><a href="${repo}/blob/main/docs/privacy.md">${t('Privacy and file handling', '隐私与文件处理')} ↗</a></footer>
+<footer><a href="../readme-svg/${more}">${t('Use one SVG for the demo and stills', '用一张 SVG 分享动画与截图')}</a><a href="../playwright-video/${more}">${t('Check the first video frame', '检查录屏的起始画面')}</a><a href="../pull-request/${more}">${t('Before and after in a PR', '在 PR 中对比截图')}</a><a href="../learn/${more}">${t('Recording to guide', '从录屏制作操作指南')}</a><a href="../bug-report/${more}">${t('Video to bug report', '从录屏提取问题画面')}</a><a href="${repo}/blob/main/docs/privacy.md">${t('Privacy and file handling', '隐私与文件处理')} ↗</a></footer>
 <script>
 const button=document.getElementById('motion'), image=document.getElementById('movie')
 const still=image.getAttribute('src')

@@ -513,6 +513,49 @@
   border-bottom-color: transparent;
   border-radius: 12px 12px 0 0;
 }
+.motion-format {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin: 2px 5px 8px;
+  font-size: 13px;
+}
+.motion-format > span {
+  margin-left: 6px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.motion-format label {
+  position: relative;
+  cursor: pointer;
+}
+.motion-format input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.motion-format label span {
+  display: block;
+  padding: 8px 14px;
+  line-height: 1.25;
+  font-weight: 650;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+}
+.motion-format input:checked + span {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.motion-format input:focus-visible + span {
+  outline: 2px solid var(--orange);
+  outline-offset: 2px;
+}
 .gif-camera {
   display: flex;
   flex-wrap: wrap;
@@ -544,6 +587,22 @@
 .gif-preview {
   width: min(1040px, 96vw);
 }
+.gif-preview[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.gif-preview .dialog-header,
+.gif-preview .dialog-actions {
+  flex: none;
+}
+.animation-body {
+  overflow: auto;
+  min-height: 0;
+}
+.svg-preview .gif-stage img {
+  max-height: max(120px, calc(90dvh - 282px));
+}
 .gif-stage {
   background: #e7e8e6;
   display: grid;
@@ -566,6 +625,23 @@
   padding: 0 20px 12px;
   margin: 0;
 }
+.svg-frame {
+  min-width: 0;
+  width: min(260px, 100%);
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px;
+  color: var(--ink);
+  background: white;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+.gif-tip textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+.gif-tip textarea,
 .gif-tip input {
   display: block;
   width: 100%;
@@ -617,6 +693,9 @@
   gap: 9px;
   padding: 12px 5px 0;
   font-size: 13px;
+}
+.gif-options.svg-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .gif-options label {
   min-width: 0;

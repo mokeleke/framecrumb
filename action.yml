@@ -8,7 +8,7 @@ inputs:
     description: One trace ZIP, video or .crumb project, or ordered screenshot paths on separate lines.
     required: true
   output:
-    description: Output files, one per line (.md, .html, .docx, .zip, .gif, .png or .crumb). Provide output, embed or both.
+    description: Output files, one per line (.md, .html, .docx, .zip, .gif, .svg, .png or .crumb). Provide output, embed or both.
     required: false
   embed:
     description: Existing Markdown file containing framecrumb start and end comments.
@@ -42,11 +42,11 @@ inputs:
     required: false
     default: 'true'
   zoom:
-    description: Animate GIFs around hotspots. Requires a .gif output and at least one click target.
+    description: Zoom in on hotspots. Requires a .gif or .svg output and at least one click target.
     required: false
     default: 'false'
   zoom_changes:
-    description: Zoom in on visible changes between consecutive steps in GIFs. Use separately from zoom.
+    description: Zoom in on visible changes between consecutive steps in GIF or SVG output. Use separately from zoom.
     required: false
     default: 'false'
   max_gif_mb:

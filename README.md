@@ -7,7 +7,7 @@
 
 [![Framecrumb extracts five steps from a checklist recording, adds click targets, masks a project name and previews the guide](docs/assets/walkthrough.gif)](https://mokeleke.github.io/framecrumb/?lang=en&demo=recording)
 
-**[Recording → five-step guide](https://mokeleke.github.io/framecrumb/learn/)** · **[Playwright test → README GIF](https://mokeleke.github.io/framecrumb/playwright/)** · **[Two screenshots → auto-zoom GIF](https://mokeleke.github.io/framecrumb/zoom/)**
+**[Recording → five-step guide](https://mokeleke.github.io/framecrumb/learn/)** · **[One SVG → loop and stills](https://mokeleke.github.io/framecrumb/readme-svg/)** · **[Two screenshots → auto-zoom GIF](https://mokeleke.github.io/framecrumb/zoom/)**
 
 *The GIF shows the real editor with a highlighted pointer and shorter pauses. [Recording, subtitles and text instructions](examples/recording/).*
 
@@ -32,6 +32,7 @@ Prefer the keyboard? Outside a text field, press **R** then **Enter** to place a
 | A tutorial someone can follow at their own pace | Standalone HTML with hotspots, arrow keys, swipe, zoom and print to PDF | [Click through the editor tutorial](https://mokeleke.github.io/framecrumb/examples/first-guide.html) |
 | A handout colleagues can edit | Word document with editable headings, instructions and embedded screenshots | [Preview four steps](https://mokeleke.github.io/framecrumb/word/) · [Download the .docx](https://mokeleke.github.io/framecrumb/word/checklist.docx) |
 | A version-controlled how-to | Markdown with numbered PNGs | [Read a generated README](examples/playwright/README.md) · [Download a ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
+| A README demo and its screenshots in one file | Animated SVG. Reuse `demo.svg#step-2` for a still of the second step | [Try SVG export](https://mokeleke.github.io/framecrumb/?lang=en&demo=svg) · [See it on GitHub](examples/motion/) |
 | A short demo for a README | GIF with zoom to a click or visible change, a file size limit and a Markdown link | [Edit a sample trace](https://mokeleke.github.io/framecrumb/?lang=en&demo=trace) · [View the GIF](examples/playwright/demo.gif) |
 | A bug report for a developer or coding agent | Up to six frames with timestamps, a zoomed detail when possible and an editable Markdown report | [Find two flashes](https://mokeleke.github.io/framecrumb/find-flash/) · [Inspect a known time](https://mokeleke.github.io/framecrumb/bug-report/) |
 | A handout with the full sequence | One long PNG with steps in order | [View the step sheet](https://mokeleke.github.io/framecrumb/examples/steps.png) |
@@ -101,8 +102,10 @@ node examples/playwright/run.mjs --verify
 This records a local checklist twice and compares the resulting documentation. To turn the [included trace](examples/playwright/) into an 8.8-second README demo, run this from the same checkout.
 
 ```sh
-node bin/framecrumb.mjs examples/playwright/checklist.zip --config examples/playwright/steps.json --zoom --width 800 --no-timestamps -o demo.gif
+node bin/framecrumb.mjs examples/playwright/checklist.zip --config examples/playwright/steps.json --zoom --width 800 --no-timestamps -o demo.gif -o demo.svg
 ```
+
+A zoom SVG stores one image per step. The browser moves the camera. [Compare the actual files](https://mokeleke.github.io/framecrumb/readme-svg/) and [copy the README markup](examples/motion/#embed-the-result) for readers who prefer reduced motion. A GIF can be smaller when there is no zoom.
 
 To use your own files, try one of these commands.
 

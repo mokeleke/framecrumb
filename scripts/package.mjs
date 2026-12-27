@@ -16,6 +16,7 @@ import { buildFlashLesson } from './flash-lesson.mjs'
 import { buildVideoLesson } from './video-lesson.mjs'
 import { buildBugReports } from './bug-report.mjs'
 import { buildTraceLesson } from './trace-lesson.mjs'
+import { buildMotionLesson } from './motion-lesson.mjs'
 import { buildReviewLesson } from './review-lesson.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -136,6 +137,7 @@ try {
   await buildZoomLesson(page, release('Framecrumb.html'), site('zoom'))
   await buildVideoLesson(page, site('playwright-video'))
   await buildTraceLesson(page, site('playwright'), release('Framecrumb.html'))
+  await buildMotionLesson(page, site('readme-svg'))
   for (const [lang, lesson] of [
     ['en', 'index.html'],
     ['zh', 'zh.html'],
@@ -383,6 +385,22 @@ assert.equal(
   '322c0fe6a8504728445ba339acc098bee20d6cb02094f04c6c8c9368dd7d87f7',
   'The published copy must match the HTML retrieved from PR #1.',
 )
+await verify(site('readme-svg'), [
+  'index.html',
+  'zh.html',
+  'results.json',
+  'results.zh.json',
+  'demo.svg',
+  'demo.zh.svg',
+  'demo.gif',
+  'demo.zh.gif',
+  'limit-1mb.gif',
+  'limit-1mb.zh.gif',
+  'cuts.svg',
+  'cuts.zh.svg',
+  'cuts.gif',
+  'cuts.zh.gif',
+])
 await verify(site('playwright'), [
   'index.html',
   'zh.html',
@@ -421,6 +439,8 @@ const pages = [
   'playwright-video/zh.html',
   'pull-request/',
   'pull-request/zh.html',
+  'readme-svg/',
+  'readme-svg/zh.html',
   'word/',
   'word/zh.html',
   'zoom/',
@@ -454,6 +474,7 @@ await verify(
     'playwright',
     'playwright-video',
     'pull-request',
+    'readme-svg',
     'word',
     'zoom',
   ],
@@ -461,6 +482,6 @@ await verify(
 await verify(release(''), ['Framecrumb.html', 'framecrumb-cli.tgz', 'SHA256SUMS'])
 assert.deepEqual(await readFile(site('index.html')), await readFile(release('Framecrumb.html')))
 console.log(
-  'Verified the editor tours, recording and trace lessons, script-free comparisons and zoom examples, interactive guides, Word, GIF, PNG and Markdown offline.',
+  'Verified the editor tours, recording and trace lessons, script-free comparisons and zoom examples, interactive guides, Word, GIF, SVG, PNG and Markdown offline.',
 )
 console.log(sum.trim())

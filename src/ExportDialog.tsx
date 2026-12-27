@@ -14,13 +14,14 @@ import {
   Save,
 } from 'lucide-react'
 import { Modal } from './ui'
-import { bilingual, cleanTitle, slug } from './model'
+import { bilingual, slug } from './model'
 import { REPOSITORY, type Guide, type Locale } from './types'
 import { reusableConfig } from './config'
 import { downloadFile } from './images'
-import { literalMarkdown, type Output } from './exports'
+import type { Output } from './exports'
 
-export type GifSettings = {
+export type AnimationSettings = {
+  format: 'gif' | 'svg'
   delayMs: number
   width?: number
   zoom: boolean
@@ -28,7 +29,7 @@ export type GifSettings = {
   maxGifBytes?: number
 }
 
-export type ExportRequest = { gif?: GifSettings; view?: boolean; hideTimes?: boolean }
+export type ExportRequest = { animation?: AnimationSettings; view?: boolean; hideTimes?: boolean }
 
 interface Props {
   guide: Guide
@@ -37,7 +38,7 @@ interface Props {
   changeCredit: (next: boolean) => void
   close: () => void
   report: () => void
-  initialGif?: GifSettings
+  initialAnimation?: AnimationSettings
   initialError?: string
   launch: (type: Output, request?: ExportRequest) => void
 }
@@ -50,31 +51,37 @@ export function ExportDialog({
   close,
   launch,
   report,
-  initialGif,
+  initialAnimation,
   initialError,
 }: Props) {
   const t = bilingual(locale)
-  const [type, setType] = useState<Output | 'config'>(initialGif ? 'gif' : 'html')
+  const [type, setType] = useState<Output | 'config'>(initialAnimation ? 'gif' : 'html')
   const [wordTimes, setWordTimes] = useState(false)
-  const [delay, setDelay] = useState(initialGif?.delayMs ?? 2200)
-  const [width, setWidth] = useState(initialGif?.width ?? 0)
+  const [delay, setDelay] = useState(initialAnimation?.delayMs ?? 2200)
+  const [width, setWidth] = useState(initialAnimation?.width ?? 0)
   const targets = guide.steps.filter((s) => s.pin).length
   const multiple = guide.steps.length > 1
-  const [zoom, setZoom] = useState(!!(initialGif?.zoom || initialGif?.zoomChanges))
-  const [changes, setChanges] = useState(multiple && (!targets || !!initialGif?.zoomChanges))
+  const [format, setFormat] = useState<AnimationSettings['format']>(initialAnimation?.format ?? 'gif')
+  const svg = format === 'svg'
+  const [explicitZoom, setZoom] = useState(
+    initialAnimation && !!(initialAnimation.zoom || initialAnimation.zoomChanges),
+  )
+  const zoom = explicitZoom ?? svg
+  const [changes, setChanges] = useState(multiple && (!targets || !!initialAnimation?.zoomChanges))
   const zoomLabel = changes
     ? t('Zoom in on changes', '放大画面变化')
     : targets
       ? t('Zoom in on hotspots', '放大点击位置')
       : t('Add a hotspot to enable zoom', '添加点击点后可以放大演示')
-  const [limit, setLimit] = useState(initialGif?.maxGifBytes ?? 0)
+  const [limit, setLimit] = useState(initialAnimation?.maxGifBytes ?? 0)
   const [error, setError] = useState(initialError)
-  const gif = {
+  const animation: AnimationSettings = {
+    format,
     delayMs: delay,
     width: width || undefined,
     zoom: zoom && !changes && targets > 0,
     zoomChanges: zoom && changes,
-    maxGifBytes: limit || undefined,
+    maxGifBytes: svg ? undefined : limit || undefined,
   }
   const config = reusableConfig(guide)
   const sources = {
@@ -93,7 +100,8 @@ export function ExportDialog({
   }
   function download() {
     if (type !== 'config') {
-      launch(type, { gif: type === 'gif' ? gif : undefined, hideTimes: type === 'docx' && !wordTimes })
+      if (type === 'gif') launch(format, { animation })
+      else launch(type, { hideTimes: type === 'docx' && !wordTimes })
       return
     }
     const file = new Blob([JSON.stringify(config.recipe, null, 2) + '\n'], { type: 'application/json' })
@@ -125,8 +133,8 @@ export function ExportDialog({
     [
       'gif',
       Film,
-      t('Animated GIF', 'GIF 动图'),
-      t('A looping walkthrough for your README.', '可直接插入 README 的循环演示。'),
+      t('Animated GIF / SVG', 'GIF 动图 / SVG'),
+      t('A looping demo with optional zoom for your README.', '插入 README 的循环演示，可自动放大。'),
     ],
     [
       'sheet',
@@ -187,16 +195,39 @@ export function ExportDialog({
                 <div
                   className="gif-settings"
                   role="group"
-                  aria-label={t('GIF settings', '动图设置')}
+                  aria-label={t('Animation settings', '动图设置')}
                   onChange={() => setError(undefined)}
                 >
+                  <div
+                    className="motion-format"
+                    role="radiogroup"
+                    aria-label={t('Animation format', '动图格式')}
+                  >
+                    {(['gif', 'svg'] as const).map((kind) => (
+                      <label key={kind}>
+                        <input
+                          type="radio"
+                          name="animation-format"
+                          value={kind}
+                          checked={kind === format}
+                          onChange={() => setFormat(kind)}
+                        />
+                        <span>{kind.toUpperCase()}</span>
+                      </label>
+                    ))}
+                    <span>
+                      {svg
+                        ? t('One file for the loop and stills.', '动图与各步静态图共用一个文件。')
+                        : t('Works in most apps.', '适合在常见应用中分享。')}
+                    </span>
+                  </div>
                   <div className="gif-camera">
                     <label className="switch-line gif-zoom">
                       <input
                         type="checkbox"
                         aria-label={zoomLabel}
                         disabled={!targets && !multiple}
-                        checked={gif.zoom || gif.zoomChanges}
+                        checked={animation.zoom || animation.zoomChanges}
                         onChange={(e) => setZoom(e.target.checked)}
                       />
                       {targets && multiple ? t('Zoom in on', '放大') : zoomLabel}
@@ -215,7 +246,7 @@ export function ExportDialog({
                       </select>
                     )}
                   </div>
-                  {gif.zoomChanges && (
+                  {animation.zoomChanges && (
                     <p className="fit-note">
                       {t(
                         'Show each change in the same close-up before and after. Masks apply to every frame. Hotspots stay hidden.',
@@ -223,7 +254,7 @@ export function ExportDialog({
                       )}
                     </p>
                   )}
-                  <div className="gif-options">
+                  <div className={'gif-options' + (svg ? ' svg-options' : '')}>
                     <label>
                       {t('Time per step', '每步时长')}
                       <select value={delay} onChange={(e) => setDelay(+e.target.value)}>
@@ -234,17 +265,19 @@ export function ExportDialog({
                         ))}
                       </select>
                     </label>
-                    <label>
-                      {t('File limit', '体积上限')}
-                      <select value={limit} onChange={(e) => setLimit(+e.target.value)}>
-                        <option value={0}>{t('None', '不限')}</option>
-                        {[1, 2, 5, 10].map((m) => (
-                          <option value={m * 1_000_000} key={m}>
-                            {m} MB
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    {!svg && (
+                      <label>
+                        {t('File limit', '体积上限')}
+                        <select value={limit} onChange={(e) => setLimit(+e.target.value)}>
+                          <option value={0}>{t('None', '不限')}</option>
+                          {[1, 2, 5, 10].map((m) => (
+                            <option value={m * 1_000_000} key={m}>
+                              {m} MB
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     <label>
                       {t('Width', '宽度')}
                       <select value={width} onChange={(e) => setWidth(+e.target.value)}>
@@ -260,6 +293,13 @@ export function ExportDialog({
                   {error ? (
                     <p className="fit-note" role="alert">
                       {error}
+                    </p>
+                  ) : svg ? (
+                    <p className="fit-note">
+                      {t(
+                        'Preview to copy a README snippet. Some apps block SVG files.',
+                        '预览后可复制 README 引用。部分应用不支持 SVG。',
+                      )}
                     </p>
                   ) : limit > 0 ? (
                     <p className="fit-note">
@@ -315,9 +355,9 @@ export function ExportDialog({
           <button
             className="button gif-test"
             type="button"
-            onClick={() => launch('gif', { gif, view: true })}
+            onClick={() => launch(format, { animation, view: true })}
           >
-            {t('Preview GIF', '预览 GIF')}
+            {svg ? t('Preview SVG', '预览 SVG') : t('Preview GIF', '预览 GIF')}
           </button>
         )}
         <button type="button" className="button" onClick={close}>
@@ -326,147 +366,6 @@ export function ExportDialog({
         <button type="button" className="button primary" onClick={download}>
           <Download size={17} />
           {t('Download', '下载')}
-        </button>
-      </div>
-    </Modal>
-  )
-}
-
-export function GifPreview({
-  locale,
-  file,
-  filename,
-  title,
-  closeups,
-  hint,
-  adjust,
-  close,
-  save,
-}: {
-  locale: Locale
-  file: Blob
-  filename: string
-  title: string
-  closeups?: number
-  hint?: string
-  adjust?: () => void
-  close: () => void
-  save: () => void
-}) {
-  const t = bilingual(locale)
-  const [url, setUrl] = useState('')
-  const [still, setStill] = useState('')
-  const [playing, play] = useState(true)
-  const [size, resize] = useState('')
-  const byteCount = file.size.toLocaleString(locale) + t(' bytes', ' 字节')
-  const fileSize =
-    file.size < 1000
-      ? byteCount
-      : file.size < 1_000_000
-        ? (file.size / 1000).toFixed(1) + ' kB'
-        : (file.size / 1_000_000).toFixed(2) + ' MB'
-  const [copied, setCopied] = useState<'idle' | 'ok' | 'manual'>('idle')
-  const alt = literalMarkdown(cleanTitle(title, locale).replace(/\s+/g, ' '))
-  const snippet = `![${alt}](./${filename})`
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(snippet)
-      setCopied('ok')
-    } catch {
-      setCopied('manual')
-    }
-  }
-  useEffect(() => {
-    if (!playing) {
-      setUrl('')
-      return
-    }
-    const src = URL.createObjectURL(file)
-    setUrl(src)
-    return () => URL.revokeObjectURL(src)
-  }, [file, playing])
-  return (
-    <Modal locale={locale} title={t('GIF preview', 'GIF 预览')} className="gif-preview" close={close}>
-      <div className="gif-stage">
-        {(url || still) && (
-          <img
-            alt={t('Exported walkthrough', '导出的步骤演示')}
-            src={playing && url ? url : still}
-            onLoad={(e) => {
-              const image = e.currentTarget
-              if (!playing || still) return
-              const canvas = document.createElement('canvas')
-              canvas.width = image.naturalWidth
-              canvas.height = image.naturalHeight
-              resize(canvas.width + ' × ' + canvas.height)
-              const ctx = canvas.getContext('2d')
-              if (ctx) {
-                ctx.drawImage(image, 0, 0)
-                setStill(canvas.toDataURL('image/png'))
-              }
-              canvas.width = 0
-            }}
-          />
-        )}
-      </div>
-      <div className="gif-meta">
-        <span title={byteCount}>
-          {size} · {fileSize}
-        </span>
-        <button type="button" className="text-button" disabled={!still} onClick={() => play(!playing)}>
-          {playing ? t('Show first frame', '查看首帧') : t('Play again', '重新播放')}
-        </button>
-        <button type="button" className="text-button" onClick={copy}>
-          {t('Copy Markdown', '复制 Markdown')}
-        </button>
-      </div>
-      {closeups !== undefined && (
-        <p className="gif-tip">
-          {closeups
-            ? t(
-                closeups === 1 ? 'Zoomed in on one change.' : `Zoomed in on ${closeups} changes.`,
-                `已放大 ${closeups} 次画面变化。`,
-              )
-            : t(
-                'No isolated change found. This GIF keeps the full view.',
-                '未找到集中的变化，这张动图保留了全景。',
-              )}
-        </p>
-      )}
-      {hint && <p className="gif-tip">{hint}</p>}
-      {adjust && file.size > 10_000_000 && (
-        <p className="gif-tip">
-          {t(
-            'Choose Adjust settings and set a file limit for a smaller GIF.',
-            '想缩小动图，请点击“调整设置”，选择体积上限。',
-          )}
-        </p>
-      )}
-      <div role="status">
-        {copied !== 'idle' && (
-          <div className="gif-tip">
-            {copied === 'manual' ? (
-              <label>
-                {t('Copy the image link below.', '请手动复制下方的图片引用。')}
-                <input readOnly value={snippet} onFocus={(e) => e.currentTarget.select()} />
-              </label>
-            ) : (
-              t('Markdown copied. ', '已复制 Markdown。')
-            )}
-            {t(
-              'Save the GIF beside your README. Update the link if you rename the file.',
-              '把 GIF 放在 README 同一目录。改名后请同步修改引用。',
-            )}
-          </div>
-        )}
-      </div>
-      <div className="dialog-actions">
-        <button type="button" className="button" onClick={adjust ?? close}>
-          {adjust ? t('Adjust settings', '调整设置') : t('Back to report', '返回报告')}
-        </button>
-        <button type="button" className="button primary" onClick={save}>
-          <Download size={16} />
-          {t('Download GIF', '下载 GIF')}
         </button>
       </div>
     </Modal>

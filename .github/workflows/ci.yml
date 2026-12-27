@@ -93,12 +93,14 @@ jobs:
           report: |
             .local/review.html
             .local/review.png
-      - name: Turn an offline Playwright trace into a zoom GIF
+      - name: Turn an offline Playwright trace into a zoom GIF and SVG
         uses: ./
         with:
           input: examples/playwright/checklist.zip
           config: examples/playwright/steps.json
-          output: .local/checklist.gif
+          output: |
+            .local/checklist.gif
+            .local/checklist.svg
           zoom: 'true'
           max_gif_mb: '1'
           mode: write
@@ -108,11 +110,13 @@ jobs:
           input: |
             examples/compare/before.png
             examples/compare/after.png
-          output: .local/changes.gif
+          output: |
+            .local/changes.gif
+            .local/changes.svg
           zoom_changes: 'true'
           max_gif_mb: '1'
           mode: write
-      - name: Check the generated GIF signatures and dimensions
+      - name: Verify GIF budgets and SVG motion and stills
         run: |
           node --input-type=module <<'JS'
           import { readFileSync } from 'node:fs'
@@ -126,6 +130,13 @@ jobs:
             if (name === 'checklist') assert.ok(width < 960)
             assert.ok(gif.readUInt16LE(8) >= 240)
             assert.equal(gif.at(-1), 0x3b)
+            const svg = readFileSync('.local/' + name + '.svg', 'utf8')
+            assert.match(svg, /^<svg /)
+            assert.match(svg, /<animateTransform /)
+            assert.equal(svg.match(/<image /g)?.length, name === 'checklist' ? 4 : 2)
+            assert.match(svg, /id="step-2"/)
+            assert.match(svg, /id="still"/)
+            assert.doesNotMatch(svg, /<script|<foreignObject|href="https?:/)
           }
           JS
       - name: Verify clean comparison reports

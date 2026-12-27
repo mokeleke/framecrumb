@@ -209,24 +209,32 @@ function integration() {
   const demo = {
     input: 'checklist.zip',
     config: 'steps.json',
-    output: 'demo.gif',
+    output: 'demo.gif\ndemo.svg',
     zoom: 'true',
     max_gif_mb: '1',
   }
   run({ ...demo, mode: 'write' })
   const gif = readFileSync(file('demo.gif'))
+  const svg = read('demo.svg')
+  assert.match(svg, /^<svg /)
+  assert.match(svg, /<animateTransform /)
+  assert.match(svg, /id="step-4"/)
+  assert.equal(svg.match(/<image /g)?.length, 4)
   assert.equal(gif.toString('ascii', 0, 3), 'GIF')
   assert.ok(gif.length <= 1_000_000 && gif.readUInt16LE(6) >= 320 && gif.readUInt16LE(6) < 960)
   run({ ...demo, zoom: 'false' }, /Missing or outdated output files/)
   assert.deepEqual(readFileSync(file('demo.gif')), gif)
-  const changes = { ...demo, zoom: 'false', zoom_changes: 'true', output: 'changes.gif' }
+  assert.equal(read('demo.svg'), svg)
+  const changes = { ...demo, zoom: 'false', zoom_changes: 'true', output: 'changes.gif\nchanges.svg' }
   run({ ...changes, mode: 'write' })
   const auto = readFileSync(file('changes.gif'))
   assert.equal(auto.toString('ascii', 0, 3), 'GIF')
   assert.ok(auto.length <= 1_000_000)
   assert.notDeepEqual(auto, gif)
+  assert.notEqual(read('changes.svg'), svg)
+  assert.equal(read('changes.svg').match(/<image /g)?.length, 4)
   run(changes)
-  console.log('Recreated a GIF with zoom_changes in a clean project.')
+  console.log('Recreated a GIF and SVG with zoom_changes in a clean project.')
   console.log('Checked that the zoom option changes the test GIF without rewriting it in check mode.')
   assert.equal(read('package.json'), manifest)
   assert.equal(read('node_modules/keep.txt'), 'preserve me')

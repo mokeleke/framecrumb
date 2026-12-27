@@ -1,6 +1,6 @@
 ---
 name: framecrumb
-description: Turn a local Playwright trace, recording or screenshots into an illustrated README, interactive HTML guide, PNG step sheet or GIF. Extract brief UI changes from a bug recording, compare two versions of a UI, or refresh and check visual instructions.
+description: Turn a local Playwright trace, recording or screenshots into an illustrated README, interactive HTML guide, PNG step sheet, animated SVG or GIF. Extract brief UI changes from a bug recording, compare two versions of a UI, or refresh and check visual instructions.
 license: MIT
 ---
 
@@ -58,6 +58,7 @@ Inspect the whole HTML report. The PNG summarizes at most six changes. Outlines 
 ## Deliver only the requested files
 
 - For a GIF that zooms toward the recorded clicks, use `--zoom -o demo.gif --no-timestamps`. Confirm at least one hotspot and allow 1,000 ms or more per step. For a whole-MB limit, use `--max-gif-mb N` (1–100). Inspect the motion, text readability and file size. If the export cannot fit, report that and keep the requested limit. To embed the GIF, use a path relative to the Markdown file and a short description of the task.
+- For a README loop with reusable stills, use `--zoom -o demo.svg` when there are hotspots, or `--zoom-changes` for localized changes. For a still, use `./demo.svg#step-2` as the Markdown image path and describe the step in the alt text. For the loop, add a `<picture>` source with `media="(prefers-reduced-motion: reduce)"` and `srcset="./demo.svg#still"` before the `<img>`. Verify every step, including ones hidden by a fragment link. Use GIF or PNG when the destination blocks SVG.
 - For an editable Word handout, use `--no-timestamps -o guide.docx`. If the user supplied one line per step, pass a reviewed `.txt` or `.md` file with `--instructions`. Confirm the order, inspect the rendered pages and keep any hand-edited copy separate. Use `--no-credit` to omit the footer link.
 - Supply `-o guide.html` for a standalone interactive walkthrough, `-o guide.md` for Markdown plus `guide.assets/`, `-o guide.gif` for a short loop, `-o steps.png` for a sheet or `-o guide.crumb` to continue editing locally. Multiple `-o` flags share the same frames.
 - For an existing README, place one pair of markers on separate lines around the section the user wants generated. Keep surrounding content intact. A level 2–5 heading directly above the markers names the guide. Review any leftover numbered images before sharing the directory.

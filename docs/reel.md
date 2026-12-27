@@ -1,4 +1,4 @@
-# GIF and PNG exports
+# GIF, SVG and PNG exports
 
 Use a GIF to walk through a short task in a README. Use a PNG sheet when someone needs to compare several steps at once, such as in a bug report. Include a text description or link to the Markdown version for readers who cannot see the images.
 
@@ -8,6 +8,21 @@ Use a GIF to walk through a short task in a README. Use a PNG sheet when someone
 - Check every frame for private information. Apply a solid mask on each affected step and check titles and notes separately.
 - A time next to a step points into the source recording. It has no effect on playback speed. Still images have no timestamp.
 - Remove unnecessary steps before exporting. [GitHub limits images and GIFs attached to issues and comments to 10 MB](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files). Dense photos or many steps can exceed that limit.
+
+## Use a single SVG in a README
+
+[Open the sample export](https://mokeleke.github.io/framecrumb/?lang=en&demo=svg).
+For your own steps, choose **Export → Animated GIF / SVG → SVG**.
+Choose whether to zoom, set the time and width, then select **Preview SVG**.
+
+- Select **Animation** and **Copy Markdown**. The snippet includes a `<picture>` element that shows a still when the browser requests reduced motion.
+- Select a step and copy again. The image path will point to a still such as `./demo.svg#step-4`.
+- Download the SVG and save it next to your README. The download always contains all steps. Review masks and captions for every step before publishing, even when sharing a link to just one.
+
+[See a working README](../examples/motion/) or [compare six exports of the same guide](https://mokeleke.github.io/framecrumb/readme-svg/).
+An SVG stores one freshly rendered raster per step. The browser moves the camera with SVG animation. Labels are painted into the image, so include text instructions for accessibility.
+Viewers that block SVG or drop URL fragments may need a GIF or PNGs.
+The GIF file size limit does not apply to SVG.
 
 ## Zoom in on a change
 
@@ -27,7 +42,7 @@ a resize or a broad change can leave the view wide. This works best on a
 stationary window. For precise control, [place a hotspot](#zoom-in-on-a-click).
 
 In this mode, masks from every selected step cover the same locations
-throughout the GIF. Hotspot dots are hidden. Text and notes from an ordinary
+throughout the GIF or SVG. Hotspot dots are hidden. Text and notes from an ordinary
 guide may still be visible. Check them separately. The [bug report shortcut](bug-reports.md#share-a-short-loop)
 excludes private notes. Both routes animate stills. Timestamps mark the
 source recording and the GIF carries no sound.
@@ -77,10 +92,10 @@ outputs. Use `--max-gif-mb 1` or the [Action input](action.md#inputs)
 
 ## Browser API
 
-Import `makeGif` or `makeSheet` from `src/reel/index.ts`. Both take an ordered array of 1–48 `ReelFrame` objects and a `ReelOptions` object. They resolve to a local `Blob`. The caller handles downloads and owns any input object URLs.
+Import `makeGif`, `makeSvg` or `makeSheet` from `src/reel/index.ts`. All take an ordered array of 1–48 `ReelFrame` objects and a `ReelOptions` object. They resolve to a local `Blob`. The caller handles downloads and owns any input object URLs.
 
 Pass flattened images with all masks and marks already rendered. For a regular
-GIF or sheet, render any desired pins into the input pixels too. For a hotspot zoom GIF,
+GIF, SVG or sheet, render any desired pins into the input pixels too. For a hotspot zoom animation,
 omit the drawn pins and set `frame.pin` to normalized `{ x, y }` coordinates
 between 0 and 1 on the masked image. At least one frame needs a pin.
 The exporter never opens the original recording.
@@ -89,8 +104,8 @@ The exporter never opens the original recording.
 | --- | --- |
 | `title`, `locale` | Header and fallback captions. The locale is `en` or `zh`. |
 | `credit` | Set to `false` to omit the Framecrumb logo and wordmark. |
-| `delayMs` | GIF only. The default is 2,200 ms per step. The GIF format rounds to 10 ms. |
-| `zoom` | GIF only. Defaults to `false`. Uses `frame.pin` as the target. Requires 1,000–60,000 ms per step. |
+| `delayMs` | GIF and SVG. The default is 2,200 ms per step, rounded to 10 ms. |
+| `zoom` | GIF and SVG. Defaults to `false`. Uses `frame.pin` as the target. Requires 1,000–60,000 ms per step. |
 | `maxGifBytes` | GIF only. Optional positive integer limit in bytes. A failed fit rejects with `GifSizeError`. |
 | `width` | Preferred output width in pixels. Large exports are scaled down to fit memory limits. |
 | `signal`, `onProgress` | Optional abort signal and callback receiving a fraction from 0 to 1. |
@@ -103,4 +118,4 @@ keep the animation within 96 million sampled pixels. These bounds control
 rendering work. File size varies with image content. A GIF has a limited
 palette, so fine gradients can show bands. The PNG preserves more color detail.
 
-The focused tests are `tests/reel.test.ts`, `tests/reel.spec.ts`, `tests/zoom.test.ts`, `tests/zoom.spec.ts`, `tests/change-zoom.test.ts`, `tests/change-zoom.spec.ts`, `tests/fit.test.ts` and `tests/fit.spec.ts`. The browser tests decode exported files, including individual GIF frames, and check masked pixels, timing, looping, cancellation, local inputs and the maximum step count.
+The focused tests are `tests/reel.test.ts`, `tests/reel.spec.ts`, `tests/svg.test.ts`, `tests/svg.spec.ts`, `tests/zoom.test.ts`, `tests/zoom.spec.ts`, `tests/change-zoom.test.ts`, `tests/change-zoom.spec.ts`, `tests/fit.test.ts` and `tests/fit.spec.ts`. The browser tests decode exported files, including individual GIF frames, and check masked pixels, timing, looping, cancellation, local inputs and the maximum step count.

@@ -24,7 +24,8 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react'
-import { ExportDialog, GifPreview, Preview, type GifSettings, type ExportRequest } from './ExportDialog'
+import { AnimationPreview } from './AnimationPreview'
+import { ExportDialog, Preview, type AnimationSettings, type ExportRequest } from './ExportDialog'
 import { ReportDialog } from './moment/ReportDialog'
 import { blankDraft } from './moment/summary'
 import { Frames } from './Frames'
@@ -84,13 +85,21 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
     | 'captions'
     | 'outline'
     | 'outline-example'
-    | { gif: GifSettings; error?: string }
+    | { animation: AnimationSettings; error?: string }
     | null
-  >(session.initialOutline ? 'outline-example' : null)
+  >(
+    session.initialOutline
+      ? 'outline-example'
+      : session.initialSvg
+        ? {
+            animation: { format: 'svg', width: 800, delayMs: 1600, zoom: true },
+          }
+        : null,
+  )
   const [preview, setPreview] = useState<{
     file: Blob
     name: string
-    gif?: GifSettings
+    animation?: AnimationSettings
     closeups?: number
   } | null>(null)
   const [credit, setCredit] = useState(session.reportCredit ?? true)
@@ -177,7 +186,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
       ),
     })
   }
-  function output(type: Output, { gif, view, hideTimes }: ExportRequest = {}) {
+  function output(type: Output, { animation, view, hideTimes }: ExportRequest = {}) {
     setPanel(null)
     const label = view
       ? t('Building preview', '正在生成预览')
@@ -191,18 +200,18 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
         credit,
         signal,
         onProgress,
-        ...gif,
+        ...animation,
         preciseTimes,
         hideTimes,
       }).catch((error: unknown) => {
-        if (!(error instanceof GifSizeError) || !gif) throw error
-        if (!signal.aborted) setPanel({ gif, error: error.message })
+        if (!(error instanceof GifSizeError) || !animation) throw error
+        if (!signal.aborted) setPanel({ animation, error: error.message })
         return null
       })
       signal.throwIfAborted()
       if (!result) return
       if (view) {
-        setPreview({ ...result, gif })
+        setPreview({ ...result, animation })
         return
       }
       downloadFile(result.file, result.name)
@@ -650,7 +659,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
       )}
       {(panel === 'export' || (panel && typeof panel === 'object')) && (
         <ExportDialog
-          initialGif={panel === 'export' ? undefined : panel.gif}
+          initialAnimation={panel === 'export' ? undefined : panel.animation}
           initialError={panel === 'export' ? undefined : panel.error}
           report={() => setPanel('report')}
           guide={guide}
@@ -687,16 +696,21 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
           </div>
         </Modal>
       )}
-      {preview?.gif ? (
-        <GifPreview
+      {preview?.animation ? (
+        <AnimationPreview
           file={preview.file}
           filename={preview.name}
+          stillTitles={
+            preview.animation.format === 'svg'
+              ? guide.steps.map((s, i) => stepTitle(s, i, locale))
+              : undefined
+          }
           closeups={preview.closeups}
           title={guide.title}
           locale={locale}
           close={() => setPreview(null)}
           adjust={() => {
-            if (preview.gif) setPanel({ gif: preview.gif })
+            if (preview.animation) setPanel({ animation: preview.animation })
             setPreview(null)
           }}
           save={() => downloadFile(preview.file, preview.name)}

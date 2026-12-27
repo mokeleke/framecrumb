@@ -34,6 +34,7 @@ export function recordingHead({
   width = 1664,
   height,
   alt,
+  scriptHash,
 }) {
   const t = (en, zh) => (lang === 'en' ? en : zh)
   return `<!doctype html>
@@ -41,7 +42,7 @@ export function recordingHead({
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' file: data:; media-src 'self' file:; font-src data:; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' file: data:; media-src 'self' file:; font-src data:; style-src 'unsafe-inline'${scriptHash ? "; script-src 'sha256-" + scriptHash + "'" : ''}">
 <meta name="referrer" content="no-referrer">
 <title>${title} · Framecrumb</title>
 <meta name="description" content="${description}">
@@ -49,7 +50,7 @@ export function recordingHead({
 <meta property="og:title" content="${title} · Framecrumb">
 <meta property="og:description" content="${description}">
 <meta property="og:url" content="${site}${t('', 'zh.html')}">
-<meta property="og:image" content="${site}${png}">
+<meta property="og:image" content="${new URL(png, site).href}">
 <meta property="og:image:width" content="${width}">
 <meta property="og:image:height" content="${height}">
 <meta property="og:image:alt" content="${alt}">

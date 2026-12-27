@@ -7,7 +7,7 @@
 
 [![从一段任务清单录屏中提取五步，添加点击点，批量遮挡项目名，再预览导出的指南](docs/assets/walkthrough.gif)](https://mokeleke.github.io/framecrumb/?lang=zh&demo=recording)
 
-**[对照原片和五步指南](https://mokeleke.github.io/framecrumb/learn/zh.html)** · **[把 Playwright 测试变成 README 动图](https://mokeleke.github.io/framecrumb/playwright/zh.html)** · **[把两张截图做成自动放大的动图](https://mokeleke.github.io/framecrumb/zoom/zh.html)**
+**[对照原片和五步指南](https://mokeleke.github.io/framecrumb/learn/zh.html)** · **[用一个 SVG 分享动图和截图](https://mokeleke.github.io/framecrumb/readme-svg/zh.html)** · **[把两张截图做成自动放大的动图](https://mokeleke.github.io/framecrumb/zoom/zh.html)**
 
 *动图取自实际界面，突出显示了鼠标并缩短了等待时间。可以[下载原始示例录屏和中文字幕](examples/recording/)。*
 
@@ -32,6 +32,7 @@
 | 教同事完成一个操作 | 带点击点的单文件 HTML | [跟着交互教程操作](https://mokeleke.github.io/framecrumb/examples/first-guide.zh.html) |
 | 交给同事继续修改 | Word 文档，可改标题和说明，截图嵌入文档 | [翻看四步示例](https://mokeleke.github.io/framecrumb/word/zh.html) · [下载 .docx](https://mokeleke.github.io/framecrumb/word/checklist.zh.docx) |
 | 维护项目文档 | Markdown 和编号 PNG 截图 | [直接看 README](examples/playwright/README.md) · [下载 ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
+| 在 README 里复用动图和单步截图 | 一个 SVG 文件。用 `demo.svg#step-2` 引用第二步截图 | [试用 SVG 导出](https://mokeleke.github.io/framecrumb/?lang=zh&demo=svg) · [在 GitHub 查看效果](examples/motion/) |
 | 在项目首页展示功能 | 可放大点击位置或变化区域、限制体积的 GIF，附 Markdown 引用 | [编辑测试样例](https://mokeleke.github.io/framecrumb/?lang=zh&demo=trace) · [看动图](https://mokeleke.github.io/framecrumb/playwright/demo.zh.gif) |
 | 给开发者或编程助手说明问题 | 最多 6 个带时间的画面，局部变化可放大，附 Markdown 报告 | [找出两处闪烁](https://mokeleke.github.io/framecrumb/find-flash/zh.html) · [检查指定时间](https://mokeleke.github.io/framecrumb/bug-report/zh.html) |
 | 分享完整操作流程 | 一张按顺序排好的 PNG 长图 | [看长图](https://mokeleke.github.io/framecrumb/examples/steps.png) |
@@ -98,11 +99,13 @@ npx playwright install chromium
 node examples/playwright/run.mjs --verify
 ```
 
-最后一条命令会录制两次本地任务清单，检查两份文档是否一致。在同一目录运行下面这条命令，就能用[仓库自带的测试样例](examples/playwright/)生成一张 8.8 秒的中文讲解动图。
+最后一条命令会录制两次本地任务清单，检查两份文档是否一致。在同一目录运行下面这条命令，就能用[仓库自带的测试样例](examples/playwright/)生成同一段 8.8 秒中文演示的 GIF 和 SVG。
 
 ```sh
-node bin/framecrumb.mjs examples/playwright/checklist.zip --config examples/playwright/steps.zh.json --locale zh --zoom --width 800 --no-timestamps -o demo.gif
+node bin/framecrumb.mjs examples/playwright/checklist.zip --config examples/playwright/steps.zh.json --locale zh --zoom --width 800 --no-timestamps -o demo.gif -o demo.svg
 ```
+
+放大演示的 SVG 每步只保存一张图，由浏览器完成缩放和平移。可以[对比两种格式的实际体积](https://mokeleke.github.io/framecrumb/readme-svg/zh.html)，也可以[复制 README 引用](examples/motion/#embed-the-result)，为开启“减少动态效果”的读者显示静态图。只切换步骤时，GIF 可能更小。
 
 使用自己的素材时，可以参考下面的命令。
 

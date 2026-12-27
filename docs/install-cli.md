@@ -1,7 +1,7 @@
 # Install the Framecrumb CLI
 
 Convert a Playwright trace, a screen recording or an ordered set of screenshots
-into an interactive guide. Check a README in CI or generate Word, Markdown, GIF,
+into an interactive guide. Check a README in CI or generate Word, Markdown, GIF, SVG,
 PNG and editable project files from the same source.
 
 ## Install from a GitHub Release
@@ -13,7 +13,7 @@ release, check the [latest published version](https://github.com/mokeleke/framec
 and use its tag in the URL below.
 
 ```sh
-npm install --save-dev --ignore-scripts https://github.com/mokeleke/framecrumb/releases/download/v1.9.0/framecrumb-cli.tgz
+npm install --save-dev --ignore-scripts https://github.com/mokeleke/framecrumb/releases/download/v1.10.0/framecrumb-cli.tgz
 npm exec --offline -- framecrumb --version
 ```
 
@@ -70,7 +70,7 @@ npm exec --offline -- framecrumb 01.png 02.png --title "Quick start" -o guide.ht
 npm exec --offline -- framecrumb demo.webm --captions demo.srt --title "Quick tour" -o demo.html
 npm exec --offline -- framecrumb trace.zip --no-timestamps -o tour.md -o tour.gif
 npm exec --offline -- framecrumb trace.zip --no-timestamps -o tour.md --check
-npm exec --offline -- framecrumb trace.zip --zoom --width 800 --no-timestamps -o demo.gif
+npm exec --offline -- framecrumb trace.zip --zoom --width 800 --no-timestamps -o demo.gif -o demo.svg
 ```
 
 If you already have a checklist, save two lines of instructions in `tasks.md`

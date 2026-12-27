@@ -297,6 +297,9 @@ export function Home({
               <a className="text-button" href={'./word/' + (locale === 'zh' ? 'zh.html' : '')}>
                 {t('Screenshots to Word', '截图转 Word 手册')}
               </a>
+              <a className="text-button" href={'./readme-svg/' + (locale === 'zh' ? 'zh.html' : '')}>
+                {t('One SVG for a README', '用一个 SVG 分享动图和截图')}
+              </a>
               <a className="text-button" href={'./zoom/' + (locale === 'zh' ? 'zh.html' : '')}>
                 {t('Auto-zoom a GIF', '自动放大变化，做成动图')}
               </a>
