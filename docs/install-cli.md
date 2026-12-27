@@ -6,7 +6,22 @@ PNG and editable project files from the same source.
 
 ## Install from a GitHub Release
 
-Use Node.js 22.19 or newer and npm. Download `framecrumb-cli.tgz` and
+Use Node.js 22.19 or newer and npm. From your own project folder you can
+[install a pinned release URL](https://docs.npmjs.com/cli/v11/commands/npm-install/)
+and record it in your lockfile.
+
+```sh
+npm install --save-dev --ignore-scripts https://github.com/mokeleke/framecrumb/releases/download/v1.5.0/framecrumb-cli.tgz
+npm exec --offline -- framecrumb --version
+```
+
+Keep the lockfile for repeat installations. If you already have a matching
+browser, [try a guide](https://github.com/mokeleke/framecrumb/blob/main/docs/install-cli.md#make-a-guide).
+Otherwise install Chromium as described below.
+
+### Verify a downloaded archive first
+
+Alternatively, download `framecrumb-cli.tgz` and
 `SHA256SUMS` from the **same** [Framecrumb release](https://github.com/mokeleke/framecrumb/releases).
 Compare the archive's SHA-256 with its entry in `SHA256SUMS`. Use
 `sha256sum framecrumb-cli.tgz` on Linux, `shasum -a 256 framecrumb-cli.tgz`

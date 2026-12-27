@@ -32,7 +32,7 @@
 | 在项目首页展示功能 | 可放大点击位置、设置体积上限的 GIF，附 Markdown 引用 | [编辑测试样例](https://mokeleke.github.io/framecrumb/?lang=zh&demo=trace) · [看动图](https://mokeleke.github.io/framecrumb/playwright/demo.zh.gif) |
 | 给开发者或编程助手说明问题 | 最多 6 个带时间的画面，局部变化可放大，附 Markdown 报告 | [看开关自动复原的例子](https://mokeleke.github.io/framecrumb/bug-report/zh.html) |
 | 分享完整操作流程 | 一张按顺序排好的 PNG 长图 | [看长图](https://mokeleke.github.io/framecrumb/examples/steps.png) |
-| 在 PR 里说明界面改了哪里 | 新旧对照 PNG 或无脚本的 HTML 报告 | [看报告](https://mokeleke.github.io/framecrumb/examples/review.zh.html) · [看对照图](https://mokeleke.github.io/framecrumb/examples/review.zh.png) |
+| 在 PR 里说明界面改了哪里 | 新旧对照 PNG 或无脚本的 HTML 报告 | [同步放大两侧变化](https://mokeleke.github.io/framecrumb/pull-request/zh.html) · [在 PR 中附上报告](docs/pr-artifacts.md) |
 
 关闭页面前，记得保存 **`.crumb` 可编辑项目**。项目文件保留选中的截图、文字和标记，遮挡会永久写入图片。如果还要补帧，请另存原始录屏。
 
@@ -61,7 +61,7 @@ await tour.capture('确认完成状态')
 await tour.save(testInfo.outputPath('tour.crumb'))
 ```
 
-[完整测试代码](tests/readme-tour.spec.ts) · [安装、遮挡字段和生成动图](examples/capture/) · [直接导入已有的跟踪文件](docs/traces.md)
+[从 GitHub 安装](docs/install-cli.md#install-from-a-github-release) · [完整测试代码](tests/readme-tour.spec.ts) · [安装、遮挡字段和生成动图](examples/capture/) · [直接导入已有的跟踪文件](docs/traces.md)
 
 ## 界面改版后，复用旧教程
 

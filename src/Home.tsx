@@ -298,6 +298,9 @@ export function Home({
               <a className="text-button" href={'./playwright/' + (locale === 'zh' ? 'zh.html' : '')}>
                 {t('From test to README', '从测试生成 README')}
               </a>
+              <a className="text-button" href={'./pull-request/' + (locale === 'zh' ? 'zh.html' : '')}>
+                {t('Before and after in a PR', '在 PR 中对比改动')}
+              </a>
             </>
           )}
         </nav>

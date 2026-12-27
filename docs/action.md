@@ -133,6 +133,10 @@ The action rejects parent traversal, absolute paths, paths resolving outside
 the workspace and protected locations such as `.git`, `.github/workflows` and
 `node_modules`.
 
+## Share a report after review
+
+For a side-by-side comparison, [inspect the generated report](pr-artifacts.md) before sharing it. The HTML holds both screenshots. A GitHub pull request artifact is a separate, optional publication step. The examples here do not post reports or grant write access.
+
 ## Runner and privacy
 
 Use [Ubuntu 24.04](https://github.com/actions/runner-images/blob/main/images/ubuntu/Ubuntu2404-Readme.md)

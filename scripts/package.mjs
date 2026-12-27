@@ -12,6 +12,7 @@ import { buildFirstGuide } from './first-guide.mjs'
 import { buildLesson } from './learn.mjs'
 import { buildBugReports } from './bug-report.mjs'
 import { buildTraceLesson } from './trace-lesson.mjs'
+import { buildReviewLesson } from './review-lesson.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const dist = (path) => resolve(root, 'dist', path)
@@ -69,6 +70,7 @@ for (const [locale, suffix, title] of [
   assert.equal((await readFile(site(base + '.png'))).readUInt32BE(0), 0x89504e47)
 }
 
+await buildReviewLesson(site('pull-request'))
 const browser = await chromium.launch()
 try {
   const context = await browser.newContext({ locale: 'en-US', offline: true, acceptDownloads: true })
@@ -165,7 +167,16 @@ try {
     assert.match(await review.locator('details pre').textContent(), /00:01\.250/)
     await review.locator('summary').click()
     assert.ok(await review.locator('details pre').isVisible())
-    await review.goto(url(site('examples/review' + suffix + '.html')))
+    await review.goto(url(site('pull-request/' + (suffix ? 'zh.html' : 'index.html'))))
+    const sample = review.locator('.actual-report')
+    assert.equal(await sample.getByRole('radio').count(), 2)
+    assert.equal(await sample.locator('.region').count(), 2)
+    const before = await sample.locator('img').first().boundingBox()
+    await sample.getByRole('radio').last().check()
+    const close = await sample.locator('img').first().boundingBox()
+    assert.ok(close.width > before.width * 2)
+    await review.locator('.quiet').click()
+    assert.ok(review.url().endsWith('/examples/review' + suffix + '.html'))
     assert.equal(await review.locator('article img').count(), 2)
     assert.ok(
       await review
@@ -175,6 +186,9 @@ try {
     const boxes = review.locator('.region')
     assert.equal(await boxes.count(), 2)
     assert.ok(await boxes.first().isVisible())
+    const full = await boxes.last().boundingBox()
+    await review.getByRole('radio').last().check()
+    assert.ok((await boxes.last().boundingBox()).width > full.width * 2)
     await review.locator('input[type=checkbox]').uncheck()
     assert.ok(await boxes.first().isHidden())
   }
@@ -233,6 +247,7 @@ await verify(site('bug-report'), [
   'report.zip',
   'report.zh.zip',
 ])
+await verify(site('pull-request'), ['index.html', 'zh.html', 'before.png', 'after.png'])
 await verify(site('playwright'), [
   'index.html',
   'zh.html',
@@ -265,6 +280,8 @@ const pages = [
   'bug-report/zh.html',
   'playwright/',
   'playwright/zh.html',
+  'pull-request/',
+  'pull-request/zh.html',
 ]
 for (const path of pages) {
   const doc = await readFile(site(path.endsWith('.html') ? path : path + 'index.html'), 'utf8')
@@ -286,7 +303,7 @@ await writeFile(
 await verify(
   site(''),
   ['index.html', 'social.png', 'sitemap.xml'],
-  ['bug-report', 'examples', 'learn', 'playwright'],
+  ['bug-report', 'examples', 'learn', 'playwright', 'pull-request'],
 )
 await verify(release(''), ['Framecrumb.html', 'framecrumb-cli.tgz', 'SHA256SUMS'])
 assert.deepEqual(await readFile(site('index.html')), await readFile(release('Framecrumb.html')))

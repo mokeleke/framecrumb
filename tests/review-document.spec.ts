@@ -122,6 +122,112 @@ test('offline report jumps and toggles overlays without scripts, with honest one
   expect(requests).toEqual([])
 })
 
+test('the no-script close-up uses the same pixels on both sides and prints the whole view', async ({
+  page,
+}, info) => {
+  const before = await shot(page, 1)
+  const after = await shot(page, 1, true)
+  const split = {
+    ...pair({ ...before, index: 2 }, { ...after, index: 2 }),
+    title: 'Changes at opposite corners',
+    regions: [
+      { x: 0.01, y: 0.01, w: 0.06, h: 0.06 },
+      { x: 0.9, y: 0.9, w: 0.09, h: 0.08 },
+    ],
+  }
+  await page.setViewportSize({ width: 720, height: 840 })
+  const html = await open(page, info, { ...base, items: [pair(before, after), split] })
+  expect(html).not.toMatch(/<script\b/i)
+  expect(html.match(/data:image\/png;base64,/g)).toHaveLength(4)
+  const articles = page.getByRole('article')
+  const article = articles.first(),
+    other = articles.last()
+  const full = article.getByRole('radio', { name: 'Full view' })
+  const focus = article.getByRole('radio', { name: /Zoom to changes/ })
+  const frame = async () =>
+    article.locator('.screen').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const bounds = node.getBoundingClientRect()
+        const image = node.querySelector('img')!.getBoundingClientRect()
+        return [
+          image.width / bounds.width,
+          (bounds.x - image.x) / image.width,
+          (bounds.y - image.y) / image.height,
+        ]
+      }),
+    )
+  await expect(full).toBeChecked()
+  const box = article.locator('.region')
+  const small = await box.boundingBox()
+  await full.press('ArrowRight')
+  await expect(focus).toBeChecked()
+  const zoom = await frame()
+  expect(zoom[0][0]).toBeGreaterThan(2)
+  expect(zoom[0][1]).toBeGreaterThan(0)
+  expect(zoom[0][2]).toBeGreaterThan(0)
+  for (let i = 0; i < 3; i++) expect(zoom[1][i]).toBeCloseTo(zoom[0][i], 3)
+  expect((await box.boundingBox())!.width).toBeGreaterThan(2 * small!.width)
+  await article.getByRole('checkbox').uncheck()
+  await expect(box).toBeHidden()
+  await expect(focus).toBeChecked()
+  expect(await frame()).toEqual(zoom)
+  await expect(other.getByRole('radio', { name: 'Full view' })).toBeChecked()
+  await other.getByRole('radio', { name: /Detail 2/ }).check()
+  const last = other.locator('.region').last()
+  // The controls on a second card can be visible while its images are still below the fold.
+  await other.locator('.after .screen').scrollIntoViewIfNeeded()
+  await expect(last).toBeInViewport()
+  const viewport = await other.locator('.after .screen').boundingBox()
+  const detail = await last.boundingBox()
+  expect(detail!.y).toBeGreaterThanOrEqual(viewport!.y)
+  expect(detail!.y + detail!.height).toBeLessThanOrEqual(viewport!.y + viewport!.height + 1)
+  expect(detail!.x).toBeGreaterThanOrEqual(viewport!.x)
+  expect(detail!.x + detail!.width).toBeLessThanOrEqual(viewport!.x + viewport!.width + 1)
+  await expect(focus).toBeChecked()
+  await page.setViewportSize({ width: 320, height: 650 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+  for (const [scale] of await frame()) expect(scale).toBeCloseTo(zoom[0][0], 2)
+  await page.emulateMedia({ media: 'print' })
+  await expect(article.getByRole('radiogroup')).toBeHidden()
+  for (const [scale] of await frame()) expect(scale).toBeCloseTo(1, 2)
+  await page.emulateMedia({ media: 'screen' })
+  await expect(focus).toBeChecked()
+  await focus.press('ArrowLeft')
+  await expect(full).toBeChecked()
+  for (const [scale] of await frame()) expect(scale).toBeCloseTo(1, 2)
+})
+
+test('a busy comparison starts clear, preserving every outline and its zoom controls', async ({
+  page,
+}, info) => {
+  const item = pair(await shot(page, 1), await shot(page, 1, true))
+  const regions = Array.from({ length: 9 }, (_, i) => ({
+    x: (i % 3) * 0.3,
+    y: Math.floor(i / 3) * 0.3,
+    w: 0.16,
+    h: 0.08,
+  }))
+  await open(page, info, {
+    ...base,
+    items: [
+      { ...item, regions },
+      { ...item, regions: regions.slice(1) },
+    ],
+  })
+  const busy = page.locator('article').first()
+  const toggle = busy.getByRole('checkbox', { name: 'Highlight changes' })
+  await expect(toggle).not.toBeChecked()
+  await expect(busy.locator('.region:visible')).toHaveCount(0)
+  await expect(page.locator('article').last().locator('.region:visible')).toHaveCount(8)
+  await toggle.check()
+  await expect(busy.locator('.region:visible')).toHaveCount(9)
+  const detail = busy.getByRole('radio', { name: /Detail 1/ })
+  await detail.check()
+  await toggle.uncheck()
+  await expect(detail).toBeChecked()
+  await expect(busy.locator('.region:visible')).toHaveCount(0)
+})
+
 test('Chinese narrow reports keep full portraits, long labels, byte differences and print layout', async ({
   page,
   browserName,

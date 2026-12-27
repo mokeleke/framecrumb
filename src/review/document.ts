@@ -1,5 +1,6 @@
 import { bilingual, cleanTitle, clamp } from '../model'
 import { rasterSize } from '../raster'
+import { focusWindows, windowInsets, MAX_DETAILS } from './focus'
 import { htmlEscape as escape } from '../tour'
 import { REPOSITORY, type Rect } from '../types'
 import type { ReviewItem, ReviewReason, ReviewReport, ReviewShot } from './types'
@@ -84,9 +85,9 @@ export function reviewDocument(report: ReviewReport): string {
     const aspect = count(width, 1) / count(height, 1)
     return `<figure class="${side}">
       <figcaption><b>${label}</b><span>${index}</span><small>${t('Preview', '预览图')} ${width} × ${height}</small></figcaption>
-      <div class="mat"><div class="screen" style="--ratio:${aspect}">
+      <div class="mat"><div class="screen" style="--ratio:${aspect}"><div class="crop">
         <img width="${width}" height="${height}" alt="${label} · ${index} · ${name}" src="${embeddedImage(shot)}">${boxes}
-      </div></div>
+      </div></div></div>
     </figure>`
   }
 
@@ -112,9 +113,31 @@ export function reviewDocument(report: ReviewReport): string {
     jumps.push(
       `<a class="${state}" href="#${id}" aria-label="${jumpLabel}" title="${jumpLabel}">${badge}</a>`,
     )
-    const boxes = before && after ? regions.map(region).join('') : ''
+    const outlines = before && after ? regions.map(region).filter(Boolean) : []
+    const boxes = outlines.join('')
+    const windows = boxes ? focusWindows(regions) : []
+    const insets = windows.length
+      ? ' style="' + windows.map((box, n) => '--window-' + n + ':' + windowInsets(box)).join(';') + '"'
+      : ''
+    const focus = windows.length
+      ? `<div class="focus" role="radiogroup" aria-label="${t('Compare both screenshots', '两侧截图的查看范围')} · ${detail}">
+          <label><input type="radio" name="focus-${i}" aria-controls="shots-${i}" checked><span>${t('Full view', '全图')}</span></label>
+          ${windows
+            .map((box, n) => {
+              const detail =
+                windows.length === 1
+                  ? t('Zoom to changes', '放大变化')
+                  : t('Detail ' + (n + 1), '局部 ' + (n + 1))
+              return `<label><input type="radio" name="focus-${i}" aria-controls="shots-${i}" class="view-${n}"><span>${detail} <small>${Number((1 / box.w).toFixed(1))}×</small></span></label>`
+            })
+            .join('')}
+        </div>`
+      : ''
+    // After a layout shift the outlines themselves can obscure the controls.
+    // Keep them one click away without covering a busy comparison by default.
+    const showOutlines = outlines.length <= 8
     const toggle = boxes
-      ? `<input id="show-${i}" type="checkbox" checked aria-controls="shots-${i}">
+      ? `<input id="show-${i}" type="checkbox"${showOutlines ? ' checked' : ''} aria-controls="shots-${i}">
       <label for="show-${i}">${t('Highlight changes', '高亮变化区域')}</label>`
       : ''
     const warning = masked
@@ -124,8 +147,8 @@ export function reviewDocument(report: ReviewReport): string {
     return `<article class="${state}" id="${id}" tabindex="-1" aria-labelledby="name-${i}">
       <header>${name === step(n) ? '' : `<div class="num">${step(n)}</div>`}<h2 id="name-${i}">${name}</h2>
         <p class="reasons">${description}</p></header>
-      ${toggle}
-      <div id="shots-${i}" class="pair${before && after ? '' : ' single'}">
+      ${toggle}${focus}
+      <div id="shots-${i}" class="pair${before && after ? '' : ' single'}"${insets}>
         ${before ? figure(before, 'before', name) : ''}
         ${after ? figure(after, 'after', name, boxes) : ''}
       </div>
@@ -226,7 +249,23 @@ article header{min-width:0;padding-right:12px}
 .reasons span:not(:last-child):after{content:"·";position:absolute;right:-11px}
 input{width:18px;height:18px;margin:0;accent-color:#ce3e23}
 label{font-weight:600;font-size:14px;padding:10px 0 10px 8px}
-input:not(:checked)~.pair .region{display:none}
+input[type=checkbox]:not(:checked)~.pair .region{display:none}
+.focus{display:none}
+@supports selector(:has(*)){
+  @media screen{
+    .focus{display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1;margin-top:16px}
+    .focus label{position:relative;padding:0;font-size:13px}
+    .focus span{display:flex;align-items:center;gap:6px;justify-content:center;border:1px solid var(--line);border-radius:7px;min-height:36px;padding:6px 12px}
+    .focus small{font:600 12px var(--mono);font-variant-numeric:tabular-nums}
+    .focus input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+    .focus input:checked+span{color:white;background:#252a2d;border-color:#252a2d}
+    .focus input:focus-visible+span{outline:3px solid #1767b6;outline-offset:2px}
+    .focus label:hover span{border-color:currentColor}
+    .focus+.pair{margin-top:13px}
+    ${Array.from({ length: MAX_DETAILS }, (_, i) => `.focus:has(.view-${i}:checked)~.pair{--inset:var(--window-${i})}`).join('\n')}
+  }
+}
+@media (forced-colors:active){.focus input:checked+span{outline:2px solid Highlight;text-decoration:underline}}
 .pair{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,1.6vw,22px);margin-top:20px}
 .single{grid-template-columns:minmax(0,820px);justify-content:center}
 figure{display:flex;flex-direction:column;min-width:0}
@@ -235,8 +274,9 @@ figcaption b{color:#272b31;font-size:14px}
 .after figcaption b{color:var(--accent)}
 figcaption small{margin-left:auto;font:12px var(--mono)}
 .mat{flex:1;display:grid;place-items:center;padding:8px;background:#f1f2ef;border:1px solid #e3e5e0;border-radius:11px}
-.screen{position:relative;width:min(100%,calc(var(--ratio) * max(360px,66vh)));box-shadow:0 0 0 1px #1c1e2112}
-img{display:block;width:100%;height:auto}
+.screen{position:relative;overflow:hidden;aspect-ratio:var(--ratio);width:min(100%,calc(var(--ratio) * max(360px,66vh)));box-shadow:0 0 0 1px #1c1e2112}
+.crop{position:absolute;inset:var(--inset,0)}
+img{display:block;width:100%;height:100%}
 .region{position:absolute;pointer-events:none;border-radius:3px;outline:2px solid #ea3c19;outline-offset:-2px;box-shadow:0 0 0 1px #fffc,inset 0 0 0 3px #fffa;background:#ff622318}
 .notice{margin-top:14px}
 .caution{grid-column:1/-1;margin-top:16px}
