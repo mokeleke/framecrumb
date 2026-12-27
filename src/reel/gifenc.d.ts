@@ -3,7 +3,6 @@ declare module 'gifenc' {
   type Pixels = Uint8Array | Uint8ClampedArray
   type Palette = number[][]
   export function quantize(pixels: Pixels, colors: number, options: { format: 'rgb444' }): Palette
-  export function applyPalette(pixels: Pixels, palette: Palette): Uint8Array
   export function GIFEncoder(): {
     writeFrame(
       index: Uint8Array,

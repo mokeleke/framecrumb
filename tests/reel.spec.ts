@@ -115,6 +115,47 @@ test('Chromium decodes every looping GIF frame, including sparse and dense chang
   }
 })
 
+test('a white panel stays white when it replaces a tinted panel in a GIF', async ({ page }) => {
+  const panels = await page.evaluate(async () => {
+    const frames = [0, 1].map((step) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 960
+      canvas.height = 540
+      const ctx = canvas.getContext('2d')!
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, 960, 540)
+      // White and this pale green occupy the same RGB565 bin. Some of
+      // the white pixels survive as transparent deltas on the next slide.
+      if (!step) {
+        ctx.fillStyle = '#f8fcf8'
+        ctx.fillRect(0, 0, 480, 540)
+      }
+      return { ...window.reelFrame(step, 960, 540), note: '', src: canvas.toDataURL() }
+    })
+    const gif = await window.reel.makeGif(frames, {
+      title: 'Status',
+      locale: 'en',
+      credit: false,
+      width: 960,
+    })
+    const decoder = new ImageDecoder({ type: gif.type, data: await gif.arrayBuffer() })
+    const ctx = document.createElement('canvas').getContext('2d')!
+    const result = []
+    for (let i = 0; i < 2; i++) {
+      const { image } = await decoder.decode({ frameIndex: i })
+      ctx.drawImage(image, 360, 200, 240, 1, 0, 0, 240, 1)
+      result.push([0, 239].map((x) => [...ctx.getImageData(x, 0, 1, 1).data]))
+      image.close()
+    }
+    decoder.close()
+    return result
+  })
+  const white = [255, 255, 255, 255]
+  expect(panels[0][0]).not.toEqual(white)
+  expect(panels[0][1]).toEqual(white)
+  expect(panels[1]).toEqual([white, white])
+})
+
 test('PNG decodes with readable mixed-aspect frames in source order and no missing masks', async ({
   page,
 }) => {

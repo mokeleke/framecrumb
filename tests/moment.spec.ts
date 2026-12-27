@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -66,6 +67,14 @@ for (const locale of ['en', 'zh'] as const) {
       await page.addInitScript(() =>
         Object.defineProperty(navigator, 'clipboard', {
           value: {
+            write: async (items: ClipboardItem[]) => {
+              document.body.dataset.types = JSON.stringify(items.map((item) => item.types))
+              const blob = await items[0].getType('image/png')
+              const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))
+              document.body.dataset.png = Array.from(bytes, (byte) =>
+                byte.toString(16).padStart(2, '0'),
+              ).join('')
+            },
             writeText: async (text: string) => {
               document.body.dataset.copied = text
             },
@@ -73,6 +82,12 @@ for (const locale of ['en', 'zh'] as const) {
         }),
       )
       await page.goto(app + '?lang=' + locale + '&demo=moment')
+      await expect(page.locator('.moment-modal[open]')).toBeVisible()
+      expect(
+        await page
+          .locator('.demo-screen .hotspot')
+          .evaluate((node) => getComputedStyle(node, '::after').animationName),
+      ).toBe('none')
       await button(page, t('Find changes', '提取变化画面')).click({ timeout: 26000 })
       const output = await pixels(page)
       expect(output.width).toEqual(1664)
@@ -135,6 +150,16 @@ for (const locale of ['en', 'zh'] as const) {
       const [maskedDownload] = await Promise.all([page.waitForEvent('download'), button(page, 'PNG').click()])
       const saved = await readFile(await maskedDownload.path())
       checkMaskedPNG(saved)
+      const copiedImage = page.locator('.report-copy')
+      const root = page.locator('body')
+      await expect(root).not.toHaveAttribute('data-png', /.+/)
+      await button(page, t('Copy image', '复制图片')).focus()
+      await page.keyboard.press('Enter')
+      await expect(copiedImage).toBeFocused()
+      await expect(copiedImage).toHaveText(t('Copied', '已复制'))
+      await expect(root).toHaveAttribute('data-types', '[["image/png"]]')
+      await expect(root).toHaveAttribute('data-png', createHash('sha256').update(saved).digest('hex'))
+      await expect(root).toHaveAttribute('data-copied', short!)
       const masked = await pixels(page)
       for (const frame of masked.panels) expect(frame.center).toEqual([23, 26, 33, 255])
       const [maskedZip] = await Promise.all([
@@ -178,7 +203,14 @@ test('changing a recording clears unrelated example text and handles clipboard d
     await expect(page.getByLabel(label, { exact: true })).toHaveValue('')
   }
   await page.getByLabel('Observed', { exact: true }).fill('A short reset')
+  await button(page, 'Copy image').click()
+  await expect(page.locator('.report-image-error')).toHaveText(/couldn’t copy/i)
+  const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Download PNG').click()])
+  const fallback = await readFile(await download.path())
+  const [regular] = await Promise.all([page.waitForEvent('download'), button(page, 'PNG').click()])
+  expect(fallback.equals(await readFile(await regular.path()))).toBe(true)
   await button(page, 'Copy text').click()
+  await expect(page.locator('.report-image-error')).toHaveCount(0)
   await expect(page.locator('.report-fields [role=alert]')).toBeVisible()
   const text = await page.getByLabel('Report Markdown').inputValue()
   expect(text).toContain('A short reset')
@@ -193,6 +225,7 @@ test('changing a recording clears unrelated example text and handles clipboard d
   const choices = page.locator('.report-select button[aria-pressed=true]')
   while (await choices.count()) await choices.first().click()
   await expect(button(page, 'PNG')).toBeDisabled()
+  await expect(button(page, 'Copy image')).toBeDisabled()
   await expect(button(page, 'Save ZIP')).toBeDisabled()
   await expect(page.locator('.report-paper')).toContainText('Select at least')
 })
@@ -203,6 +236,8 @@ test('a one-frame compositor delay cannot move the start of a short toggle', asy
   test.skip(browserName !== 'chromium', 'Inject a late frame on Chromium’s media clock.')
   await page.context().setOffline(true)
   await page.addInitScript(() => {
+    // Exercise the native path even in browsers with a VP9 decoder.
+    Object.defineProperty(window, 'VideoDecoder', { value: undefined })
     // Reproduce a completed seek with the *previous* decoded picture still on
     // screen. Hold the real, already-decoded frame for just one extra read.
     const Native = window.VideoFrame

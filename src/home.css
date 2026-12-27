@@ -286,6 +286,10 @@
 .hotspot::after {
   animation: ripple 2s ease-out infinite;
 }
+/* Don't keep compositing the homepage behind a video scan or export. */
+body:has(dialog[open]) .hotspot::after {
+  animation: none;
+}
 .hotspot:hover {
   background: #c93019;
 }

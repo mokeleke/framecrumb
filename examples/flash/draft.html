@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Local draft · Framecrumb paste test</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f3ef;
+        color: #171a21;
+        font:
+          17px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(94%, 1000px);
+        margin: 5vh auto;
+        padding: 30px 36px 34px;
+        border: 1px solid #dcdcd7;
+        border-radius: 18px;
+        background: white;
+        box-shadow: 0 8px 40px #22211609;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        color: #52565a;
+        font-weight: 600;
+      }
+      header span {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header span::before {
+        content: '';
+        width: 15px;
+        height: 15px;
+        border: 3px solid #f4522e;
+        border-radius: 50%;
+      }
+      small {
+        font-weight: 400;
+      }
+      h1 {
+        margin: 25px 0 10px;
+        font-size: clamp(22px, 3vw, 35px);
+        line-height: 1.22;
+        letter-spacing: -0.03em;
+      }
+      p {
+        margin: 0 0 25px;
+        font-size: 19px;
+        color: #43464d;
+      }
+      [contenteditable] {
+        background: #f4f5f7;
+        border: 1px solid #cfcfd5;
+        outline: none;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        min-height: 180px;
+        overflow: hidden;
+        caret-color: transparent;
+      }
+      [contenteditable]:empty::before {
+        content: 'Ctrl + V';
+        font: 500 24px monospace;
+        color: #686973;
+      }
+      [contenteditable]:focus:empty {
+        outline: 3px solid #fb6844;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      :lang(zh) [lang='en'],
+      :lang(en) [lang='zh'] {
+        display: none;
+      }
+    </style>
+    <script>
+      if (new URLSearchParams(location.search).get('lang') === 'zh') document.documentElement.lang = 'zh'
+    </script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <span lang="en">Bug report</span><span lang="zh">问题报告</span>
+        <small lang="en">Local test draft · Nothing sent</small><small lang="zh">本地测试草稿 · 未发送</small>
+      </header>
+      <h1 lang="en">Message briefly shows “Failed” after sending</h1>
+      <h1 lang="zh">消息发送后短暂显示“失败”</h1>
+      <p lang="en">Click Send once. The same message switches from Sent to Failed and back to Sent.</p>
+      <p lang="zh">点击一次发送，同一条消息的状态从已发送变为失败，随后又恢复为已发送。</p>
+      <div role="textbox" contenteditable="true" aria-label="Paste here"></div>
+    </main>
+  </body>
+</html>

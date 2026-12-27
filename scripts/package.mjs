@@ -188,6 +188,17 @@ try {
     )
     assert.equal(await review.locator('video').evaluate((video) => video.videoWidth), 1024)
     assert.match(await review.locator('.cta').getAttribute('href'), /demo=flash$/)
+    const paste = review.locator('#paste img')
+    assert.equal(await paste.getAttribute('src'), 'paste' + suffix + '.gif')
+    await review.locator('#paste summary').click()
+    await paste.scrollIntoViewIfNeeded()
+    assert.deepEqual(
+      await paste.evaluate(async (image) => {
+        await image.decode()
+        return [image.naturalWidth, image.naturalHeight]
+      }),
+      [960, 784],
+    )
     await review.goto(url(site('pull-request/' + (suffix ? 'zh.html' : 'index.html'))))
     assert.equal(await review.locator('a[href="at-720px.html"]').count(), 1)
     const sample = review.locator('.actual-report')
@@ -278,6 +289,8 @@ await verify(site('find-flash'), [
   'badge.zh.png',
   'status.png',
   'status.zh.png',
+  'paste.gif',
+  'paste.zh.gif',
 ])
 await verify(site('playwright-video'), [
   'index.html',

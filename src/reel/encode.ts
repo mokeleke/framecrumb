@@ -1,9 +1,10 @@
-import { applyPalette, GIFEncoder, quantize } from 'gifenc'
+import { GIFEncoder, quantize } from 'gifenc'
+import { paletteIndex } from './palette.ts'
 
 /**
- * Preserve exact, unchanged pixels between slides. In particular, a static
- * screenshot doesn't get re-quantized with slightly different colours each
- * time the caption changes. Disposal 1 keeps the previous image underneath.
+ * Preserve unchanged pixels across small edits. Disposal 1 keeps the
+ * previous image underneath the transparent parts of a delta. Redraw a
+ * scene change using a single palette to avoid seams between slides.
  */
 export function encoder(delayMs?: number) {
   const gif = GIFEncoder()
@@ -17,7 +18,7 @@ export function encoder(delayMs?: number) {
       if (last) {
         for (let i = 0; i < current.length; i++) if (last[i] === current[i]) changed--
       }
-      const sparse = last && changed < current.length * 0.7
+      const sparse = last && changed < current.length / 2
       let rgba: Uint8ClampedArray | Uint8Array = data
       if (sparse) {
         const delta = new Uint32Array(changed)
@@ -39,22 +40,20 @@ export function encoder(delayMs?: number) {
         [255, 255, 255],
         [0, 0, 0],
       )
-      const mapped = applyPalette(rgba, palette)
-      const index = sparse ? new Uint8Array(current.length) : mapped
+      const color = paletteIndex(palette)
+      const index = new Uint8Array(current.length)
       const transparentIndex = palette.length
-      if (last) {
-        palette.push([0, 0, 0])
-        for (let i = 0, j = 0; i < current.length; i++) {
-          if (last[i] === current[i]) index[i] = transparentIndex
-          else if (sparse) index[i] = mapped[j++]
-        }
+      if (sparse) palette.push([0, 0, 0])
+      for (let i = 0, j = 0; i < current.length; i++, j += 4) {
+        index[i] =
+          sparse && last[i] === current[i] ? transparentIndex : color(data[j], data[j + 1], data[j + 2])
       }
       gif.writeFrame(index, width, height, {
         palette,
         delay,
         repeat: 0,
         dispose: 1,
-        transparent: !!last,
+        transparent: !!sparse,
         transparentIndex,
       })
       previous = current

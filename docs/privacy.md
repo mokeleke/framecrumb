@@ -46,7 +46,7 @@ The [report](bug-reports.md) includes only the selected screens, the visible tit
 
 The PNG combines mask positions from all selected steps and flattens them on each screen before enlarging the details. Changing the selection can change this combined mask. Review the result again after removing a frame. Regular guide exports use each step's own masks.
 
-The editor only writes report text to the clipboard when you choose **Copy text**. Use the Markdown preview if that fails. Saving a ZIP creates local files. If you send the files to a person, issue tracker or coding assistant, their own policies apply.
+**Copy image** writes only the PNG you previewed, including its visible labels and masks, to the clipboard. **Copy text** writes the report Markdown separately. Each action replaces the previous clipboard contents. The editor does not read the clipboard to verify a copy. If you prefer to avoid clipboard history or device sync, download the PNG or ZIP instead. Check what you paste or attach before sending it to another person, issue tracker or coding assistant.
 
 ## CLI, traces and CI
 

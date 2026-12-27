@@ -85,7 +85,7 @@ function lesson(lang, style, markdown, height) {
       <ol>
         <li>${t('Open the example and choose a recording from your device. Pause near the problem.', '打开示例，点击“选择录屏”，在问题发生的附近暂停。')}</li>
         <li>${t('Choose a window and select <strong>Find changes</strong>. Inspect the samples. For a very brief change, try a shorter window.', '选择取帧时长，点击“提取变化画面”。如果漏掉了短暂状态，可以缩短取帧时长再试。')}</li>
-        <li>${t('Hide private details, then write what you did, what happened and what you expected. Attach the PNG and paste the text.', '遮挡隐私，分别写下复现步骤、实际结果和预期结果。把 PNG 附在问题报告中，再粘贴文字。')}</li>
+        <li>${t('Cover private details and check the preview. Choose <strong>Copy image</strong> and paste the PNG into your issue. Then copy and paste the text.', '遮挡隐私并检查预览。点击<strong>复制图片</strong>，先在问题报告中粘贴 PNG，再复制、粘贴文字。')}</li>
       </ol>
       <a class="cta" href="${app}">${t('Open Framecrumb', '打开 Framecrumb')} <span aria-hidden="true">→</span></a>
     </div>

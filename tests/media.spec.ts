@@ -118,6 +118,68 @@ test('the first seek in a newly opened clip shows the requested status, even aft
   await expect(page.locator('video')).toHaveCount(0)
 })
 
+test('a short VP9 window decodes in sequence and falls back to the same native pictures on failure', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Test an available VP9 decoder and its failure in one browser.')
+  // WebCodecs needs a trustworthy origin. Use the local test server.
+  await page.goto('/health')
+  await page.setContent('<input type="file">')
+  await page.setInputFiles('input', 'examples/moment/reset.webm')
+  await page.addScriptTag({ content: bundle })
+  const readings = await page.evaluate(async () => {
+    const file = document.querySelector('input')!.files![0]
+    const { inspectMoment } = window.testMedia
+    let decoded = 0,
+      seeks = 0
+    document.addEventListener('seeking', () => ++seeks, true)
+    const decode = VideoDecoder.prototype.decode
+    async function inspect(fail: boolean) {
+      decoded = 0
+      seeks = 0
+      VideoDecoder.prototype.decode = function (chunk) {
+        if (++decoded === 8 && fail) throw new DOMException('Decoder stalled', 'NotSupportedError')
+        return decode.call(this, chunk)
+      }
+      const progress: number[] = []
+      const { frames, changed, sampled } = await inspectMoment(file, {
+        time: 1.25,
+        onProgress(value) {
+          progress.push(value)
+        },
+      })
+      return { frames, changed, sampled, seeks, decoded, progress }
+    }
+    try {
+      const fast = await inspect(false)
+      const native = await inspect(true)
+      return {
+        same:
+          fast.frames.length === native.frames.length &&
+          fast.frames.every((f, i) => f.time === native.frames[i].time && f.src === native.frames[i].src),
+        measurements: [fast, native].map(({ frames, ...item }) => ({ ...item, count: frames.length })),
+      }
+    } finally {
+      VideoDecoder.prototype.decode = decode
+    }
+  })
+  expect(readings.same).toBe(true)
+  const [fast, native] = readings.measurements
+  expect(fast.decoded).toBeGreaterThan(8)
+  expect(native.decoded).toBe(8)
+  expect(fast.seeks).toBeLessThanOrEqual(fast.count)
+  expect(native.seeks).toBeGreaterThanOrEqual(native.sampled)
+  for (const run of readings.measurements) {
+    expect(run.count).toBe(3)
+    expect(run.changed).toBe(true)
+    expect(run.progress[0]).toBe(0)
+    expect(run.progress.at(-1)).toBe(1)
+    expect(run.progress).toEqual([...new Set(run.progress)].sort((a, b) => a - b))
+  }
+  await expect(page.locator('video')).toHaveCount(0)
+})
+
 for (const setup of cases) {
   test('real capture, seek, hints and cancellation for ' + setup.codec, async ({ page, context }) => {
     const requests: string[] = []

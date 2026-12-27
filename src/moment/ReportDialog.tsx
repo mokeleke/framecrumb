@@ -24,6 +24,8 @@ type Props = {
 }
 
 type Result = { forGuide: Guide; blob: Blob; url: string; locale: Locale; credit: boolean }
+type CopyKind = 'image' | 'text'
+type CopyState = { kind: CopyKind; value: string; status: 'writing' | 'done' | 'failed' }
 
 export function ReportDialog({
   guide,
@@ -49,9 +51,8 @@ export function ReportDialog({
   const [zoom, setZoom] = useState(false)
   const [ready, setReady] = useState<Result>()
   const [error, showError] = useState('')
-  const [copied, setCopied] = useState('')
+  const [clipboard, setClipboard] = useState<CopyState>()
   const [showText, show] = useState(false)
-  const [copyError, setCopyError] = useState(false)
   const [packing, pack] = useState(false)
   const selected = useMemo(
     () => ({ title: guide.title, steps: guide.steps.filter((step) => ids.includes(step.id)) }),
@@ -88,14 +89,35 @@ export function ReportDialog({
       if (url) URL.revokeObjectURL(url)
     }
   }, [selected, credit, locale])
-  async function copy() {
+  const copying = clipboard?.status === 'writing'
+  const imageState =
+    clipboard?.kind === 'image' && clipboard.value === result?.url ? clipboard.status : undefined
+  const textState = clipboard?.kind === 'text' && clipboard.value === summary ? clipboard.status : undefined
+  useEffect(() => {
+    if (clipboard?.status !== 'done') return
+    const timer = setTimeout(() => setClipboard(undefined), 2500)
+    return () => clearTimeout(timer)
+  }, [clipboard])
+
+  function savePNG() {
+    if (result) downloadFile(result.blob, name + '-frames.png')
+  }
+  async function copy(kind: CopyKind) {
+    if (!result || copying) return
+    const item = { kind, value: kind === 'image' ? result.url : summary }
+    setClipboard({ ...item, status: 'writing' })
     try {
-      await navigator.clipboard.writeText(summary)
-      setCopied(summary)
-      setCopyError(false)
+      // Use the reviewed, flattened PNG directly in the click handler.
+      // Never include a source file, text alternative or local URL.
+      if (kind === 'image') {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': result.blob })])
+      } else {
+        await navigator.clipboard.writeText(summary)
+      }
+      setClipboard({ ...item, status: 'done' })
     } catch {
-      show(true)
-      setCopyError(true)
+      if (kind === 'text') show(true)
+      setClipboard({ ...item, status: 'failed' })
     }
   }
   async function zip() {
@@ -187,11 +209,30 @@ export function ReportDialog({
               <EyeOff size={15} />
               {t('Edit & redact', '编辑和遮挡')}
             </button>
+            <button
+              type="button"
+              className="button small report-copy"
+              disabled={!result}
+              aria-disabled={copying || !result}
+              onClick={() => copy('image')}
+              aria-live="polite"
+            >
+              {imageState === 'done' ? <Check size={15} /> : <Copy size={15} />}
+              {imageState === 'done' ? t('Copied', '已复制') : t('Copy image', '复制图片')}
+            </button>
             <label className="switch-line">
               <input type="checkbox" checked={credit} onChange={(e) => changeCredit(e.target.checked)} />
               {t('Framecrumb credit', '附上 Framecrumb 署名')}
             </label>
           </div>
+          {imageState === 'failed' && (
+            <p className="report-image-error" role="alert">
+              {t('Couldn’t copy the image. ', '无法复制图片。')}
+              <button type="button" className="text-button" onClick={savePNG}>
+                {t('Download PNG', '下载 PNG')}
+              </button>
+            </p>
+          )}
           <p className="report-hint">
             {t(
               'Check the image and text before sharing. A mask on any selected frame covers that position in every frame of this PNG.',
@@ -245,7 +286,7 @@ export function ReportDialog({
               onFocus={(e) => e.target.select()}
             />
           )}
-          {copyError && (
+          {textState === 'failed' && (
             <p role="alert">
               {t(
                 'Clipboard access is unavailable. Select and copy the Markdown above.',
@@ -272,15 +313,17 @@ export function ReportDialog({
             {t('Adjust time', '调整时间')}
           </button>
         )}
-        <button className="button" disabled={!result} onClick={copy}>
-          {copied === summary ? <Check size={16} /> : <Copy size={16} />}
-          {copied === summary ? t('Copied', '已复制') : t('Copy text', '复制文字')}
-        </button>
         <button
           className="button"
           disabled={!result}
-          onClick={() => result && downloadFile(result.blob, name + '-frames.png')}
+          aria-disabled={copying || !result}
+          onClick={() => copy('text')}
+          aria-live="polite"
         >
+          {textState === 'done' ? <Check size={16} /> : <Copy size={16} />}
+          {textState === 'done' ? t('Copied', '已复制') : t('Copy text', '复制文字')}
+        </button>
+        <button className="button" disabled={!result} onClick={savePNG}>
           <Download size={16} />
           PNG
         </button>

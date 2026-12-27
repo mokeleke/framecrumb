@@ -94,11 +94,13 @@ export async function buildFlashLesson(page, app, out) {
       await button(t('Adjust time', '调整时间')).click()
     }
     const file = t('index.html', 'zh.html')
-    await writeFile(join(out, file), lesson(lang, t, style, cases))
+    const paste = 'paste' + suffix + '.gif'
+    await copyFile(new URL('../docs/assets/' + paste, import.meta.url), join(out, paste))
+    await writeFile(join(out, file), lesson(lang, t, style, cases, paste))
   }
 }
 
-function lesson(lang, t, style, cases) {
+function lesson(lang, t, style, cases, paste) {
   const title = t(
     'Find a brief UI flash in a screen recording without a timestamp',
     '不知道第几秒，怎么找出录屏里一闪而过的界面变化？',
@@ -142,6 +144,11 @@ function lesson(lang, t, style, cases) {
     <h2>${t('Did you catch both?', '你发现了几处？')}</h2>
     <p>${t('Framecrumb selected the pictures. We added the titles. The times mark samples, not the exact length of a glitch.', 'Framecrumb 选出画面，我们补上标题。时间表示采样位置，无法精确测量闪动持续了多久。')}</p>
     ${reports}
+    <details id="paste">
+      <summary>${t('Watch the scan and paste in 8.7 seconds', '用 8.7 秒看完从扫描到粘贴的过程')}</summary>
+      <p>${t('This Playwright test uses the same clip. It copies the PNG, pastes it into a local draft and checks every pixel against the download. Nothing is sent.', '这次 Playwright 测试用的就是上面的录屏。它复制 PNG，粘贴到本地草稿，再逐像素对比下载的图片。草稿没有发出。')} <a href="${repo}/blob/main/examples/flash/paste.mjs">${t('Read the test', '查看测试代码')} ↗</a></p>
+      <img loading="lazy" src="${paste}" width="960" height="784" alt="${t('Scan for flashes, choose the result near 3.1 seconds, enlarge the frames and copy the image of the delivery status into a local draft.', '扫描闪烁，选择 3.1 秒附近的结果，放大核对发送状态，将图片复制并粘贴到本地草稿。')}">
+    </details>
     <a href="${repo}/tree/main/examples/flash">${t('See how we recorded this example', '查看示例页面和录制代码')} ↗</a>
   </section>
   <section class="instructions">
@@ -150,7 +157,7 @@ function lesson(lang, t, style, cases) {
       <ol>
         <li><a href="${editor}">${t('Open the editor', '打开编辑器')}</a>${t(' and choose a short local recording that your browser can play.', '，选择一段浏览器可以播放的本地录屏。')}</li>
         <li>${t('Select <strong>Scan for flashes</strong>. If several times appear, use the red dots to locate the area and choose one to review.', '点<strong>自动查找闪烁</strong>。如果列出多个时间，参考红点标出的大致位置，选择一处核对。')}</li>
-        <li>${t('Check all three images. Use <strong>Edit &amp; redact</strong> to cover private details before you save a PNG or share the report.', '核对三个画面。用<strong>编辑和遮挡</strong>盖住隐私信息，检查后再保存 PNG 或分享报告。')}</li>
+        <li>${t('Use <strong>Edit &amp; redact</strong> to cover private details. Check all three frames, then choose <strong>Copy image</strong> and paste it into your report. You can also download the PNG.', '用<strong>编辑和遮挡</strong>盖住隐私信息。核对全部三个画面，点<strong>复制图片</strong>并粘贴到报告里，也可以下载 PNG。')}</li>
       </ol>
       <p>${t('When recording, pause briefly before the action and after the screen settles. The scanner needs both views. It can pick up ordinary animations or miss tiny, fast changes.', '录屏时，操作前停一会儿，画面恢复后再多录一会儿，让扫描器能对照前后画面。正常动画可能被选中，太小或过快的变化也可能漏掉。')} <a href="../bug-report/${file}">${t('Choose a time manually', '手动选时间')} →</a></p>
     </div>

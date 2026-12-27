@@ -6,6 +6,8 @@ The Weekly digest switch turns on and then resets. A screenshot after the reset 
 
 [![Three samples show Weekly digest turning on, then off again](assets/moment.png)](https://mokeleke.github.io/framecrumb/bug-report/frames.png)
 
+[Watch a scan and paste](assets/paste.gif) · [Run the paste test](../examples/flash/#check-a-real-image-paste)
+
 ## When you don’t know when it happened
 
 [Open the chat example](https://mokeleke.github.io/framecrumb/?lang=en&demo=flash) and choose **Scan for flashes**. Pick a time to see the screen before, during and after a possible reversal. The red dot beside a time shows the approximate position. Choose **Adjust time** to try another candidate. The notes stay with the candidate until you switch recordings or close the dialog.
@@ -22,7 +24,8 @@ On your own recording the scanner looks for a change that reverses in roughly a 
 2. Pause at the problem. If a Firefox WebM opens as still pictures, drag the slider to the problem instead. The two arrow buttons move 40 milliseconds in either direction. Choose a time window and select **Find changes**. The displayed range is clipped to the recording.
 3. Select the frames that matter. Enlarge the preview and check the timestamps and text. Choose **Adjust time** to scan a different moment.
 4. Describe the action, what happened and what you expected. If a field needs covering, choose **Edit & redact**. Apply a mask and return through **Export → Bug report**. Inspect the final PNG again.
-5. Use **Copy text** and **PNG** to prepare an issue or a message to a coding assistant. Attach the PNG manually. If the browser blocks copying, select the Markdown in the preview. **Save ZIP** downloads `report.md` and `frames.png` together, with a relative image link.
+5. Choose **Copy image** and paste the reviewed PNG into an issue or chat. Paste it before using **Copy text**, which replaces the clipboard with the Markdown. If copying is blocked or the destination only takes files, download **PNG** and attach it. You can select the Markdown in the preview.
+6. To keep both files together, **Save ZIP** downloads `report.md` and `frames.png` with a relative image link.
 
 You can also start with screenshots, a saved project or a Playwright trace. Choose **Export → Bug report** in the editor. Select up to six frames. The first six are selected initially. Guide order determines image order.
 

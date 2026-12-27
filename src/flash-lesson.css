@@ -55,6 +55,29 @@ html:lang(zh) .flash-lesson h1 {
   display: inline-block;
   margin-top: 18px;
 }
+.flash-lesson #paste {
+  margin-top: 24px;
+  padding: 18px 22px;
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.flash-lesson #paste summary {
+  cursor: pointer;
+  font-size: 17px;
+  font-weight: 650;
+}
+.flash-lesson #paste p {
+  margin: 12px 0 18px;
+}
+.flash-lesson #paste img {
+  display: block;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+  border-radius: 9px;
+}
 .flash-lesson code {
   overflow-wrap: anywhere;
 }

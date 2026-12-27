@@ -36,4 +36,4 @@ export type Detail = 'few' | 'balanced' | 'more'
 export type Tool = 'select' | 'pin' | 'box' | 'arrow' | 'mask'
 export const MAX_STEPS = 48
 export const REPOSITORY = 'https://github.com/mokeleke/framecrumb'
-export const VERSION = '1.6.1'
+export const VERSION = '1.7.0'

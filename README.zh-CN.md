@@ -38,11 +38,17 @@
 
 ## 问题一闪而过，来不及截图怎么办？
 
-**不知道发生在第几秒？** 先[看一遍 5.7 秒的聊天录屏](https://mokeleke.github.io/framecrumb/find-flash/zh.html)，或[在编辑器中打开原片](https://mokeleke.github.io/framecrumb/?lang=zh&demo=flash)，点击“自动查找闪烁”。侧栏里闪出的未读标记、消息底下短暂出现的 Failed 都能找到。任选一处，就能查看前、中、后三个画面及同一位置的放大图。[如果 Playwright 没录到操作前的画面呢？](https://mokeleke.github.io/framecrumb/playwright-video/zh.html)
+先[看一遍 5.7 秒的聊天录屏](https://mokeleke.github.io/framecrumb/find-flash/zh.html)。你注意到消息底下的 **Sent** 短暂变成 **Failed**，随后又恢复了吗？
 
-第一个开关刚打开就自己关了。打开**[录屏转问题报告](https://mokeleke.github.io/framecrumb/?lang=zh&demo=moment)**，点击“提取变化画面”，就能看到开关变化前后的三个画面。补充复现步骤、实际结果和预期结果，核对遮挡后，把一张 PNG 和说明发给开发者或编程助手。
+1. [在编辑器中打开录屏](https://mokeleke.github.io/framecrumb/?lang=zh&demo=flash)，点**自动查找闪烁**。不用事先知道发生在第几秒。
+2. 选择 **3.1 秒**附近的结果，核对三个画面中同一位置的放大图，遮挡隐私信息。
+3. 点**复制图片**，把 PNG 粘贴到 Issue 或编程助手的对话框。无法粘贴时，可以下载 PNG 作为附件。
 
-[![同一个开关先关闭、短暂打开，随后又自动关闭。下方放大了开关所在区域。](docs/assets/moment.zh.png)](https://mokeleke.github.io/framecrumb/bug-report/zh.html)
+<a href="https://mokeleke.github.io/framecrumb/?lang=zh&amp;demo=flash"><img src="docs/assets/paste.zh.gif" width="720" alt="扫描录屏，放大核对已发送、失败和恢复为已发送的三个画面，再把图片粘贴到本地草稿。"></a>
+
+[这段 Playwright 测试](examples/flash/#check-a-real-image-paste)记录了上面的六步操作，还逐像素对比了粘贴和下载的图片。最后一屏是本地草稿，没有发送。
+
+**已经知道大致时间？** 打开[开关自动复位的录屏](https://mokeleke.github.io/framecrumb/?lang=zh&demo=moment)，点**提取变化画面**。[查看静态对照图](docs/assets/moment.zh.png) · [如果录屏没拍到操作前的画面呢？](https://mokeleke.github.io/framecrumb/playwright-video/zh.html)
 
 ```sh
 framecrumb inbox.webm --find-flash --strip evidence.png --write-config times.json --locale zh

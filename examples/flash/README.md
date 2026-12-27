@@ -16,6 +16,23 @@ framecrumb inbox.webm --config second.json --strip second.png --check
 
 The first image on our Chromium build shows the status near 3.11 seconds. The second shows the badge near 1.32 seconds. Results are ranked by visual evidence. They can vary with decoding. Use the saved times to repeat a selection.
 
+## Check a real image paste
+
+[Watch the six steps](../../docs/assets/paste.gif) · [中文动图](../../docs/assets/paste.zh.gif)
+
+The [paste test](paste.mjs) selects the status change near 3.1 seconds. It compares the pixels in the downloaded PNG with an actual paste into an [offline test draft](draft.html). It also checks that the paste contains one PNG and no plain text, HTML or URI. No issue is submitted.
+
+Run this in a fresh Linux checkout with Node, project dependencies, Xvfb, xauth and Chromium for Playwright installed. The test starts a separate virtual display for the clipboard and uses a browser context with the network off. The two editable projects include screenshots of the public chat example and the local draft. Use an empty output directory for each run.
+
+```sh
+npm run build
+node examples/flash/paste.mjs
+node bin/framecrumb.mjs examples/flash/.local/paste.crumb --width 960 --delay 1450 --max-gif-mb 1 -o examples/flash/.local/paste.gif -o examples/flash/.local/paste.html
+node bin/framecrumb.mjs examples/flash/.local/paste.zh.crumb --locale zh --width 960 --delay 1450 --max-gif-mb 1 -o examples/flash/.local/paste.zh.gif
+```
+
+The GIFs show the captured steps with 1.45 seconds per image. The playback time doesn't measure the speed of the scan. Fonts and browser builds can affect the rendering.
+
 ## Record it again
 
 From a source checkout with Node and the project’s dependencies installed, run these at the repository root.

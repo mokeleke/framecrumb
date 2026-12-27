@@ -18,8 +18,7 @@
   gap: 12px;
 }
 .moment-source,
-.moment-controls,
-.report-under {
+.moment-controls {
   justify-content: space-between;
 }
 .moment-source > div {
@@ -273,10 +272,23 @@
 .report-under {
   margin: 18px 0 10px;
   flex-wrap: wrap;
+  gap: 8px;
+}
+.report-copy {
+  min-width: 119px;
 }
 .report-under .switch-line {
-  margin: 0;
+  margin: 0 0 0 auto;
   font-size: 13px;
+}
+.report-image-error {
+  font-size: 13px;
+  color: #ac311d;
+  margin-bottom: 10px;
+}
+.report-image-error .text-button {
+  font-size: inherit;
+  text-decoration: underline;
 }
 .report-fields {
   display: grid;

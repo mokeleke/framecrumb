@@ -342,6 +342,26 @@ function reporter(signal: AbortSignal | undefined, onProgress?: DetectOptions['o
   }
 }
 
+// Decode dense WebM thumbnails in timestamp order where possible.
+// Full-size exports keep the same reader as an explicit list of times.
+async function denseScan<T>(file: Blob, source: Source, scanFrames: (source: Source) => Promise<T>) {
+  const { signal, duration } = source
+  // In windowed WebKitGTK the VP9 support query itself can close the page
+  // before a decoder is created. Keep the already-open native player there.
+  const webkitGTK = 'WebKitPoint' in window && navigator.platform.startsWith('Linux')
+  if ('video' in source && !webkitGTK && typeof VideoDecoder === 'function') {
+    const track = await simpleVP9(file, duration, signal)
+    if (track && (await supportsTrack(track))) {
+      try {
+        return await scanFrames({ file, track, duration, signal })
+      } catch (error) {
+        if (!(error instanceof DecoderUnavailable)) throw error
+      }
+    }
+  }
+  return scanFrames(source)
+}
+
 export async function locateFlashes(file: Blob, options: Pick<DetectOptions, 'signal' | 'onProgress'> = {}) {
   const { signal, onProgress } = options
   const progress = reporter(signal, onProgress)
@@ -359,21 +379,7 @@ export async function locateFlashes(file: Blob, options: Pick<DetectOptions, 'si
     }
     return { flashes: search.results(), sampled, duration: source.duration, interval }
   }
-  return open(file, signal, async (source) => {
-    // Decode dense WebM samples in timestamp order where possible.
-    // Final evidence always uses the same frame reader as an explicit config.
-    if ('video' in source && typeof VideoDecoder === 'function') {
-      const track = await simpleVP9(file, source.duration, signal)
-      if (track && (await supportsTrack(track))) {
-        try {
-          return await searchSource({ file, track, duration: source.duration, signal })
-        } catch (error) {
-          if (!(error instanceof DecoderUnavailable)) throw error
-        }
-      }
-    }
-    return searchSource(source)
-  })
+  return open(file, signal, (source) => denseScan(file, source, searchSource))
 }
 
 export async function inspectFlash(file: Blob, event: Flash, signal?: AbortSignal) {
@@ -400,9 +406,16 @@ export async function inspectMoment(
 ) {
   const { signal, maxSteps = 6, onProgress } = options
   const progress = reporter(signal, onProgress)
+  progress(0)
   return open(file, signal, async (source) => {
     const times = momentTimes(source.duration, options)
-    const samples = await scan(source, times, progress, 'seek')
+    const sample = (reader: Source) => scan(reader, times, progress, 'seek')
+    // A manual search covers at most six seconds. Avoid indexing a whole
+    // long or high-bitrate recording just to look around the playhead.
+    const samples =
+      source.duration <= 60 && file.size <= 32 * 1024 * 1024
+        ? await denseScan(file, source, sample)
+        : await sample(source)
     const scenes = selectMoments(samples, options.time, Math.min(maxSteps, 6))
     const frames = await capture(source, scenes.selected, (n) =>
       progress(0.8 + (0.2 * n) / scenes.selected.length),

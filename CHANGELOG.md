@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- [Copy a bug report image](https://mokeleke.github.io/framecrumb/find-flash/#paste) from the preview. Paste the PNG into an issue or a chat. The [Playwright example](examples/flash/#check-a-real-image-paste) compares a real paste on a private virtual display with the downloaded image.
+- Use sequential decoding for manual searches in supported single-track VP9 WebM clips up to one minute and 32 MiB. Keep native playback for this scan on WebKitGTK. Pause the homepage animation while a dialog is open.
+- Fix tinted patches left by a previous slide in GIFs without zoom. A CLI check against an older GIF may report a change. Inspect the new render before replacing your reference.
+
 ## 1.6.1
 
 - Fix a race in native video playback that could put the opening picture under a later timestamp in WebKit. The reader now waits for the initial picture before its first jump. If you made a report that starts with an unexpected scene, reopen the recording and export it again.

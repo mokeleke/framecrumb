@@ -1,6 +1,6 @@
 {
   "name": "framecrumb",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "private": true,
   "description": "Turn screen recordings, screenshots and Playwright tests into interactive guides, Markdown and GIFs.",
   "type": "module",

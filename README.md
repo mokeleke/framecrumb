@@ -38,11 +38,17 @@ Save an editable **`.crumb`** before closing the tab. It contains the selected i
 
 ## Catch a bug that disappears before you can screenshot it
 
-**Don’t know the timestamp?** [Watch a 5.7-second chat recording](https://mokeleke.github.io/framecrumb/find-flash/) or [open it in the editor](https://mokeleke.github.io/framecrumb/?lang=en&demo=flash). Select **Scan for flashes**. It finds a badge that disappears and a message that briefly reads **Failed**. Inspect either change as three stills with the same area enlarged. [What if your Playwright video missed the starting state?](https://mokeleke.github.io/framecrumb/playwright-video/)
+[Play this 5.7-second chat recording](https://mokeleke.github.io/framecrumb/find-flash/) once. Did you catch the message changing from **Sent** to **Failed** and back?
 
-The first switch turns on, then turns itself off. **[Try the recording](https://mokeleke.github.io/framecrumb/?lang=en&demo=moment)** and select **Find changes**. Framecrumb samples a short interval and enlarges the same area in each frame. Add what you expected, check the images and attach one PNG to an issue or a coding chat.
+1. [Open the recording](https://mokeleke.github.io/framecrumb/?lang=en&demo=flash) and select **Scan for flashes**. You don’t need a timestamp.
+2. Choose the match near **3.1 s**. Check the same area in all three frames and redact private details.
+3. Select **Copy image** and paste the PNG into an issue or a coding chat. If pasting is unavailable, download the PNG.
 
-[![Three samples show the first switch going from Off to On and back to Off.](docs/assets/moment.png)](https://mokeleke.github.io/framecrumb/bug-report/)
+<a href="https://mokeleke.github.io/framecrumb/?lang=en&amp;demo=flash"><img src="docs/assets/paste.gif" width="720" alt="Scan the recording, enlarge the Sent, Failed and Sent frames, then paste the image into a local draft."></a>
+
+[The Playwright test](examples/flash/#check-a-real-image-paste) captures these six steps and checks the pasted pixels against the download. The last screen is an unsent local draft.
+
+**Know when it happened?** [Try the switch reset](https://mokeleke.github.io/framecrumb/?lang=en&demo=moment) and choose **Find changes**. [See the still image](docs/assets/moment.png) · [What if the recording missed the starting state?](https://mokeleke.github.io/framecrumb/playwright-video/)
 
 ```sh
 framecrumb inbox.webm --find-flash --strip evidence.png --write-config times.json
