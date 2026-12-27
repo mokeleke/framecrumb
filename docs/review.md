@@ -13,6 +13,14 @@ A reviewer needs to see that the new button fits and the existing task still mak
 
 **Already editing a guide?** Choose [Refresh screenshots](refresh.md), pick replacements and explicitly select any extra steps. Choose **Preview report** to review only that proposed edit. Close the preview to change your selection, apply it or cancel. A download leaves the project untouched.
 
+## Zoom in on both versions
+
+[Try it on a checklist](https://mokeleke.github.io/framecrumb/pull-request/). Select **Zoom to changes** in an HTML report, or choose a numbered detail when the edits are far apart. Use arrow keys within the group to switch views. The two sides always show the same relative area. **Highlight changes** works independently. When there are more than eight outlines, the comparison opens with them hidden so you can see the underlying text. Printing uses the full view.
+
+The report groups nearby regions, prioritizes larger visual differences and offers up to six close-ups per pair. Large changes can already fill the available space. A step without a suitable local change has no zoom controls. Older browsers without CSS `:has()` support show the full screenshots. The PNG summary stays static.
+
+[Using a report in a GitHub pull request](pr-artifacts.md)
+
 ## Compare local files
 
 After [CLI setup](cli.md#first-run), try the [checklist pair](../examples/compare/) from the checkout root.

@@ -8,6 +8,8 @@ Can you find both changes? The **Open** tab shows a new **Add task** button and 
 
 [Open the report](https://mokeleke.github.io/framecrumb/examples/review.html) · [View the PNG](https://mokeleke.github.io/framecrumb/examples/review.png) · [Compare your own files](https://mokeleke.github.io/framecrumb/?lang=en&demo=compare)
 
+[Zoom to the edits in both versions](https://mokeleke.github.io/framecrumb/pull-request/) · [Prepare an HTML report for a PR](../../docs/pr-artifacts.md)
+
 ## In a browser
 
 Open **Compare screens**. Drop `before.png` on the left and `after.png` on the right. Choose **Preview report** and turn the outlines off to check the button labels. Save HTML for the full comparison, or PNG to paste into a pull request.

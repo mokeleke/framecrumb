@@ -24,6 +24,11 @@ test('app, plugin, release instructions and CLI agree on their identity', () => 
   assert.ok(
     read('docs/install-cli.md').includes('npx playwright@' + pkg.devDependencies.playwright + ' install'),
   )
+  assert.ok(
+    read('docs/install-cli.md').includes(
+      REPOSITORY + '/releases/download/v' + VERSION + '/framecrumb-cli.tgz',
+    ),
+  )
   for (const filename of ['README.md', 'README.zh-CN.md']) {
     assert.ok(read(filename).includes(manifest.homepage + '?lang='))
     assert.ok(read(filename).includes(REPOSITORY + '/releases/latest/download/Framecrumb.html'))

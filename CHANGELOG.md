@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- [Zoom in on both screenshots](docs/review.md#zoom-in-on-both-versions) at once in a comparison report. Inspect up to six groups of small changes, toggle outlines independently and return to the full view. The HTML works with scripts disabled and prints both full previews.
+- [Reproduce a pull request comparison](https://mokeleke.github.io/framecrumb/pull-request/) from two public PNGs. The English and Chinese examples include the actual report, the command and a [guide to optional publishing](docs/pr-artifacts.md). The editor and CLI do not publish your files.
+- [Install a pinned CLI release](docs/install-cli.md) from its GitHub URL and record the selected version in your npm lockfile.
+
 ## 1.4.0
 
 - [Capture a guide in your Playwright test](examples/capture/). Choose the exact screen before a click, point to the control with a locator, and capture the result after an assertion. Open the saved `.crumb` locally or render it in CI.

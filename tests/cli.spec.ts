@@ -153,7 +153,13 @@ test('CLI uses real local trace actions and fails safely on a changed step', asy
     await page.evaluate(
       () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
     )
-    await page.waitForTimeout(350)
+    // The recorder can coalesce setContent with the first blank paint. A
+    // second real paint gives the filmstrip a pre-click view of the button.
+    await page.waitForTimeout(175)
+    await page.evaluate(() => {
+      document.body.style.background = '#263748'
+    })
+    await page.waitForTimeout(175)
     await page.getByRole('button', { name: 'FAKE-PRIVATE-NAME' }).click()
     await page.waitForTimeout(350)
     await context.tracing.stop({ path: info.outputPath('sample.zip') })
@@ -193,13 +199,18 @@ test('CLI uses real local trace actions and fails safely on a changed step', asy
   expect(template).not.toContain('data:image')
   const config = JSON.parse(template)
   const i = config.steps.findIndex((s: { expect: string }) => s.expect === 'Click the button')
-  expect(i).toBeGreaterThanOrEqual(0)
+  const captions = config.steps.map((s: { expect: string }) => s.expect)
+  expect(i, 'Trace captions: ' + JSON.stringify(captions)).toBeGreaterThanOrEqual(0)
   config.steps[i].title = 'Save the workspace'
   await writeFile(info.outputPath('review.json'), JSON.stringify(config))
   await run(dir, 'sample.zip', '--config', 'review.json', '--no-timestamps', '-o', 'guide.crumb')
   const project = JSON.parse(await readFile(info.outputPath('guide.crumb'), 'utf8'))
   expect(project.frames[i].title).toBe('Save the workspace')
   expect(project.frames[i].pin.x).toBeGreaterThan(0)
+  // A pin over a blank first paint or the pale result would be misleading.
+  const bg = await pixel(editor, project.frames[i].src, 0.9, 0.9)
+  expect(bg[0]).toBeLessThan(65)
+  expect(bg[2]).toBeGreaterThan(bg[0])
   expect(project.frames[i].time).toBeNull()
   config.steps[i].expect = 'A stale action'
   await writeFile(info.outputPath('review.json'), JSON.stringify(config))
