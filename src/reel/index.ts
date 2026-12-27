@@ -1,6 +1,8 @@
+import type { Rect } from '../types.ts'
 import { encoder } from './encode.ts'
 import { motionEncoder } from './motion-encode.ts'
 import { fitGif } from './fit.ts'
+import { changeMoves, changeViews } from './travel.ts'
 import { zoomViews } from './zoom.ts'
 import { checkFrames, gifLayout, sheetLayout, validSize, type ReelFrame, type ReelOptions } from './layout.ts'
 import { noteLines, paintCell, paintGif, paintHeader } from './paint.ts'
@@ -56,6 +58,11 @@ function png(canvas: HTMLCanvasElement, opt: ReelOptions) {
   })
 }
 
+function countMoves(frames: readonly ReelFrame[], opt: ReelOptions) {
+  if (opt.crops) return changeMoves(opt.crops)
+  return opt.zoom ? frames.filter((f) => f.pin).length : 0
+}
+
 async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boolean, samples?: number) {
   opt.signal?.throwIfAborted()
   checkFrames(frames, opt.locale)
@@ -66,7 +73,7 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
     if (!ctx)
       throw new Error(opt.locale === 'zh' ? '浏览器无法创建画布。' : 'Could not create an export canvas.')
     const measure = noteLines.bind(null, ctx)
-    const moves = asGif && opt.zoom ? frames.filter((f) => f.pin).length : 0
+    const moves = asGif ? countMoves(frames, opt) : 0
     const layout = asGif
       ? gifLayout(frames, opt.width, measure, moves)
       : sheetLayout(frames, opt.width, measure)
@@ -75,7 +82,7 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
     canvas.height = height
     ctx.scale(scale, scale)
     ctx.imageSmoothingQuality = 'high'
-    const gif = asGif ? (opt.zoom ? motionEncoder(opt.delayMs) : encoder(opt.delayMs)) : null
+    const gif = asGif ? (moves ? motionEncoder(opt.delayMs) : encoder(opt.delayMs)) : null
     if (gif && opt.zoom && !moves)
       throw new Error(
         opt.locale === 'zh' ? '请先在至少一个步骤添加点击点。' : 'Add at least one hotspot for a zoom GIF.',
@@ -89,12 +96,21 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
       try {
         opt.signal?.throwIfAborted()
         if ('screen' in layout) {
-          if (views && frame.pin) {
-            for (const [j, view] of views.entries()) {
+          const shots: { ms: number; amount?: number; crop?: Rect }[] | undefined =
+            views && opt.crops
+              ? changeViews(opt.crops[i - 1], opt.crops[i], opt.delayMs ?? 2200, (views.length - 1) / 2)
+              : frame.pin
+                ? views
+                : undefined
+          if (shots) {
+            for (const [j, view] of shots.entries()) {
               opt.signal?.throwIfAborted()
-              paintGif(ctx, layout, opt, image, frame, i, frames.length, view.amount)
-              gif!.add(ctx.getImageData(0, 0, width, height), view.ms, j === 0)
-              opt.onProgress?.((i + (j + 1) / views.length) / (frames.length + 1))
+              paintGif(ctx, layout, opt, image, frame, i, frames.length, view.amount, view.crop)
+              // A close-up can have a different palette from the whole screen.
+              // Rebuild both endpoint holds from scratch so no motion trails remain.
+              const reset = j === 0 || (!!opt.crops && (!view.crop || j === shots.length - 1))
+              gif!.add(ctx.getImageData(0, 0, width, height), view.ms, reset)
+              opt.onProgress?.((i + (j + 1) / shots.length) / (frames.length + 1))
               // Let cancel clicks and the progress display run during long moves.
               if (j % 2 === 0) await new Promise<void>((resolve) => setTimeout(resolve, 0))
             }
@@ -127,7 +143,7 @@ async function render(frames: readonly ReelFrame[], opt: ReelOptions, asGif: boo
 export async function makeGif(frames: readonly ReelFrame[], options: ReelOptions): Promise<Blob> {
   const { maxGifBytes } = options
   if (maxGifBytes === undefined) return (await render(frames, options, true)).file
-  const moves = options.zoom ? frames.filter((f) => f.pin).length : 0
+  const moves = countMoves(frames, options)
   return fitGif({ ...options, maxGifBytes }, frames.length, moves, ({ width, samples }, onProgress) =>
     render(frames, { ...options, width, onProgress }, true, samples),
   )

@@ -28,6 +28,7 @@ type Settings = {
   width?: number
   delayMs?: number
   zoom?: boolean
+  zoomChanges?: boolean
   maxGifBytes?: number
 }
 
@@ -170,6 +171,7 @@ export async function review(check?: { states: AssetState[]; documentChanged: bo
 }
 
 export async function render(type: Output | 'review-html' | 'review-png' | 'strip') {
+  let closeups: number | undefined
   if (type === 'strip') output = await makeStrip(guide, settings)
   else if (type === 'review-html' || type === 'review-png') {
     if (!report) throw new Error('Prepare a review before exporting it.')
@@ -177,10 +179,14 @@ export async function render(type: Output | 'review-html' | 'review-png' | 'stri
       type === 'review-html'
         ? new Blob([reviewDocument(report)], { type: 'text/html;charset=utf-8' })
         : await reviewSheet(report)
-  } else output = (await generate(guide, type, settings)).file
+  } else {
+    const result = await generate(guide, type, settings)
+    output = result.file
+    closeups = result.closeups
+  }
   if (!output.size || output.size > 256 * 1024 * 1024)
     throw new Error('Output is empty or larger than 256 MiB.')
-  return output.size
+  return { size: output.size, closeups }
 }
 
 // Keep large artifacts off Playwright's JSON transport in one bounded chunk at a time.

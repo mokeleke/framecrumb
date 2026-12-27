@@ -10,9 +10,12 @@ With the [CLI installed](../../docs/install-cli.md), run these in an empty direc
 
 ```sh
 framecrumb inbox.webm --find-flash --strip first.png --write-config first.json
+framecrumb inbox.webm --find-flash --zoom-changes --max-gif-mb 1 -o status.gif
 framecrumb inbox.webm --find-flash --flash-index 2 --strip second.png --write-config second.json
 framecrumb inbox.webm --config second.json --strip second.png --check
 ```
+
+The [short GIF](https://mokeleke.github.io/framecrumb/zoom/) holds each of three frames long enough to read the status. Its playback speed differs from the recording.
 
 The first image on our Chromium build shows the status near 3.11 seconds. The second shows the badge near 1.32 seconds. Results are ranked by visual evidence. They can vary with decoding. Use the saved times to repeat a selection.
 

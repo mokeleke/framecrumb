@@ -7,7 +7,7 @@
 
 [![从一段任务清单录屏中提取五步，添加点击点，批量遮挡项目名，再预览导出的指南](docs/assets/walkthrough.gif)](https://mokeleke.github.io/framecrumb/?lang=zh&demo=recording)
 
-**[对照原片和五步指南](https://mokeleke.github.io/framecrumb/learn/zh.html)** · **[把 Playwright 测试变成 README 动图](https://mokeleke.github.io/framecrumb/playwright/zh.html)** · [跟着交互教程操作](https://mokeleke.github.io/framecrumb/examples/first-guide.zh.html)
+**[对照原片和五步指南](https://mokeleke.github.io/framecrumb/learn/zh.html)** · **[把 Playwright 测试变成 README 动图](https://mokeleke.github.io/framecrumb/playwright/zh.html)** · **[把两张截图做成自动放大的动图](https://mokeleke.github.io/framecrumb/zoom/zh.html)**
 
 *动图取自实际界面，突出显示了鼠标并缩短了等待时间。可以[下载原始示例录屏和中文字幕](examples/recording/)。*
 
@@ -27,9 +27,9 @@
 
 | 用途 | 导出格式 | 成品示例 |
 | --- | --- | --- |
-| 教同事完成一个操作 | 带点击点的单文件 HTML | [跟着做一张明信片](https://mokeleke.github.io/framecrumb/examples/postcard.zh.html) |
+| 教同事完成一个操作 | 带点击点的单文件 HTML | [跟着交互教程操作](https://mokeleke.github.io/framecrumb/examples/first-guide.zh.html) |
 | 维护项目文档 | Markdown 和编号 PNG 截图 | [直接看 README](examples/playwright/README.md) · [下载 ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
-| 在项目首页展示功能 | 可放大点击位置、设置体积上限的 GIF，附 Markdown 引用 | [编辑测试样例](https://mokeleke.github.io/framecrumb/?lang=zh&demo=trace) · [看动图](https://mokeleke.github.io/framecrumb/playwright/demo.zh.gif) |
+| 在项目首页展示功能 | 可放大点击位置或变化区域、限制体积的 GIF，附 Markdown 引用 | [编辑测试样例](https://mokeleke.github.io/framecrumb/?lang=zh&demo=trace) · [看动图](https://mokeleke.github.io/framecrumb/playwright/demo.zh.gif) |
 | 给开发者或编程助手说明问题 | 最多 6 个带时间的画面，局部变化可放大，附 Markdown 报告 | [找出两处闪烁](https://mokeleke.github.io/framecrumb/find-flash/zh.html) · [检查指定时间](https://mokeleke.github.io/framecrumb/bug-report/zh.html) |
 | 分享完整操作流程 | 一张按顺序排好的 PNG 长图 | [看长图](https://mokeleke.github.io/framecrumb/examples/steps.png) |
 | 在 PR 里说明界面改了哪里 | 新旧对照 PNG 或无脚本的 HTML 报告 | [同步放大两侧变化](https://mokeleke.github.io/framecrumb/pull-request/zh.html) · [PR #1 的实际报告](https://mokeleke.github.io/framecrumb/pull-request/at-720px.html) · [附上报告](docs/pr-artifacts.md) |
@@ -48,10 +48,13 @@
 
 [这段 Playwright 测试](examples/flash/#check-a-real-image-paste)记录了上面的六步操作，还逐像素对比了粘贴和下载的图片。最后一屏是本地草稿，没有发送。
 
+想把变化做成动图？在报告里点**预览 GIF**，三个画面会对准同一处放大，方便[反复看清发送状态](https://mokeleke.github.io/framecrumb/zoom/zh.html)。不需要录制鼠标轨迹。
+
 **已经知道大致时间？** 打开[开关自动复位的录屏](https://mokeleke.github.io/framecrumb/?lang=zh&demo=moment)，点**提取变化画面**。[查看静态对照图](docs/assets/moment.zh.png) · [如果录屏没拍到操作前的画面呢？](https://mokeleke.github.io/framecrumb/playwright-video/zh.html)
 
 ```sh
 framecrumb inbox.webm --find-flash --strip evidence.png --write-config times.json --locale zh
+framecrumb inbox.webm --find-flash --zoom-changes --max-gif-mb 1 -o status.gif
 framecrumb bug.webm --moment 1.25 --strip frames.png --locale zh
 ```
 

@@ -146,7 +146,12 @@ async function thumbnail(step: Step, w: number, h: number, masks: Rect[], signal
   }
 }
 
-export async function compareChanges(before: Step, after: Step, signal?: AbortSignal): Promise<ChangeMap> {
+export async function compareChanges(
+  before: Step,
+  after: Step,
+  signal?: AbortSignal,
+  locate: typeof changedRegions = changedRegions,
+): Promise<ChangeMap> {
   signal?.throwIfAborted()
   const empty = (status: ChangeStatus): ChangeMap => ({ status, regions: [], masks: [] })
   for (const { width, height } of [before, after]) {
@@ -175,14 +180,7 @@ export async function compareChanges(before: Step, after: Step, signal?: AbortSi
     const a = await thumbnail(before, w, h, masks, signal)
     const b = await thumbnail(after, w, h, masks, signal)
     signal?.throwIfAborted()
-    const regions = changedRegions(
-      a,
-      b,
-      w,
-      h,
-      masks,
-      before.width !== after.width || before.height !== after.height,
-    )
+    const regions = locate(a, b, w, h, masks, before.width !== after.width || before.height !== after.height)
     return regions.length ? { status: 'ready', regions, masks } : empty('unchanged')
   } catch {
     signal?.throwIfAborted()

@@ -3,12 +3,35 @@ import { useMemo, useState } from 'react'
 import { downloadFile } from '../images'
 import { bilingual, slug } from '../model'
 import { usePreviewFrame, withPreviewKeys } from '../preview'
+import { ReportGif } from '../ReportGif'
 import { Modal } from '../ui'
 import { reviewSheet } from './sheet'
 import type { Run } from '../App'
 import type { ReviewReport } from './types'
 
 export type ReviewPreview = { report: ReviewReport; html: string }
+
+// Use only the two already-flattened images visible in this report. When
+// multiple steps changed there is no single pair to animate unambiguously.
+function comparisonPair(report: ReviewReport) {
+  if (report.items.length !== 1) return
+  const { before, after, reasons } = report.items[0]
+  if (!before || !after || !reasons.includes('visual')) return
+  const t = bilingual(report.locale)
+  return {
+    title: report.title,
+    steps: [before, after].map(({ src, width, height }, i) => ({
+      id: String(i),
+      src,
+      width,
+      height,
+      title: i ? t('After', '更新后') : t('Before', '更新前'),
+      time: null,
+      note: '',
+      marks: [],
+    })),
+  }
+}
 
 export function ReportPreview({
   review: { report, html },
@@ -25,6 +48,7 @@ export function ReportPreview({
   const [error, setError] = useState(false)
   const frame = usePreviewFrame(close)
   const preview = useMemo(() => withPreviewKeys(html, 'report'), [html])
+  const pair = useMemo(() => comparisonPair(report), [report])
   function png() {
     setError(false)
     void run(t('Preparing comparison PNG', '正在生成对照图'), async (signal) => {
@@ -69,6 +93,7 @@ export function ReportPreview({
             )}
           </p>
         )}
+        {pair && <ReportGif comparison guide={pair} locale={locale} credit={report.credit} />}
         <button type="button" className="button" onClick={png}>
           <Download size={16} />
           {t('Save PNG', '保存 PNG')}

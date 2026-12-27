@@ -109,7 +109,12 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
     | { gif: GifSettings; error?: string }
     | null
   >(null)
-  const [preview, setPreview] = useState<{ file: Blob; name: string; gif?: GifSettings } | null>(null)
+  const [preview, setPreview] = useState<{
+    file: Blob
+    name: string
+    gif?: GifSettings
+    closeups?: number
+  } | null>(null)
   const [credit, setCredit] = useState(session.reportCredit ?? true)
   const [dropTarget, highlight] = useState(-1)
   const [dragging, drag] = useState(-1)
@@ -678,6 +683,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
         <GifPreview
           file={preview.file}
           filename={preview.name}
+          closeups={preview.closeups}
           title={guide.title}
           locale={locale}
           close={() => setPreview(null)}

@@ -1,5 +1,5 @@
 import { bake, canvasOf, imageOf, readData } from '../images'
-import { bilingual, maskAreas, stepTitle, validMark } from '../model'
+import { bilingual, maskAreas, maskUnion, stepTitle } from '../model'
 import { checkRaster } from '../raster'
 import { matchFrames } from '../refresh'
 import { compareChanges } from '../refresh/diff'
@@ -18,17 +18,6 @@ export type ReviewOptions = {
 
 type Side = { step: Step; index: number }
 type Pair = { before?: Side; after?: Side }
-
-function union(steps: Step[]) {
-  const unique = new Map<string, Rect>()
-  for (const step of steps) {
-    for (const mask of maskAreas(step)) {
-      if (!validMark({ ...mask, kind: 'mask' })) throw new Error('Invalid screenshot mask.')
-      unique.set(JSON.stringify(mask), mask)
-    }
-  }
-  return Array.from(unique.values())
-}
 
 function annotations(step: Step) {
   const shapes = step.marks
@@ -93,7 +82,7 @@ async function reviewPair(
     b = after?.step
   if (!before && !after) throw new Error('A review pair needs at least one screenshot.')
   const heading = stepTitle({ title: b?.title ?? '' }, (after?.index ?? before!.index) - 1, locale)
-  const masks = sharedMasks ?? union([...(a ? [a] : []), ...(b ? [b] : [])])
+  const masks = sharedMasks ?? maskUnion([...(a ? [a] : []), ...(b ? [b] : [])])
   const reasons: ReviewReason[] = []
   let regions: Rect[] = []
   if (!a) reasons.push('added')
@@ -178,7 +167,7 @@ export async function compareGuides(before: Guide, after: Guide, opt: ReviewOpti
   // When the sequence length changes, a missing partner can also mean that a
   // mask no longer has an obvious partner. Cover every marked location on all
   // sides in that case. Do not let hidden pixels influence automatic matches.
-  const masks = !opt.byStepId && left.length !== right.length ? union([...left, ...right]) : undefined
+  const masks = !opt.byStepId && left.length !== right.length ? maskUnion([...left, ...right]) : undefined
   if (masks?.length) report.sharedMasks = true
   if (opt.byStepId) {
     const positions = new Map(right.map((s, i) => [s.id, i]))

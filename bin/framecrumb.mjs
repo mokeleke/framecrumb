@@ -37,6 +37,7 @@ const help = [
   '  --width PIXELS          Target GIF or step sheet width, subject to canvas limits.',
   '  --delay MS              GIF delay per step, 100–60000 (default 2200).',
   '  --zoom                  Zoom GIFs to hotspots. Needs at least 1000 ms per step.',
+  '  --zoom-changes          Match close-ups across steps. No hotspots required. Minimum 1000 ms.',
   '  --max-gif-mb N          Fit GIFs within 1–100 MB (decimal), or fail without saving.',
   '  --no-credit             Omit the optional credit.',
   '  --no-pins               Omit all pins while retaining masks and marks.',
@@ -110,6 +111,7 @@ async function main() {
       'max-steps': { type: 'string', default: '48' },
       delay: { type: 'string' },
       zoom: { type: 'boolean' },
+      'zoom-changes': { type: 'boolean' },
       'max-gif-mb': { type: 'string' },
       width: { type: 'string' },
       'no-credit': { type: 'boolean' },
@@ -200,17 +202,20 @@ async function main() {
     maxSteps: integer(v['max-steps'], 'max-steps', 1, 48),
     delayMs: integer(v.delay, 'delay', 100, 60000),
     zoom: !!v.zoom,
+    zoomChanges: !!v['zoom-changes'],
     maxGifBytes:
       v['max-gif-mb'] === undefined ? undefined : integer(v['max-gif-mb'], 'max-gif-mb', 1, 100) * 1_000_000,
     width: integer(v.width, 'width', 320, 6400),
   }
   if (settings.maxGifBytes !== undefined && !outputs.some((out) => out.type === 'gif'))
     throw new Error('--max-gif-mb requires a .gif output.')
-  if (v.zoom) {
-    if (!outputs.some((out) => out.type === 'gif')) throw new Error('--zoom requires a .gif output.')
-    if (v['no-pins']) throw new Error('--zoom needs hotspots. Remove --no-pins.')
+  if (v.zoom && settings.zoomChanges) throw new Error('Choose either --zoom or --zoom-changes.')
+  if (v.zoom || settings.zoomChanges) {
+    const option = v.zoom ? '--zoom' : '--zoom-changes'
+    if (!outputs.some((out) => out.type === 'gif')) throw new Error(option + ' requires a .gif output.')
+    if (v.zoom && v['no-pins']) throw new Error('--zoom needs hotspots. Remove --no-pins.')
     if (settings.delayMs !== undefined && settings.delayMs < 1000)
-      throw new Error('--zoom needs at least 1000 ms per step.')
+      throw new Error(option + ' needs at least 1000 ms per step.')
   }
   if (inputs.length > settings.maxSteps) throw new Error('Too many screenshots for the selected step limit.')
   const { outputBatch, readText, unpackMarkdown, addMarkdown, verifyReportPaths } =

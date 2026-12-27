@@ -14,6 +14,9 @@ Can you find both changes? The **Open** tab shows a new **Add task** button and 
 
 Open **Compare screens**. Drop `before.png` on the left and `after.png` on the right. Choose **Preview report** and turn the outlines off to check the button labels. Save HTML for the full comparison, or PNG to paste into a pull request.
 
+To animate this pair, choose **Preview GIF** on the report. Watch for **Add task**
+and **Due today** at the same scale. [See the loop](https://mokeleke.github.io/framecrumb/zoom/).
+
 ## From a checkout
 
 After [CLI setup](../../docs/cli.md#first-run), run these commands from the repository root.

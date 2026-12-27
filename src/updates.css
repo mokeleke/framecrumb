@@ -182,6 +182,20 @@
     flex-basis: 100%;
   }
 }
+@media (max-width: 520px) {
+  .report-preview > .dialog-actions:has(> .comparison-gif) {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .report-preview > .dialog-actions > .button {
+    flex: 1;
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .report-preview > .dialog-actions > .button svg {
+    display: none;
+  }
+}
 .compare-steps {
   display: flex;
   gap: 6px;

@@ -10,6 +10,7 @@ import { buildApp } from './build.mjs'
 import { packCli } from './pack-cli.mjs'
 import { buildFirstGuide } from './first-guide.mjs'
 import { buildLesson } from './learn.mjs'
+import { buildZoomLesson } from './zoom-lesson.mjs'
 import { buildFlashLesson } from './flash-lesson.mjs'
 import { buildVideoLesson } from './video-lesson.mjs'
 import { buildBugReports } from './bug-report.mjs'
@@ -130,6 +131,7 @@ try {
   }
   await buildBugReports(page, release('Framecrumb.html'), site('bug-report'))
   await buildFlashLesson(page, release('Framecrumb.html'), site('find-flash'))
+  await buildZoomLesson(page, release('Framecrumb.html'), site('zoom'))
   await buildVideoLesson(page, site('playwright-video'))
   await buildTraceLesson(page, site('playwright'), release('Framecrumb.html'))
   for (const [lang, lesson] of [
@@ -199,6 +201,32 @@ try {
       }),
       [960, 784],
     )
+    await review.goto(url(site('zoom/' + (suffix ? 'zh.html' : 'index.html'))))
+    assert.equal(await review.locator('script').count(), 0)
+    assert.equal(await review.locator('details.player').count(), 2)
+    for (const name of ['status', 'checklist']) {
+      const player = review
+        .locator('.player')
+        .filter({ has: review.locator('img[src="' + name + suffix + '.gif"]') })
+      const still = player.locator('.still')
+      const movie = player.locator('.movie')
+      assert.ok(await still.isVisible())
+      assert.ok(await movie.isHidden())
+      await player.locator('summary').press('Enter')
+      await movie.scrollIntoViewIfNeeded()
+      assert.ok(await movie.isVisible())
+      assert.ok(await still.isHidden())
+      assert.equal(
+        await movie.evaluate(async (img) => {
+          await img.decode()
+          return img.naturalWidth
+        }),
+        800,
+      )
+      await player.locator('summary').press('Space')
+      assert.ok(await still.isVisible())
+      assert.ok(await movie.isHidden())
+    }
     await review.goto(url(site('pull-request/' + (suffix ? 'zh.html' : 'index.html'))))
     assert.equal(await review.locator('a[href="at-720px.html"]').count(), 1)
     const sample = review.locator('.actual-report')
@@ -292,6 +320,18 @@ await verify(site('find-flash'), [
   'paste.gif',
   'paste.zh.gif',
 ])
+await verify(site('zoom'), [
+  'index.html',
+  'zh.html',
+  'status.png',
+  'status.zh.png',
+  'status.gif',
+  'status.zh.gif',
+  'checklist.png',
+  'checklist.zh.png',
+  'checklist.gif',
+  'checklist.zh.gif',
+])
 await verify(site('playwright-video'), [
   'index.html',
   'zh.html',
@@ -352,6 +392,8 @@ const pages = [
   'playwright-video/zh.html',
   'pull-request/',
   'pull-request/zh.html',
+  'zoom/',
+  'zoom/zh.html',
 ]
 for (const path of pages) {
   const doc = await readFile(site(path.endsWith('.html') ? path : path + 'index.html'), 'utf8')
@@ -373,11 +415,11 @@ await writeFile(
 await verify(
   site(''),
   ['index.html', 'social.png', 'sitemap.xml'],
-  ['bug-report', 'examples', 'find-flash', 'learn', 'playwright', 'playwright-video', 'pull-request'],
+  ['bug-report', 'examples', 'find-flash', 'learn', 'playwright', 'playwright-video', 'pull-request', 'zoom'],
 )
 await verify(release(''), ['Framecrumb.html', 'framecrumb-cli.tgz', 'SHA256SUMS'])
 assert.deepEqual(await readFile(site('index.html')), await readFile(release('Framecrumb.html')))
 console.log(
-  'Verified the editor tours, recording and trace lessons, script-free comparisons, interactive examples, GIF, PNG and Markdown offline.',
+  'Verified the editor tours, recording and trace lessons, script-free comparisons and zoom examples, interactive guides, GIF, PNG and Markdown offline.',
 )
 console.log(sum.trim())

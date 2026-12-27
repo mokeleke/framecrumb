@@ -42,6 +42,10 @@ inputs:
     description: Animate GIFs around hotspots. Requires a .gif output and at least one click target.
     required: false
     default: 'false'
+  zoom_changes:
+    description: Zoom in on visible changes between consecutive steps in GIFs. Use separately from zoom.
+    required: false
+    default: 'false'
   max_gif_mb:
     description: Fit GIFs within this many decimal MB (1–100). Leave empty for the original export.
     required: false
@@ -64,6 +68,7 @@ runs:
         FC_TIMESTAMPS: ${{ inputs.timestamps }}
         FC_CREDIT: ${{ inputs.credit }}
         FC_ZOOM: ${{ inputs.zoom }}
+        FC_ZOOM_CHANGES: ${{ inputs.zoom_changes }}
         FC_MAX_GIF_MB: ${{ inputs.max_gif_mb }}
       run: |
         set -euo pipefail
@@ -108,6 +113,14 @@ runs:
           true) args+=(--zoom) ;;
           false) ;;
           *) fail 'zoom must be true or false.' ;;
+        esac
+        case "$FC_ZOOM_CHANGES" in
+          true)
+            [[ "$FC_ZOOM" == 'false' ]] || fail 'Choose either zoom or zoom_changes.'
+            args+=(--zoom-changes)
+            ;;
+          false) ;;
+          *) fail 'zoom_changes must be true or false.' ;;
         esac
         case "$FC_CREDIT" in
           false) args+=(--no-credit) ;;

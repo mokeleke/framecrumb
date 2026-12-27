@@ -33,6 +33,18 @@ You can also start with screenshots, a saved project or a Playwright trace. Choo
 
 The three report fields are kept in the current session and included in the copied text and ZIP. Save the report separately before closing. These fields are omitted from the PNG, `.crumb` project and CLI configuration. Private step notes stay out of the bug report. Ordinary guide and Markdown exports can include those notes and use each step's own masks.
 
+## Share a short loop
+
+On the report, choose **Preview GIF** to see the selected frames at 1.6 seconds
+per step. **Back to report** preserves your selection. **Download GIF** saves
+the animation separately. The ZIP still includes the PNG and Markdown.
+
+The GIF uses the report title, screen headings, original timestamps when
+available and the reviewed images. It leaves out step notes and report text
+fields. The same mask positions cover every selected frame. Inspect the
+[three frames in motion](https://mokeleke.github.io/framecrumb/zoom/).
+A flash lasting only a fraction of a second may be held for a full step here.
+
 ## From the CLI
 
 For an unknown time, [install the CLI](install-cli.md) and download [inbox.webm](https://mokeleke.github.io/framecrumb/find-flash/inbox.webm). Run the first command to see the ranked sample times and approximate areas in the terminal. The second picks another candidate from the same recording. The third reuses the saved times even if a new scan would rank them differently.

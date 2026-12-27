@@ -7,7 +7,7 @@
 
 [![Framecrumb extracts five steps from a checklist recording, adds click targets, masks a project name and previews the guide](docs/assets/walkthrough.gif)](https://mokeleke.github.io/framecrumb/?lang=en&demo=recording)
 
-**[Recording → five-step guide](https://mokeleke.github.io/framecrumb/learn/)** · **[Playwright test → README GIF](https://mokeleke.github.io/framecrumb/playwright/)** · [Click through the editor tutorial](https://mokeleke.github.io/framecrumb/examples/first-guide.html)
+**[Recording → five-step guide](https://mokeleke.github.io/framecrumb/learn/)** · **[Playwright test → README GIF](https://mokeleke.github.io/framecrumb/playwright/)** · **[Two screenshots → auto-zoom GIF](https://mokeleke.github.io/framecrumb/zoom/)**
 
 *The GIF shows the real editor with a highlighted pointer and shorter pauses. [Recording, subtitles and text instructions](examples/recording/).*
 
@@ -27,9 +27,9 @@ Prefer the keyboard? Outside a text field, press **R** then **Enter** to place a
 
 | If you need… | Use | Example |
 | --- | --- | --- |
-| A tutorial someone can follow at their own pace | Standalone HTML with hotspots, arrow keys, swipe, zoom and print to PDF | [Click through a postcard design](https://mokeleke.github.io/framecrumb/examples/postcard.html) |
+| A tutorial someone can follow at their own pace | Standalone HTML with hotspots, arrow keys, swipe, zoom and print to PDF | [Click through the editor tutorial](https://mokeleke.github.io/framecrumb/examples/first-guide.html) |
 | A version-controlled how-to | Markdown with numbered PNGs | [Read a generated README](examples/playwright/README.md) · [Download a ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
-| A short demo for a README | GIF with optional zoom, a file size limit and a Markdown link | [Edit a sample trace](https://mokeleke.github.io/framecrumb/?lang=en&demo=trace) · [View the GIF](examples/playwright/demo.gif) |
+| A short demo for a README | GIF with zoom to a click or visible change, a file size limit and a Markdown link | [Edit a sample trace](https://mokeleke.github.io/framecrumb/?lang=en&demo=trace) · [View the GIF](examples/playwright/demo.gif) |
 | A bug report for a developer or coding agent | Up to six frames with timestamps, a zoomed detail when possible and an editable Markdown report | [Find two flashes](https://mokeleke.github.io/framecrumb/find-flash/) · [Inspect a known time](https://mokeleke.github.io/framecrumb/bug-report/) |
 | A handout with the full sequence | One long PNG with steps in order | [View the step sheet](https://mokeleke.github.io/framecrumb/examples/steps.png) |
 | A UI change to review in a pull request | A before-and-after PNG or a script-free HTML report | [Zoom to a change](https://mokeleke.github.io/framecrumb/pull-request/) · [Report from PR #1](https://mokeleke.github.io/framecrumb/pull-request/at-720px.html) · [Attach yours](docs/pr-artifacts.md) |
@@ -48,10 +48,13 @@ Save an editable **`.crumb`** before closing the tab. It contains the selected i
 
 [The Playwright test](examples/flash/#check-a-real-image-paste) captures these six steps and checks the pasted pixels against the download. The last screen is an unsent local draft.
 
+**Want to show the change in motion?** Choose **Preview GIF** on the report. [Watch the status change](https://mokeleke.github.io/framecrumb/zoom/) in a loop. Framecrumb enlarges the same spot across the three pictures. No cursor recording needed.
+
 **Know when it happened?** [Try the switch reset](https://mokeleke.github.io/framecrumb/?lang=en&demo=moment) and choose **Find changes**. [See the still image](docs/assets/moment.png) · [What if the recording missed the starting state?](https://mokeleke.github.io/framecrumb/playwright-video/)
 
 ```sh
 framecrumb inbox.webm --find-flash --strip evidence.png --write-config times.json
+framecrumb inbox.webm --find-flash --zoom-changes --max-gif-mb 1 -o status.gif
 framecrumb bug.webm --moment 1.25 --strip frames.png
 ```
 

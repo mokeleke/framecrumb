@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate'
 import { bake, fromData, saveProject } from './images'
-import { bilingual, cleanTitle, clock, slug, stepTitle } from './model'
+import { bilingual, cleanTitle, clock, coverSequence, slug, stepTitle } from './model'
+import { changeCrops } from './reel/changes'
 import { makeGif, makeSheet } from './reel'
 import { stamp } from './moment/timeline'
 import { tourDocument, type TourStep } from './tour'
@@ -14,6 +15,7 @@ export type ExportOptions = {
   credit: boolean
   delayMs?: number
   zoom?: boolean
+  zoomChanges?: boolean
   maxGifBytes?: number
   width?: number
   signal?: AbortSignal
@@ -58,22 +60,26 @@ export async function generate(
   guide: Guide,
   type: Output,
   opt: ExportOptions,
-): Promise<{ file: Blob; name: string }> {
+): Promise<{ file: Blob; name: string; closeups?: number }> {
   if (!guide.steps.length) throw new Error('Add a step to export a guide.')
   opt.signal?.throwIfAborted()
   const title = cleanTitle(guide.title, opt.locale)
   const stem = slug(title)
   if (type === 'project') return { file: await saveProject(guide, opt.signal), name: stem + '.crumb' }
+  const follow = type === 'gif' && opt.zoomChanges
+  const steps = follow ? coverSequence(guide.steps) : guide.steps
+  const crops = follow ? await changeCrops(steps, opt.signal, (f) => opt.onProgress?.(0.15 * f)) : undefined
+  const start = crops ? 0.15 : 0
   const frames: TourStep[] = []
   const weight = type === 'gif' || type === 'sheet' ? 0.35 : 0.95
   const files: Record<string, Uint8Array> = Object.create(null)
-  for (const [i, step] of guide.steps.entries()) {
+  for (const [i, step] of steps.entries()) {
     opt.signal?.throwIfAborted()
     let layout: TourStep['layout']
     const src = await bake(
       step,
       i + 1,
-      type === 'html' || (type === 'gif' && opt.zoom) ? 'annotated' : 'numbered',
+      type === 'html' || (type === 'gif' && (opt.zoom || crops)) ? 'annotated' : 'numbered',
       type === 'markdown',
       (value) => {
         layout = value
@@ -93,7 +99,7 @@ export async function generate(
       src: type === 'markdown' ? '' : src,
     })
     if (type === 'markdown') files[imageName(i)] = fromData(src)
-    opt.onProgress?.((weight * (i + 1)) / guide.steps.length)
+    opt.onProgress?.(start + ((weight - start) * (i + 1)) / guide.steps.length)
   }
   opt.signal?.throwIfAborted()
   if (type === 'html')
@@ -115,7 +121,12 @@ export async function generate(
   const file = await render(frames, {
     ...opt,
     title,
+    crops,
     onProgress: (f) => opt.onProgress?.(weight + (1 - weight) * f),
   })
-  return { file, name: stem + (type === 'gif' ? '.gif' : '-steps.png') }
+  return {
+    file,
+    name: stem + (type === 'gif' ? '.gif' : '-steps.png'),
+    closeups: crops?.filter(Boolean).length,
+  }
 }

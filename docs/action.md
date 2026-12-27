@@ -105,6 +105,11 @@ use its `.crumb` path for `input` and omit `config`.
 Inspect the GIF before sharing. To check an existing GIF, use `mode: check`
 on the same runner and browser version that produced it.
 
+For a recording or project without hotspots, replace `zoom: 'true'` with
+`zoom_changes: 'true'`. Framecrumb compares the selected steps and zooms
+in on a local change. Spread-out changes can stay wide.
+[Compare two examples](https://mokeleke.github.io/framecrumb/zoom/).
+
 ## Inputs
 
 | Name | Default | Meaning |
@@ -119,6 +124,7 @@ on the same runner and browser version that produced it.
 | `locale` | `en` | Generated labels in English (`en`) or Chinese (`zh`). |
 | `timestamps` | `'false'` | Set to `'true'` to include recorded times in the guide. |
 | `zoom` | `'false'` | Set to `'true'` to animate GIFs toward hotspots. Requires a `.gif` output. |
+| `zoom_changes` | `'false'` | Match close-ups across adjacent steps in a `.gif`. Choose either this option or `zoom`. |
 | `max_gif_mb` | Empty | Limit GIF output to 1–100 whole MB (1 MB = 1,000,000 bytes). Requires a `.gif` output. |
 | `credit` | `'true'` | Set to `'false'` to omit the optional Framecrumb credit. |
 

@@ -292,6 +292,9 @@ export function Home({
               <a className="text-button" href={'./learn/' + (locale === 'zh' ? 'zh.html' : '')}>
                 {t('From video to five steps', '录屏变成五步指南')}
               </a>
+              <a className="text-button" href={'./zoom/' + (locale === 'zh' ? 'zh.html' : '')}>
+                {t('Auto-zoom a GIF', '自动放大变化，做成动图')}
+              </a>
               <a className="text-button" href={'./bug-report/' + (locale === 'zh' ? 'zh.html' : '')}>
                 {t('Catch a flickering switch', '记录一闪而过的开关状态')}
               </a>

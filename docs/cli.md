@@ -91,6 +91,20 @@ node bin/framecrumb.mjs tour.crumb --zoom --max-gif-mb 1 -o tour.gif -o tour.htm
 node bin/framecrumb.mjs tour.crumb --zoom --max-gif-mb 1 -o tour.gif -o tour.html --check
 ```
 
+## Animate a visible change
+
+The [two examples](https://mokeleke.github.io/framecrumb/zoom/) work without click coordinates.
+
+```sh
+node bin/framecrumb.mjs examples/flash/inbox.webm --find-flash --zoom-changes --max-gif-mb 1 -o status.gif
+node bin/framecrumb.mjs examples/compare/before.png examples/compare/after.png --zoom-changes -o checklist.gif
+```
+
+The first command keeps three frames around the highest-ranked flash.
+The second takes the screenshots in order. Read the count of zoomed changes
+in the terminal. If none qualifies, the GIF keeps the full view.
+[Check the framing and mask rules](reel.md#zoom-in-on-a-change) before sharing.
+
 ## Compare two versions
 
 Add `--before` for the old input and `--report` for a script-free HTML
@@ -295,8 +309,9 @@ Read through your instructions before sharing. Masks only cover pixels.
 | `--strip FILE.png` | Save a compact PNG for one to six frames, at a fixed width of 1664 pixels. |
 | `--captions FILE` | Fill video step instructions from a local `.srt` or `.vtt` track. |
 | `--max-steps N` | Limits detected steps to 1–48. Defaults to 48. |
-| `--delay MS` | GIF time per step, 100–60,000 ms. Defaults to 2,200 ms. Use at least 1,000 ms with `--zoom`. |
+| `--delay MS` | GIF time per step, 100–60,000 ms. Defaults to 2,200 ms. Use at least 1,000 ms with `--zoom` or `--zoom-changes`. |
 | `--zoom` | Animate moves to hotspots in GIF output. Requires at least one hotspot and a `.gif` target. Incompatible with `--no-pins`. |
+| `--zoom-changes` | Follow visible changes across steps. Requires a `.gif` target. Works with `--no-pins` and cannot be combined with `--zoom`. |
 | `--max-gif-mb N` | Require a GIF of at most N × 1,000,000 bytes. Accepts integers from 1 to 100. Needs a `.gif` target. Omit for no file limit. |
 | `--width PX` | Target GIF or sheet width. The renderer applies [canvas limits](reel.md). |
 | `--no-credit` | Removes the optional project credit. |

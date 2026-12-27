@@ -1,4 +1,5 @@
 import { MAX_STEPS, type Frame, type Locale, type Step } from '../types.ts'
+import type { Crops } from './changes.ts'
 import { zoomArea } from './zoom.ts'
 
 export type ReelFrame = Pick<Frame, 'src' | 'width' | 'height' | 'time'> &
@@ -11,6 +12,7 @@ export type ReelOptions = {
   signal?: AbortSignal
   delayMs?: number
   zoom?: boolean
+  crops?: Crops
   maxGifBytes?: number
   width?: number
 }
@@ -161,14 +163,16 @@ export function sheetLayout(
   return { w, h, cells, ...outputSize(w, h, preferred, 640, 6400, MAX_SHEET_AREA) }
 }
 
-export function timecode(seconds: number | null) {
+export function timecode(seconds: number | null, precise = false) {
   if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return ''
-  const t = Math.round(seconds * 10)
-  if (!Number.isSafeInteger(t)) return ''
+  const ms = Math.round(seconds * 1000)
+  const t = precise ? Math.floor(ms / 100) : Math.round(seconds * 10)
+  if (!Number.isSafeInteger(t) || (precise && !Number.isSafeInteger(ms))) return ''
   const hours = Math.floor(t / 36000)
   const mm = Math.floor(t / 600) % 60
   const ss = Math.floor(t / 10) % 60
-  return (hours ? `${hours}:` : '') + `${two(mm)}:${two(ss)}.${t % 10}`
+  const fraction = precise ? String(ms % 1000).padStart(3, '0') : String(t % 10)
+  return (hours ? `${hours}:` : '') + `${two(mm)}:${two(ss)}.${fraction}`
 }
 
 export function two(n: number) {

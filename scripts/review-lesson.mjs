@@ -132,7 +132,7 @@ function lesson(lang, suffix, css, doc) {
    </section>
  </article>
 </main>
-<footer><a href="../playwright/${more}">${t('Playwright test to README GIF', '用 Playwright 制作演示动图')}</a><a href="../bug-report/${more}">${t('Report a fleeting bug', '记录短暂故障')}</a><a href="${repo}/blob/main/docs/review.md">${t('Comparison limits and privacy', '对比限制与隐私')} ↗</a></footer>
+<footer><a href="../zoom/${more}">${t('Animate the change', '动图展示改动')}</a><a href="../playwright/${more}">${t('Playwright test to README GIF', '用 Playwright 制作演示动图')}</a><a href="../bug-report/${more}">${t('Report a fleeting bug', '记录短暂故障')}</a><a href="${repo}/blob/main/docs/review.md">${t('Comparison limits and privacy', '对比限制与隐私')} ↗</a></footer>
 </body>
 </html>`
 }

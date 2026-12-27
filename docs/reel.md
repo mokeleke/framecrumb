@@ -9,10 +9,37 @@ Use a GIF to walk through a short task in a README. Use a PNG sheet when someone
 - A time next to a step points into the source recording. It has no effect on playback speed. Still images have no timestamp.
 - Remove unnecessary steps before exporting. [GitHub limits images and GIFs attached to issues and comments to 10 MB](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files). Dense photos or many steps can exceed that limit.
 
+## Zoom in on a change
+
+[Play two examples](https://mokeleke.github.io/framecrumb/zoom/) made from
+a chat recording and two screenshots. No cursor data is needed.
+
+1. Start with two or more steps. Check the order and mask private information.
+2. Choose **Export → Animated GIF**. Enable **Zoom in on changes**.
+   If the guide has hotspots, select **changes** in the zoom menu.
+3. Choose **Preview GIF**. Check that the right area stays in view on both sides
+   of the cut, then download the file. **Adjust settings** lets you switch back.
+
+Framecrumb compares adjacent pictures and uses the same close-up on both
+sides of a local change. A three-frame sequence can isolate a change that
+reverts while something else stays on screen. A small pointer movement,
+a resize or a broad change can leave the view wide. This works best on a
+stationary window. For precise control, [place a hotspot](#zoom-in-on-a-click).
+
+In this mode, masks from every selected step cover the same locations
+throughout the GIF. Hotspot dots are hidden. Text and notes from an ordinary
+guide may still be visible. Check them separately. The [bug report shortcut](bug-reports.md#share-a-short-loop)
+excludes private notes. Both routes animate stills. Timestamps mark the
+source recording and the GIF carries no sound.
+
+The [CLI](cli.md#animate-a-visible-change) accepts `--zoom-changes`. Pass a
+delay of at least 1,000 ms per step. When there is no isolated change, the
+preview and CLI tell you that the GIF stays wide.
+
 ## Zoom in on a click
 
 [Edit a real checklist trace](https://mokeleke.github.io/framecrumb/?lang=en&demo=trace).
-Choose **Export → Animated GIF → Zoom in on hotspots**. Each marked step begins
+Choose **Export → Animated GIF** and enable hotspot zoom. If a menu appears, select **hotspots**. Each marked step begins
 and ends with the whole screen visible. The camera moves in, holds on the click,
 and pulls back. A step without a hotspot stays wide. For a recording or a
 screenshot, use **Hotspot** to mark the control first.
@@ -53,7 +80,7 @@ outputs. Use `--max-gif-mb 1` or the [Action input](action.md#inputs)
 Import `makeGif` or `makeSheet` from `src/reel/index.ts`. Both take an ordered array of 1–48 `ReelFrame` objects and a `ReelOptions` object. They resolve to a local `Blob`. The caller handles downloads and owns any input object URLs.
 
 Pass flattened images with all masks and marks already rendered. For a regular
-GIF or sheet, render any desired pins into the input pixels too. For a zoom GIF,
+GIF or sheet, render any desired pins into the input pixels too. For a hotspot zoom GIF,
 omit the drawn pins and set `frame.pin` to normalized `{ x, y }` coordinates
 between 0 and 1 on the masked image. At least one frame needs a pin.
 The exporter never opens the original recording.
@@ -76,4 +103,4 @@ keep the animation within 96 million sampled pixels. These bounds control
 rendering work. File size varies with image content. A GIF has a limited
 palette, so fine gradients can show bands. The PNG preserves more color detail.
 
-The focused tests are `tests/reel.test.ts`, `tests/reel.spec.ts`, `tests/zoom.test.ts`, `tests/zoom.spec.ts`, `tests/fit.test.ts` and `tests/fit.spec.ts`. The browser tests decode exported files, including individual GIF frames, and check masked pixels, timing, looping, cancellation, local inputs and the maximum step count.
+The focused tests are `tests/reel.test.ts`, `tests/reel.spec.ts`, `tests/zoom.test.ts`, `tests/zoom.spec.ts`, `tests/change-zoom.test.ts`, `tests/change-zoom.spec.ts`, `tests/fit.test.ts` and `tests/fit.spec.ts`. The browser tests decode exported files, including individual GIF frames, and check masked pixels, timing, looping, cancellation, local inputs and the maximum step count.

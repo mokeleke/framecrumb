@@ -13,6 +13,14 @@ A reviewer needs to see that the new button fits and the existing task still mak
 
 **Already editing a guide?** Choose [Refresh screenshots](refresh.md), pick replacements and explicitly select any extra steps. Choose **Preview report** to review only that proposed edit. Close the preview to change your selection, apply it or cancel. A download leaves the project untouched.
 
+## Show one change in motion
+
+For a single pair with a visible difference, choose **Preview GIF** on the
+report. The animation alternates between the two reviewed images, zooming to
+the same area when the changes are close together. The report title and
+before/after labels appear in the animation. The HTML and PNG downloads
+remain available. [Try both checklist screenshots](https://mokeleke.github.io/framecrumb/zoom/).
+
 ## Zoom in on both versions
 
 [Try it on a checklist](https://mokeleke.github.io/framecrumb/pull-request/). Select **Zoom to changes** in an HTML report, or choose a numbered detail when the edits are far apart. Use arrow keys within the group to switch views. The two sides always show the same relative area. **Highlight changes** works independently. When there are more than eight outlines, the comparison opens with them hidden so you can see the underlying text. Printing uses the full view.

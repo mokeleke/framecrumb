@@ -23,7 +23,18 @@ export function escape(text) {
     .replaceAll('"', '&quot;')
 }
 
-export function recordingHead({ lang, style, site, repo, title, description, png, height, alt }) {
+export function recordingHead({
+  lang,
+  style,
+  site,
+  repo,
+  title,
+  description,
+  png,
+  width = 1664,
+  height,
+  alt,
+}) {
   const t = (en, zh) => (lang === 'en' ? en : zh)
   return `<!doctype html>
 <html lang="${t('en', 'zh-CN')}">
@@ -39,7 +50,7 @@ export function recordingHead({ lang, style, site, repo, title, description, png
 <meta property="og:description" content="${description}">
 <meta property="og:url" content="${site}${t('', 'zh.html')}">
 <meta property="og:image" content="${site}${png}">
-<meta property="og:image:width" content="1664">
+<meta property="og:image:width" content="${width}">
 <meta property="og:image:height" content="${height}">
 <meta property="og:image:alt" content="${alt}">
 <meta name="twitter:card" content="summary_large_image">

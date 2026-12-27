@@ -44,7 +44,9 @@ A `.crumb` file is plain JSON. Anyone who receives it can inspect the data and r
 
 The [report](bug-reports.md) includes only the selected screens, the visible title and step headings, available times, and the report fields you fill in. Private guide notes are omitted. Inspect every heading and the Markdown preview. The image and Markdown can include a small project credit, which you can turn off.
 
-The PNG combines mask positions from all selected steps and flattens them on each screen before enlarging the details. Changing the selection can change this combined mask. Review the result again after removing a frame. Regular guide exports use each step's own masks.
+The report PNG and its separate GIF preview combine mask positions from all selected steps and flatten them on each screen before enlarging the details. Changing the selection can change this combined mask. Review the result again after removing a frame. The report GIF shows the title and screen headings. It omits the other report fields and step notes. The ZIP includes the PNG and Markdown.
+
+A guide GIF with **Zoom in on changes** also combines the mask positions across steps, hides hotspots and can include step notes. Other guide exports use each step's own masks. For a comparison GIF, check both screenshots in the preview. A solid patch in an imported PNG has no editable mask coordinates.
 
 **Copy image** writes only the PNG you previewed, including its visible labels and masks, to the clipboard. **Copy text** writes the report Markdown separately. Each action replaces the previous clipboard contents. The editor does not read the clipboard to verify a copy. If you prefer to avoid clipboard history or device sync, download the PNG or ZIP instead. Check what you paste or attach before sending it to another person, issue tracker or coding assistant.
 

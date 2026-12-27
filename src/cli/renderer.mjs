@@ -22,7 +22,16 @@ export async function buildBrowser() {
 }
 
 async function collect(page, type) {
-  const size = await page.evaluate((type) => globalThis.FramecrumbCLI.render(type), type)
+  const { size, closeups } = await page.evaluate((type) => globalThis.FramecrumbCLI.render(type), type)
+  if (closeups !== undefined)
+    console.log(
+      'Framecrumb · ' +
+        (closeups === 0
+          ? 'No isolated change found. GIF kept the full view.'
+          : closeups === 1
+            ? 'Zoomed in on one change.'
+            : `Zoomed in on ${closeups} changes.`),
+    )
   const data = Buffer.alloc(size)
   const chunk = 1024 * 1024
   for (let start = 0; start < size; start += chunk) {

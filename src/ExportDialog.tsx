@@ -19,7 +19,13 @@ import { reusableConfig } from './config'
 import { downloadFile } from './images'
 import { literalMarkdown, type Output } from './exports'
 
-export type GifSettings = { delayMs: number; width?: number; zoom: boolean; maxGifBytes?: number }
+export type GifSettings = {
+  delayMs: number
+  width?: number
+  zoom: boolean
+  zoomChanges?: boolean
+  maxGifBytes?: number
+}
 
 interface Props {
   guide: Guide
@@ -49,13 +55,21 @@ export function ExportDialog({
   const [delay, setDelay] = useState(initialGif?.delayMs ?? 2200)
   const [width, setWidth] = useState(initialGif?.width ?? 0)
   const targets = guide.steps.filter((s) => s.pin).length
-  const [zoom, setZoom] = useState(initialGif?.zoom ?? false)
+  const multiple = guide.steps.length > 1
+  const [zoom, setZoom] = useState(!!(initialGif?.zoom || initialGif?.zoomChanges))
+  const [changes, setChanges] = useState(multiple && (!targets || !!initialGif?.zoomChanges))
+  const zoomLabel = changes
+    ? t('Zoom in on changes', '放大画面变化')
+    : targets
+      ? t('Zoom in on hotspots', '放大点击位置')
+      : t('Add a hotspot to enable zoom', '添加点击点后可以放大演示')
   const [limit, setLimit] = useState(initialGif?.maxGifBytes ?? 0)
   const [error, setError] = useState(initialError)
   const gif = {
     delayMs: delay,
     width: width || undefined,
-    zoom: zoom && targets > 0,
+    zoom: zoom && !changes && targets > 0,
+    zoomChanges: zoom && changes,
     maxGifBytes: limit || undefined,
   }
   const config = reusableConfig(guide)
@@ -156,17 +170,39 @@ export function ExportDialog({
                   aria-label={t('GIF settings', '动图设置')}
                   onChange={() => setError(undefined)}
                 >
-                  <label className="switch-line gif-zoom">
-                    <input
-                      type="checkbox"
-                      disabled={!targets}
-                      checked={gif.zoom}
-                      onChange={(e) => setZoom(e.target.checked)}
-                    />
-                    {targets
-                      ? t('Zoom in on hotspots', '放大点击位置')
-                      : t('Add a hotspot to enable zoom', '添加点击点后可以放大演示')}
-                  </label>
+                  <div className="gif-camera">
+                    <label className="switch-line gif-zoom">
+                      <input
+                        type="checkbox"
+                        aria-label={zoomLabel}
+                        disabled={!targets && !multiple}
+                        checked={gif.zoom || gif.zoomChanges}
+                        onChange={(e) => setZoom(e.target.checked)}
+                      />
+                      {targets && multiple ? t('Zoom in on', '放大') : zoomLabel}
+                    </label>
+                    {targets > 0 && multiple && (
+                      <select
+                        aria-label={t('Zoom target', '放大目标')}
+                        value={changes ? 'changes' : 'hotspots'}
+                        onChange={(e) => {
+                          setChanges(e.target.value === 'changes')
+                          setZoom(true)
+                        }}
+                      >
+                        <option value="hotspots">{t('hotspots', '点击位置')}</option>
+                        <option value="changes">{t('changes', '画面变化')}</option>
+                      </select>
+                    )}
+                  </div>
+                  {gif.zoomChanges && (
+                    <p className="fit-note">
+                      {t(
+                        'Show each change in the same close-up before and after. Masks apply to every frame. Hotspots stay hidden.',
+                        '变化前后使用同一处特写。遮挡会应用到所有画面，不显示点击点。',
+                      )}
+                    </p>
+                  )}
                   <div className="gif-options">
                     <label>
                       {t('Time per step', '每步时长')}
@@ -277,6 +313,8 @@ export function GifPreview({
   file,
   filename,
   title,
+  closeups,
+  hint,
   adjust,
   close,
   save,
@@ -285,7 +323,9 @@ export function GifPreview({
   file: Blob
   filename: string
   title: string
-  adjust: () => void
+  closeups?: number
+  hint?: string
+  adjust?: () => void
   close: () => void
   save: () => void
 }) {
@@ -356,7 +396,21 @@ export function GifPreview({
           {t('Copy Markdown', '复制 Markdown')}
         </button>
       </div>
-      {file.size > 10_000_000 && (
+      {closeups !== undefined && (
+        <p className="gif-tip">
+          {closeups
+            ? t(
+                closeups === 1 ? 'Zoomed in on one change.' : `Zoomed in on ${closeups} changes.`,
+                `已放大 ${closeups} 次画面变化。`,
+              )
+            : t(
+                'No isolated change found. This GIF keeps the full view.',
+                '未找到集中的变化，这张动图保留了全景。',
+              )}
+        </p>
+      )}
+      {hint && <p className="gif-tip">{hint}</p>}
+      {adjust && file.size > 10_000_000 && (
         <p className="gif-tip">
           {t(
             'Choose Adjust settings and set a file limit for a smaller GIF.',
@@ -383,8 +437,8 @@ export function GifPreview({
         )}
       </div>
       <div className="dialog-actions">
-        <button type="button" className="button" onClick={adjust}>
-          {t('Adjust settings', '调整设置')}
+        <button type="button" className="button" onClick={adjust ?? close}>
+          {adjust ? t('Adjust settings', '调整设置') : t('Back to report', '返回报告')}
         </button>
         <button type="button" className="button primary" onClick={save}>
           <Download size={16} />

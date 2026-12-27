@@ -5,6 +5,7 @@ import { downloadFile } from '../images'
 import { bilingual, formatSize, slug } from '../model'
 import { Modal } from '../ui'
 import type { Guide, Locale } from '../types'
+import { ReportGif } from '../ReportGif'
 import { makeStrip } from './strip'
 import { reportMarkdown, type ReportDraft } from './summary'
 import { stamp } from './timeline'
@@ -220,6 +221,14 @@ export function ReportDialog({
               {imageState === 'done' ? <Check size={15} /> : <Copy size={15} />}
               {imageState === 'done' ? t('Copied', '已复制') : t('Copy image', '复制图片')}
             </button>
+            {selected.steps.length > 1 &&
+              (result ? (
+                <ReportGif key={result.url} guide={selected} locale={locale} credit={credit} />
+              ) : (
+                <button type="button" className="button small" disabled>
+                  {t('Preview GIF', '预览 GIF')}
+                </button>
+              ))}
             <label className="switch-line">
               <input type="checkbox" checked={credit} onChange={(e) => changeCredit(e.target.checked)} />
               {t('Framecrumb credit', '附上 Framecrumb 署名')}
@@ -235,8 +244,8 @@ export function ReportDialog({
           )}
           <p className="report-hint">
             {t(
-              'Check the image and text before sharing. A mask on any selected frame covers that position in every frame of this PNG.',
-              '分享前请核对图片和文字。任一所选画面的遮挡都会应用到这张 PNG 中所有画面的相同位置。',
+              'Review before sharing. Masks on selected frames cover the same area throughout the PNG and GIF.',
+              '分享前请核对画面和文字。所选画面上的遮挡在 PNG 和 GIF 的每一帧都生效。',
             )}
           </p>
         </div>

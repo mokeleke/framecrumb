@@ -76,6 +76,29 @@ export function updateStep(guide: Guide, id: string, patch: Partial<Step>) {
   return { ...guide, steps: guide.steps.map((step) => (step.id === id ? { ...step, ...patch } : step)) }
 }
 
+export function maskUnion(steps: readonly Step[]) {
+  const unique = new Map<string, Rect>()
+  for (const step of steps) {
+    for (const mask of maskAreas(step)) {
+      if (!validMark({ ...mask, kind: 'mask' })) throw new Error('Invalid screenshot mask.')
+      unique.set(JSON.stringify(mask), mask)
+    }
+  }
+  return Array.from(unique.values())
+}
+
+// Match normalized redactions across a visual comparison. Repaint burned
+// masks from saved projects before either the diff or output is resized.
+export function coverSequence(steps: Step[]): Step[] {
+  const masks = maskUnion(steps).map((r) => ({ ...r, kind: 'mask' as const }))
+  if (!masks.length) return steps
+  return steps.map((step) => ({
+    ...step,
+    burned: undefined,
+    marks: [...masks, ...step.marks.filter((m) => m.kind !== 'mask')],
+  }))
+}
+
 export function maskAreas(step: Step): Rect[] {
   return [...(step.burned ?? []), ...step.marks.filter((m) => m.kind === 'mask')].map(({ x, y, w, h }) => ({
     x,

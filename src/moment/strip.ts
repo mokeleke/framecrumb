@@ -1,6 +1,6 @@
 import { fit } from '../canvasText'
 import { bake, canvasOf, imageOf } from '../images'
-import { bilingual, clamp, maskAreas, validMark } from '../model'
+import { bilingual, clamp, coverSequence } from '../model'
 import { compareChanges } from '../refresh/diff'
 import type { Guide, Locale, Rect, Step } from '../types'
 import { detailArea, returningRegions, stamp } from './timeline'
@@ -50,14 +50,7 @@ export async function makeStrip(guide: Guide, { locale, credit, signal }: Option
   if (n < 1 || n > 6)
     throw new Error(t('Choose 1 to 6 frames for a strip.', '请为连拍图选择 1 到 6 个画面。'))
   signal?.throwIfAborted()
-  const masks = guide.steps.flatMap(maskAreas).map((m) => ({ ...m, kind: 'mask' as const }))
-  if (masks.some((m) => !validMark(m))) throw new Error('Invalid screenshot mask.')
-  // Protect a position in every frame before detection, resizing or zooming.
-  const steps = guide.steps.map((step) => ({
-    ...step,
-    burned: undefined,
-    marks: [...masks, ...step.marks.filter((m) => m.kind !== 'mask')],
-  }))
+  const steps = coverSequence(guide.steps)
   const columns = n === 1 ? 1 : n === 2 || n === 4 ? 2 : 3
   const tile = (width - 2 * pad - (columns - 1) * gap) / columns
   const picture = tile - 24

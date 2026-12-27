@@ -10,7 +10,7 @@ import {
 } from './layout.ts'
 
 import { zoomPicture } from './zoom.ts'
-import type { Point } from '../types.ts'
+import type { Point, Rect } from '../types.ts'
 
 type Context = CanvasRenderingContext2D
 const ink = '#202222'
@@ -96,7 +96,14 @@ function credit(ctx: Context, right: number, y: number, size: number, color: str
   return x
 }
 
-function picture(ctx: Context, image: HTMLImageElement, { x, y, w, h }: Box, pin?: Point, amount?: number) {
+function picture(
+  ctx: Context,
+  image: HTMLImageElement,
+  { x, y, w, h }: Box,
+  pin?: Point,
+  amount?: number,
+  crop?: Rect,
+) {
   const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight)
   const dw = Math.max(1, Math.round(image.naturalWidth * scale))
   const dh = Math.max(1, Math.round(image.naturalHeight * scale))
@@ -105,7 +112,10 @@ function picture(ctx: Context, image: HTMLImageElement, { x, y, w, h }: Box, pin
   fill(ctx, '#eae8e3', x, y, w, h)
   const bx = x + Math.floor((w - dw) / 2),
     by = y + Math.floor((h - dh) / 2)
-  if (pin && amount !== undefined) zoomPicture(ctx, image, { x: bx, y: by, w: dw, h: dh }, pin, amount)
+  if (crop) {
+    const { naturalWidth: sw, naturalHeight: sh } = image
+    ctx.drawImage(image, crop.x * sw, crop.y * sh, crop.w * sw, crop.h * sh, bx, by, dw, dh)
+  } else if (pin && amount !== undefined) zoomPicture(ctx, image, { x: bx, y: by, w: dw, h: dh }, pin, amount)
   else ctx.drawImage(image, bx, by, dw, dh)
 }
 
@@ -126,6 +136,7 @@ export function paintGif(
   i: number,
   count: number,
   amount?: number,
+  crop?: Rect,
 ) {
   const { w, screen, notes } = layout
   const top = screen.y + screen.h
@@ -136,7 +147,7 @@ export function paintGif(
   const right = opt.credit ? credit(ctx, w - pad, 29, 16, '#e9e8e4') - 24 : w - pad
   style(ctx, 21, 650, paper)
   label(ctx, guideName(opt), pad, 29, right - pad)
-  picture(ctx, image, screen, frame.pin, amount)
+  picture(ctx, image, screen, frame.pin, amount, crop)
   fill(ctx, paper, 0, top, w, layout.h - top)
   fill(ctx, rule, 0, top, w, 5)
   fill(ctx, accent, 0, top, Math.round((w * (i + 1)) / count), 5)
@@ -147,7 +158,7 @@ export function paintGif(
   style(ctx, 17, 600, muted, mono)
   ctx.fillText('/' + two(count), pad + 43, titleY + 3)
 
-  const time = timecode(frame.time)
+  const time = timecode(frame.time, !!opt.crops)
   const clock = ctx.measureText(time).width
   if (time) ctx.fillText(time, w - pad - clock, titleY + 1)
   const start = pad + 92

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0
+
+- [Zoom in on visible changes](https://mokeleke.github.io/framecrumb/zoom/) when exporting a guide to GIF. A matching close-up stays on the same area before and after the change. The preview reports when the view stays wide.
+- Preview and save a short loop from a bug report or a single visual comparison. Report GIFs omit private notes. Masks from the selected steps apply across the entire change GIF.
+- Add `--zoom-changes` to the CLI and `zoom_changes` to the Action. Both work with the existing file size limit. Hotspot zoom remains available separately.
+
 ## 1.7.0
 
 - [Copy a bug report image](https://mokeleke.github.io/framecrumb/find-flash/#paste) from the preview. Paste the PNG into an issue or a chat. The [Playwright example](examples/flash/#check-a-real-image-paste) compares a real paste on a private virtual display with the downloaded image.

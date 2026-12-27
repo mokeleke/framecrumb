@@ -33,8 +33,8 @@ jobs:
       - run: npm run check
       - name: Check recordings, flash detection, capture masks and GIF previews in Firefox and WebKit
         run: |
-          npm run e2e -- tests/vp8.spec.ts tests/media.spec.ts tests/flashes.spec.ts tests/moment.spec.ts tests/zoom.spec.ts tests/capture.spec.ts --browser=firefox --workers=1
-          npm run e2e -- tests/vp8.spec.ts tests/media.spec.ts tests/flashes.spec.ts tests/moment.spec.ts tests/zoom.spec.ts tests/capture.spec.ts --browser=webkit --workers=1
+          npm run e2e -- tests/vp8.spec.ts tests/media.spec.ts tests/flashes.spec.ts tests/moment.spec.ts tests/change-zoom.spec.ts tests/zoom.spec.ts tests/capture.spec.ts --browser=firefox --workers=1
+          npm run e2e -- tests/vp8.spec.ts tests/media.spec.ts tests/flashes.spec.ts tests/moment.spec.ts tests/change-zoom.spec.ts tests/zoom.spec.ts tests/capture.spec.ts --browser=webkit --workers=1
       - name: Re-record the checklist twice and compare its documentation
         run: node examples/playwright/run.mjs --verify
       - name: Check the offline sample recording
@@ -95,17 +95,31 @@ jobs:
           zoom: 'true'
           max_gif_mb: '1'
           mode: write
-      - name: Check the generated GIF signature and dimensions
+      - name: Zoom in on a change between two screenshots without hotspots
+        uses: ./
+        with:
+          input: |
+            examples/compare/before.png
+            examples/compare/after.png
+          output: .local/changes.gif
+          zoom_changes: 'true'
+          max_gif_mb: '1'
+          mode: write
+      - name: Check the generated GIF signatures and dimensions
         run: |
           node --input-type=module <<'JS'
           import { readFileSync } from 'node:fs'
           import assert from 'node:assert/strict'
-          const gif = readFileSync('.local/checklist.gif')
-          assert.equal(gif.toString('ascii', 0, 3), 'GIF')
-          assert.ok(gif.length <= 1_000_000)
-          assert.ok(gif.readUInt16LE(6) >= 320 && gif.readUInt16LE(6) < 960)
-          assert.ok(gif.readUInt16LE(8) >= 240)
-          assert.equal(gif.at(-1), 0x3b)
+          for (const name of ['checklist', 'changes']) {
+            const gif = readFileSync('.local/' + name + '.gif')
+            assert.equal(gif.toString('ascii', 0, 3), 'GIF')
+            assert.ok(gif.length <= 1_000_000)
+            const width = gif.readUInt16LE(6)
+            assert.ok(width >= 320 && width <= 960)
+            if (name === 'checklist') assert.ok(width < 960)
+            assert.ok(gif.readUInt16LE(8) >= 240)
+            assert.equal(gif.at(-1), 0x3b)
+          }
           JS
       - name: Verify clean comparison reports
         run: |

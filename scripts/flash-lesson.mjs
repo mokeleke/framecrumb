@@ -170,6 +170,6 @@ function lesson(lang, t, style, cases, paste) {
     </div>
   </section>
 </main>
-<footer><a href="../playwright-video/${file}">${t('When a video misses the starting state', '录屏漏掉了操作前的画面？')}</a><a href="../learn/${file}">${t('Make a guide from a recording', '用录屏制作指南')}</a><a href="../pull-request/${file}">${t('Compare two screenshots', '对比两张截图')}</a><a href="${repo}">GitHub ↗</a></footer>
+<footer><a href="../zoom/${file}">${t('Turn the flash into a GIF', '把闪烁做成动图')}</a><a href="../playwright-video/${file}">${t('When a video misses the starting state', '录屏漏掉了操作前的画面？')}</a><a href="../learn/${file}">${t('Make a guide from a recording', '用录屏制作指南')}</a><a href="../pull-request/${file}">${t('Compare two screenshots', '对比两张截图')}</a><a href="${repo}">GitHub ↗</a></footer>
 </body></html>`
 }
