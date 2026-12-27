@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.8.0
+## 1.8.1
+
+- Ship the change zoom features below in the offline app and CLI.
+- Wait for the report preview background to paint in WebKit tests. Compare the preview with every pixel of the downloaded PNG before and after redaction. Check the off → on → off sequence in the ZIP as well.
+
+## 1.8.0 (web only)
+
+The [release run](https://github.com/mokeleke/framecrumb/actions/runs/52071188904) stopped at a WebKit image check. There are no v1.8.0 release files.
 
 - [Zoom in on visible changes](https://mokeleke.github.io/framecrumb/zoom/) when exporting a guide to GIF. A matching close-up stays on the same area before and after the change. The preview reports when the view stays wide.
 - Preview and save a short loop from a bug report or a single visual comparison. Report GIFs omit private notes. Masks from the selected steps apply across the entire change GIF.

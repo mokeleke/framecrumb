@@ -13,6 +13,27 @@ const pngReader = createRequire(import.meta.url)('pngjs').PNG.sync as {
   read(bytes: Buffer): { width: number; height: number; data: Buffer }
 }
 // Decode the downloaded file independently of the preview and its browser canvas.
+function checkSwitchPNG(file: Buffer) {
+  const { width, height, data } = pngReader.read(file)
+  expect(width).toBe(1664)
+  expect(height).toBeGreaterThan(650)
+  const counts = [40, 576, 1112].map((left) => {
+    let green = 0
+    for (let y = height - 220; y < height - 75; y++) {
+      for (let x = left + 15; x < left + 497; x++) {
+        const i = (y * width + x) * 4
+        if (data[i + 1] - data[i] > 55 && data[i + 1] - data[i + 2] > 16) green++
+      }
+    }
+    return green
+  })
+  expect(
+    counts.map((n) => n > 300),
+    `Downloaded PNG · green pixels: ${counts.join(', ')}`,
+  ).toEqual([false, true, false])
+  return createHash('sha256').update(data).digest('hex')
+}
+
 function checkMaskedPNG(file: Buffer) {
   const { width, height, data } = pngReader.read(file)
   expect(width).toBe(1664)
@@ -23,6 +44,7 @@ function checkMaskedPNG(file: Buffer) {
   }
   // The entire sheet is drawn on opaque paper, including the three close-ups.
   expect(data.every((value, i) => i % 4 !== 3 || value === 255)).toBe(true)
+  return createHash('sha256').update(data).digest('hex')
 }
 
 async function pixels(page: Page) {
@@ -35,7 +57,15 @@ async function pixels(page: Page) {
     canvas.width = img.naturalWidth
     canvas.height = img.naturalHeight
     const context = canvas.getContext('2d', { willReadFrequently: true })!
-    context.drawImage(img, 0, 0)
+    // WebKit can return a transparent canvas for a displayed PNG just after decode().
+    // The report always has opaque paper. Wait only for the first paint, never for a
+    // particular switch state. The downloaded file is checked with a separate decoder.
+    for (let attempt = 0; ; attempt++) {
+      context.drawImage(img, 0, 0)
+      if (context.getImageData(0, 0, 1, 1).data[3] !== 0) break
+      if (attempt === 12) throw new Error('The report preview did not paint its opaque background.')
+      await new Promise(requestAnimationFrame)
+    }
     const panels = [40, 576, 1112].map((left) => {
       // Inspect actual pixels in the enlarged switch, independent of headings.
       const data = context.getImageData(left + 15, canvas.height - 220, 482, 145).data
@@ -45,7 +75,10 @@ async function pixels(page: Page) {
       }
       return { green, center: Array.from(context.getImageData(left + 256, 321, 1, 1).data) }
     })
-    const result = { width: canvas.width, height: canvas.height, panels }
+    const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', rgba))
+    const digest = Array.from(hash, (n) => n.toString(16).padStart(2, '0')).join('')
+    const result = { width: canvas.width, height: canvas.height, panels, digest }
     canvas.width = 1
     return result
   })
@@ -90,10 +123,16 @@ for (const locale of ['en', 'zh'] as const) {
       ).toBe('none')
       await button(page, t('Find changes', '提取变化画面')).click({ timeout: 26000 })
       const output = await pixels(page)
+      const [original] = await Promise.all([page.waitForEvent('download'), button(page, 'PNG').click()])
+      expect(output.digest).toBe(checkSwitchPNG(await readFile(await original.path())))
       expect(output.width).toEqual(1664)
       expect(output.height).toBeGreaterThan(650)
-      expect(output.panels.map((panel) => panel.green > 300)).toEqual([false, true, false])
       const frames = page.locator('.report-select button')
+      const labels = await frames.allTextContents()
+      expect(
+        output.panels.map((panel) => panel.green > 300),
+        JSON.stringify({ labels, output }),
+      ).toEqual([false, true, false])
       await expect(frames).toHaveCount(3)
       await expect(frames.nth(1)).toContainText('00:01.250')
       await page.locator('.report-paper button').click()
@@ -131,6 +170,7 @@ for (const locale of ['en', 'zh'] as const) {
       ])
       const zip = unzipSync(await readFile(await download.path()))
       expect(Object.keys(zip).sort()).toEqual(['frames.png', 'report.md'])
+      checkSwitchPNG(Buffer.from(zip['frames.png']))
       const body = new TextDecoder().decode(zip['report.md'])
       expect(body).toContain('](frames.png)')
       expect(body).toContain('00:01.250')
@@ -149,7 +189,7 @@ for (const locale of ['en', 'zh'] as const) {
       await expect(page.locator('.report-under input')).not.toBeChecked()
       const [maskedDownload] = await Promise.all([page.waitForEvent('download'), button(page, 'PNG').click()])
       const saved = await readFile(await maskedDownload.path())
-      checkMaskedPNG(saved)
+      const maskedDigest = checkMaskedPNG(saved)
       const copiedImage = page.locator('.report-copy')
       const root = page.locator('body')
       await expect(root).not.toHaveAttribute('data-png', /.+/)
@@ -161,6 +201,7 @@ for (const locale of ['en', 'zh'] as const) {
       await expect(root).toHaveAttribute('data-png', createHash('sha256').update(saved).digest('hex'))
       await expect(root).toHaveAttribute('data-copied', short!)
       const masked = await pixels(page)
+      expect(masked.digest).toBe(maskedDigest)
       for (const frame of masked.panels) expect(frame.center).toEqual([23, 26, 33, 255])
       const [maskedZip] = await Promise.all([
         page.waitForEvent('download'),

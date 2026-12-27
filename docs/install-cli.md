@@ -8,10 +8,12 @@ PNG and editable project files from the same source.
 
 Use Node.js 22.19 or newer and npm. From your own project folder you can
 [install a pinned release URL](https://docs.npmjs.com/cli/v11/commands/npm-install/)
-and record it in your lockfile.
+and record it in your lockfile. If you are reading the main branch during a
+release, check the [latest published version](https://github.com/mokeleke/framecrumb/releases/latest)
+and use its tag in the URL below.
 
 ```sh
-npm install --save-dev --ignore-scripts https://github.com/mokeleke/framecrumb/releases/download/v1.8.0/framecrumb-cli.tgz
+npm install --save-dev --ignore-scripts https://github.com/mokeleke/framecrumb/releases/download/v1.8.1/framecrumb-cli.tgz
 npm exec --offline -- framecrumb --version
 ```
 
