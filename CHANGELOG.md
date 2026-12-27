@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- [Find a brief UI change](https://mokeleke.github.io/framecrumb/find-flash/) without a timestamp. The offline editor and CLI scan for pixels that change and return to their earlier state. Select one of up to six candidates to inspect three frames.
+- Keep the same detail in view when another part of the screen also changes. Check the enlarged area alongside the full frames. In the editor, different candidates keep separate notes.
+- [Save exact sample positions](docs/bug-reports.md#from-the-cli) with `--find-flash --write-config times.json`. Supported single-track VP9 WebM recordings can use sequential decoding for the scan. Other clips use the browser’s existing readers.
+- [Inspect the report from PR #1](https://mokeleke.github.io/framecrumb/pull-request/at-720px.html) without signing in.
+
 ## 1.5.0
 
 - [Zoom in on both screenshots](docs/review.md#zoom-in-on-both-versions) at once in a comparison report. Inspect up to six groups of small changes, toggle outlines independently and return to the full view. The HTML works with scripts disabled and prints both full previews.

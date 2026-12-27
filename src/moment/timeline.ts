@@ -1,5 +1,15 @@
 import { clamp } from '../model'
-import type { Rect } from '../types'
+import type { Locale, Point, Rect } from '../types'
+
+export function areaName({ x, y }: Point, locale: Locale) {
+  const row = Math.floor(y * 3),
+    column = Math.floor(x * 3)
+  const grid =
+    locale === 'zh'
+      ? ['左上', '上方', '右上', '左侧', '中央', '右侧', '左下', '下方', '右下']
+      : ['top left', 'top', 'top right', 'left', 'center', 'right', 'bottom left', 'bottom', 'bottom right']
+  return grid[row * 3 + column]
+}
 
 export function stamp(time: number) {
   const ms = Math.round(time * 1000)
@@ -8,6 +18,28 @@ export function stamp(time: number) {
     '.' +
     String(ms % 1000).padStart(3, '0')
   )
+}
+
+// A lasting change can be far from a short-lived one. If all the changes
+// won't fit, focus on areas that changed on both edges of the middle frame
+// and that no longer differ when comparing the two outside pictures.
+export function returningRegions(first: Rect[], last: Rect[], lasting: Rect[]): Rect[] {
+  const result: Rect[] = []
+  const overlap = (a: Rect, b: Rect) => {
+    const x = Math.max(a.x, b.x)
+    const y = Math.max(a.y, b.y)
+    const w = Math.min(a.x + a.w, b.x + b.w) - x
+    const h = Math.min(a.y + a.h, b.y + b.h) - y
+    if (w > 0 && h > 0) return { x, y, w, h }
+  }
+  for (const a of first) {
+    for (const b of last) {
+      const common = overlap(a, b)
+      if (!common || common.w * common.h < 0.6 * Math.min(a.w * a.h, b.w * b.h)) continue
+      if (!lasting.some((r) => overlap(r, common))) result.push(common)
+    }
+  }
+  return result
 }
 
 /** Use the same detail rectangle for the entire sequence, in normalized units. */

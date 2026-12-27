@@ -39,6 +39,6 @@ body:
     id: platform
     attributes:
       label: Version and platform · 版本和运行环境
-      placeholder: Framecrumb 1.5.0, Chrome on Windows, downloaded HTML
+      placeholder: Framecrumb 1.6.0, Chrome on Windows, downloaded HTML
     validations:
       required: true

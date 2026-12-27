@@ -91,7 +91,7 @@ export async function packCli({ output = defaultOutput } = {}) {
     },
     dependencies,
   }
-  const [cli, browser, thirdParty, readme, license, capture, captureTypes] = await Promise.all([
+  const [cli, browser, thirdParty, readme, license, capture, captureTypes, shell] = await Promise.all([
     build({
       absWorkingDir: root,
       entryPoints: [executable],
@@ -113,12 +113,14 @@ export async function packCli({ output = defaultOutput } = {}) {
     read('LICENSE'),
     read('src/playwright/capture.mjs'),
     read('src/playwright/capture.d.mts'),
+    read('src/cli/shell.html'),
   ])
   checkBundles(cli, browser, dependencies)
   const tar = Buffer.concat([
     ...tarEntry('package.json', JSON.stringify(manifest, null, 2) + '\n'),
     ...tarEntry(executable, cli.outputFiles[0].text),
     ...tarEntry('lib/browser.js', browser.outputFiles[0].text),
+    ...tarEntry('lib/shell.html', shell),
     ...tarEntry('playwright.mjs', capture),
     ...tarEntry('playwright.d.mts', captureTypes),
     ...tarEntry('LICENSE', license),

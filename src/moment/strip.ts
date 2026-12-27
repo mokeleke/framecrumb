@@ -3,7 +3,7 @@ import { bake, canvasOf, imageOf } from '../images'
 import { bilingual, clamp, maskAreas, validMark } from '../model'
 import { compareChanges } from '../refresh/diff'
 import type { Guide, Locale, Rect, Step } from '../types'
-import { detailArea, stamp } from './timeline'
+import { detailArea, returningRegions, stamp } from './timeline'
 
 type Options = { locale: Locale; credit: boolean; signal?: AbortSignal }
 type Context = CanvasRenderingContext2D
@@ -27,14 +27,20 @@ function box(ctx: Context, color: string, x: number, y: number, w: number, h: nu
 }
 
 async function focus(steps: Step[], ratio: number, signal?: AbortSignal) {
-  const regions: Rect[] = []
+  const transitions: Rect[][] = []
   for (let i = 1; i < steps.length; ++i) {
     const result = await compareChanges(steps[i - 1], steps[i], signal)
     if (result.status === 'error') throw new Error('Could not read a frame for the detail view.')
     if (result.status === 'size') return
-    regions.push(...result.regions)
+    transitions.push(result.regions)
   }
-  return detailArea(regions, steps[0].width / steps[0].height, ratio)
+  const sourceRatio = steps[0].width / steps[0].height
+  const all = detailArea(transitions.flat(), sourceRatio, ratio)
+  if (all || steps.length !== 3 || transitions.some((regions) => !regions.length)) return all
+  const outside = await compareChanges(steps[0], steps[2], signal)
+  if (outside.status === 'error') throw new Error('Could not read a frame for the detail view.')
+  if (outside.status === 'size') return
+  return detailArea(returningRegions(transitions[0], transitions[1], outside.regions), sourceRatio, ratio)
 }
 
 /** A reviewable PNG for an issue or chat. Never preserve the source file, private notes or metadata. */

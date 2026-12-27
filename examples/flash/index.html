@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Field Crew · Two brief changes in a team chat</title>
+    <style>
+      @font-face {
+        font-family: Inter;
+        src: url(../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        grid-template-columns: 264px 1fr;
+        color: #20323a;
+        background: #fff;
+        font: 17px/1.5 Inter, system-ui, sans-serif;
+      }
+      h1,h2,h3,p,ul { margin: 0; }
+      aside { background: #193d43; color: #c7dcda; padding: 29px 16px; }
+      h1,h2 { display: flex; gap: 12px; align-items: center; color: #fff; font-size: 22px; letter-spacing: -.7px; }
+      h1 { padding-left: 12px; margin-bottom: 48px; }
+      h2 { color: #153a3c; }
+      h3 { color: #9dbfbd; text-transform: uppercase; letter-spacing: 1.8px; font-size: 12px; padding: 0 12px; }
+      ul { list-style: none; padding: 0; margin: 12px 0 32px; }
+      li { padding: 11px 12px; display: flex; gap: 10px; align-items: center; border-radius: 9px; }
+      li span { color: #8ab1ae; font-weight: 500; font-size: 20px; }
+      li:first-child { background: #306067; color: #fff; font-weight: 650; }
+      #badge {
+        margin-left: auto; background: #ffce72; font-size: 14px; padding: 2px 10px;
+        color: #352813; border-radius: 16px; font-weight: 720;
+      }
+      .member { display: flex; align-items: center; gap: 10px; padding: 18px 12px 0; font-size: 16px; }
+      .member::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #84d8ad; }
+      main { display: flex; flex-direction: column; }
+      header { border-bottom: 1px solid #e6edeb; padding: 21px 36px; }
+      header p { color: #607076; margin-top: 3px; font-size: 15px; }
+      section { margin: 36px 36px 0; display: flex; align-items: flex-start; gap: 16px; }
+      .person {
+        width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px;
+        background: #f4e4d5; color: #8b4d2a; font-weight: 700; font-size: 15px;
+      }
+      .mint { background: #ccede5; color: #116050; }
+      .blue { background: #ddecfc; color: #264878; }
+      time { margin-left: 8px; color: #64767e; font-size: 14px; font-weight: 450; }
+      section p { margin-top: 4px; font-size: 18px; }
+      #post[hidden] { display: none; }
+      #status { color: #156557; background: #dff5ee; }
+      #status.failed { color: #962238; background: #ffdce1; }
+      #status { display: inline-block; margin-top: 10px; border-radius: 8px; padding: 3px 10px; font-size: 15px; font-weight: 650; }
+      footer {
+        margin: auto 36px 36px; padding: 12px 12px 12px 18px; display: flex; justify-content: space-between;
+        align-items: center; border: 1px solid #bdcfce; border-radius: 14px; gap: 12px;
+      }
+      .empty { color: #78898e; }
+      button {
+        background: #106b5c; color: white; border: 0; border-radius: 9px;
+        font: inherit; font-size: 16px; font-weight: 650; padding: 10px 24px; cursor: pointer;
+      }
+      button:disabled { background: #e4eeee; color: #587370; cursor: default; }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <h1>
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#ffcf79"/>
+          <path d="M8 23V9h16l-5 5h-6v3h7l-5 5h-2v1z" fill="#193d43"/>
+        </svg>
+        Field Crew
+      </h1>
+      <h3>Channels</h3>
+      <ul>
+        <li><span>#</span> launch</li>
+        <li><span>#</span> design <b hidden id="badge">New</b></li>
+        <li><span>#</span> support</li>
+      </ul>
+      <h3>Teammates</h3>
+      <div class="member">Maya Lee</div>
+      <div class="member">Alex Wu</div>
+    </aside>
+    <main>
+      <header><h2># launch</h2><p>Summer release · 3 members</p></header>
+      <section>
+        <div class="person">ML</div>
+        <div><strong>Maya Lee</strong><time>10:14</time><p>Is the new setup guide ready?</p></div>
+      </section>
+      <section>
+        <div class="person mint">AW</div>
+        <div><strong>Alex Wu</strong><time>10:15</time><p>The illustrations are in. One last check on mobile.</p></div>
+      </section>
+      <section hidden id="post">
+        <div class="person blue">YO</div>
+        <div><strong>You</strong><time>10:16</time><p id="sent"></p><span id="status">Sent</span></div>
+      </section>
+      <footer><span id="draft">Checked on mobile. Ready to share.</span><button>Send</button></footer>
+    </main>
+    <script>
+      // This isolated fixture never sends a message. Two simulated UI errors
+      // appear at different times and positions, then return to their prior state.
+      const element = (id) => document.getElementById(id)
+      const send = document.querySelector('button')
+      send.onclick = () => {
+        send.disabled = true
+        element('sent').textContent = element('draft').textContent
+        element('draft').textContent = 'Message #launch'
+        element('draft').className = 'empty'
+        element('post').hidden = false
+        element('badge').hidden = false
+        setTimeout(() => { element('badge').hidden = true }, 190)
+        setTimeout(() => {
+          element('status').className = 'failed'
+          element('status').textContent = 'Failed'
+          setTimeout(() => {
+            element('status').className = ''
+            element('status').textContent = 'Sent'
+          }, 240)
+        }, 1760)
+      }
+    </script>
+  </body>
+</html>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { indexRecording, playbackSource, recordingTrack, type Packet } from '../src/media/webm.ts'
-import { decodePlan } from '../src/media/vp8.ts'
+import { decodePlan } from '../src/media/decoder.ts'
 
 // Structural fixtures only. media.spec.ts exercises real encoded pictures,
 // cancellation, manual selection and the built editor with native MediaRecorder.

@@ -82,7 +82,7 @@ async function playThrough(
     let watchdog: ReturnType<typeof setTimeout>
     let last = -1,
       hits = 0
-    const timeout = setTimeout(stop, 2500 + (end * 1600) / rate)
+    const timeout = setTimeout(stop, 2500 + ((end - times[0]) * 1600) / rate)
     function stop(error?: unknown) {
       if (stopped) return
       stopped = true
@@ -174,7 +174,7 @@ export async function readSamples(
   // compositor can skip a whole interaction or deliver its callback late.
   if (
     mode === 'auto' &&
-    times.at(-1)! >= 15 &&
+    times.at(-1)! - times[0] >= 15 &&
     document.visibilityState === 'visible' &&
     typeof video.requestVideoFrameCallback === 'function'
   ) {
@@ -186,8 +186,8 @@ export async function readSamples(
       await sampleAt(i)
     }
     const seekEstimate = ((performance.now() - start) / collected) * (times.length - collected)
-    if (seekEstimate > (times[last] * 1200) / rate && document.visibilityState === 'visible') {
-      await seek(0)
+    if (seekEstimate > ((times[last] - times[0]) * 1200) / rate && document.visibilityState === 'visible') {
+      await seek(times[0])
       await playThrough(video, times, rate, collect, signal)
     }
   }

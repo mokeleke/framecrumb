@@ -1,47 +1,64 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Film, Images, Upload } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Film, Images, ScanSearch, Upload } from 'lucide-react'
+import conversation from '../../examples/flash/inbox.webm'
 import recording from '../../examples/moment/reset.webm'
 import type { Run } from '../App'
 import { fromData } from '../images'
 import { isVideo, type VideoSource } from '../imports'
-import { inspectMoment, videoDuration } from '../media'
+import { inspectFlash, inspectMoment, locateFlashes, videoDuration } from '../media'
+import type { Flash } from '../media/flashes'
 import { connectPreview, StillPreview, useStillFrame } from '../VideoPreview'
 import { bilingual, clamp, createSteps, uid } from '../model'
 import type { Guide, Locale } from '../types'
 import { Modal } from '../ui'
 import { ReportDialog } from './ReportDialog'
 import { blankDraft, sampleReport, type ReportDraft } from './summary'
-import { stamp } from './timeline'
+import { areaName, stamp } from './timeline'
 
 type Props = {
+  inboxExample: boolean
   locale: Locale
   run: Run
   close: () => void
   edit: (guide: Guide, video: VideoSource, draft: ReportDraft, credit: boolean) => void
 }
-type Clip = { file: File; sample: boolean }
-type Selection = { guide: Guide; source: VideoSource; changed: boolean }
-
-function sample(): Clip {
-  return { file: new File([fromData(recording)], 'reset.webm', { type: 'video/webm' }), sample: true }
+type Clip = { file: File; sample: 'switch' | 'inbox' | false }
+type Selection = {
+  guide: Guide
+  source: VideoSource
+  changed: boolean
+  flash?: { time: number; interval: number }
 }
 
-export function MomentPicker({ locale, run, close, edit }: Props) {
+function sample(inbox: boolean): Clip {
+  const file = new File([fromData(inbox ? conversation : recording)], inbox ? 'inbox.webm' : 'reset.webm', {
+    type: 'video/webm',
+  })
+  return { file, sample: inbox ? 'inbox' : 'switch' }
+}
+
+export function MomentPicker({ locale, run, close, edit, inboxExample }: Props) {
   const t = bilingual(locale)
   const demoTitle = t('Weekly digest turns off again', '每周摘要开关自动复原')
-  const [clip, setClip] = useState(sample)
+  const [clip, setClip] = useState(() => sample(inboxExample))
+  const inbox = clip.sample === 'inbox'
   const [duration, setDuration] = useState(0)
-  const [at, setAt] = useState(1.25)
+  const [at, setAt] = useState(inboxExample ? 0 : 1.25)
   const [span, setSpan] = useState(2)
   const [error, setError] = useState('')
   const [ready, setReady] = useState(false)
+  const [scan, setScan] = useState<Awaited<ReturnType<typeof locateFlashes>>>()
   const [selection, setSelection] = useState<Selection>()
-  const [title, setTitle] = useState<string>()
+  const notes = useRef(new Map<number | 'manual', { title: string; draft?: ReportDraft }>())
   const [draft, setDraft] = useState<ReportDraft>()
   const [credit, setCredit] = useState(true)
   const video = useRef<HTMLVideoElement>(null)
   const input = useRef<HTMLInputElement>(null)
-  const position = useRef<number | undefined>(1.25)
+  const results = useRef<HTMLDivElement>(null)
+  const position = useRef<number | undefined>(at)
+  // The media element may emit a late timeupdate while the preview is replaced.
+  // The keyboard should return to the chosen result, independent of playback.
+  const returnTo = useRef<number | undefined>(undefined)
   const reviewing = !!selection
   const [stills, showStills] = useState(false)
   const snapshot = useStillFrame(stills && !reviewing && ready ? clip.file : undefined, at)
@@ -82,6 +99,21 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
     }
   }, [clip, reviewing])
 
+  useEffect(() => {
+    // The scan button is replaced by its results when the progress dialog
+    // closes. Restore keyboard focus even when there are no matches.
+    if (!scan || reviewing || !ready) return
+    const panel = results.current
+    if (!panel) return
+    const frame = requestAnimationFrame(() => {
+      if (!panel.isConnected) return
+      const choices = panel.querySelectorAll('button')
+      const current = scan.flashes.findIndex((event) => event.at === returnTo.current)
+      ;(choices[current] ?? choices[0] ?? panel).focus()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [scan, reviewing, ready])
+
   function choose(next: Clip) {
     if (!isVideo(next.file)) {
       setError(t('Choose one local video file.', '请选择一个本地视频文件。'))
@@ -89,11 +121,13 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
     }
     setReady(false)
     setDuration(0)
-    position.current = next.sample ? 1.25 : undefined
+    position.current = next.sample === 'switch' ? 1.25 : next.sample ? 0 : undefined
     setAt(position.current ?? 0)
     setSpan(2)
+    setScan(undefined)
     setClip(next)
-    setTitle(undefined)
+    returnTo.current = undefined
+    notes.current.clear()
     setDraft(undefined)
   }
   function move(next: number) {
@@ -105,6 +139,70 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
     position.current = time
     setAt(time)
   }
+  function review(result: Awaited<ReturnType<typeof inspectMoment>>, flash?: Selection['flash']) {
+    const id = uid()
+    const example = clip.sample === 'switch' && result.changed && result.frames.length === 3
+    // Each candidate may be a different problem. Keep its notes when
+    // returning from another candidate, but never carry frame IDs across captures.
+    const saved = notes.current.get(flash?.time ?? 'manual')
+    setDraft(saved?.draft ? { ...saved.draft, include: undefined } : undefined)
+    setSelection({
+      source: {
+        id,
+        file: clip.file,
+        duration: result.duration,
+        sampled: result.sampled,
+        detail: 'balanced',
+        moment: true,
+      },
+      guide: { title: saved?.title ?? (example ? demoTitle : ''), steps: createSteps(result.frames, id) },
+      changed: result.changed,
+      flash,
+    })
+  }
+
+  function search(match?: Flash) {
+    if (!ready || !video.current) return
+    video.current.pause()
+    setError('')
+    const label = match
+      ? t('Preparing three frames', '正在提取三个画面')
+      : t('Scanning for flashes', '正在扫描短暂变化')
+    void run(label, async (signal, onProgress) => {
+      try {
+        const result =
+          match && scan
+            ? scan
+            : await locateFlashes(clip.file, {
+                signal,
+                onProgress: (value) => onProgress(value * 0.9),
+              })
+        signal.throwIfAborted()
+        const event = match ?? (result.flashes.length === 1 ? result.flashes[0] : undefined)
+        if (!event) {
+          setScan(result)
+          return
+        }
+        const frames = await inspectFlash(clip.file, event, signal)
+        signal.throwIfAborted()
+        setScan(result)
+        position.current = event.at
+        review(
+          { duration: result.duration, sampled: result.sampled, frames, changed: true },
+          { time: event.at, interval: result.interval },
+        )
+      } catch {
+        if (!signal.aborted)
+          setError(
+            t(
+              'Could not scan this clip. Pause near the problem and use Find changes.',
+              '这段录屏自动扫描失败。请在问题附近暂停，再点“提取变化画面”。',
+            ),
+          )
+      }
+    })
+  }
+
   function capture() {
     if (!ready || !video.current) return
     const player = video.current
@@ -117,21 +215,7 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
       try {
         const result = await inspectMoment(clip.file, { time, span, signal, onProgress })
         signal.throwIfAborted()
-        const id = uid()
-        const example = clip.sample && result.changed && result.frames.length === 3
-        setDraft((previous) => (previous ? { ...previous, include: undefined } : undefined))
-        setSelection({
-          source: {
-            id,
-            file: clip.file,
-            duration: result.duration,
-            sampled: result.sampled,
-            detail: 'balanced',
-            moment: true,
-          },
-          guide: { title: title ?? (example ? demoTitle : ''), steps: createSteps(result.frames, id) },
-          changed: result.changed,
-        })
+        review(result)
       } catch {
         if (!signal.aborted)
           setError(
@@ -144,31 +228,46 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
     })
   }
   if (selection) {
-    const example = clip.sample && selection.changed && selection.guide.steps.length === 3
+    const example = clip.sample === 'switch' && selection.changed && selection.guide.steps.length === 3
     const fields = draft ?? (example ? sampleReport(locale) : blankDraft)
-    const notice = !selection.changed
-      ? t(
-          'No distinct change detected. These are samples from the interval. Try another time.',
-          '没有发现明显变化。以下是这段时间内的抽样画面，可以调整时间重试。',
-        )
-      : example
+    const { flash } = selection
+    const notice = flash
+      ? [
+          t('Possible flash at ', '疑似闪烁位置 ') + stamp(flash.time),
+          t('Sample spacing ≈ ', '取样间隔约 ') + Math.round(flash.interval * 1000) + ' ms',
+          example
+            ? t('Example with prewritten notes. Check the frames.', '说明为示例预填内容，请核对画面。')
+            : t('Check all three frames before sharing.', '分享前请核对三个画面。'),
+        ].join(' · ')
+      : !selection.changed
         ? t(
-            'Example recording with prewritten notes. Check the frames before sharing.',
-            '示例录屏配有预先写好的说明。分享前请核对画面。',
+            'No distinct change detected. These are samples from the interval. Try another time.',
+            '没有发现明显变化。以下是这段时间内的抽样画面，可以调整时间重试。',
           )
-        : undefined
+        : example
+          ? t(
+              'Example recording with prewritten notes. Check the frames before sharing.',
+              '示例录屏配有预先写好的说明。分享前请核对画面。',
+            )
+          : undefined
     return (
       <ReportDialog
         {...{ locale, credit, notice, close }}
         draft={fields}
         guide={selection.guide}
         title={(value) => {
-          setTitle(value)
           setSelection({ ...selection, guide: { ...selection.guide, title: value } })
         }}
         update={setDraft}
         changeCredit={setCredit}
-        back={() => setSelection(undefined)}
+        back={() => {
+          notes.current.set(flash?.time ?? 'manual', { title: selection.guide.title, draft })
+          returnTo.current = flash?.time
+          if (flash) position.current = flash.time
+          // Disable all seek controls on the very first render of the new preview.
+          setReady(false)
+          setSelection(undefined)
+        }}
         edit={() => edit(selection.guide, selection.source, fields, credit)}
       />
     )
@@ -193,7 +292,11 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
         <div className="moment-source">
           <div>
             <strong>
-              {clip.sample ? t('Example · Watch the first switch', '示例 · 留意第一个开关') : clip.file.name}
+              {inbox
+                ? t('Example · One message, two flashes', '示例 · 一次发送，两处闪烁')
+                : clip.sample
+                  ? t('Example · Watch the first switch', '示例 · 留意第一个开关')
+                  : clip.file.name}
             </strong>
             <p>
               {stills
@@ -201,10 +304,15 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
                     'Playback is unavailable. Drag the slider to inspect individual frames.',
                     '播放器无法播放。拖动时间条，逐帧查看。',
                   )
-                : t(
-                    'Pause near the problem. Only the selected interval is sampled.',
-                    '在出现问题的附近暂停，只提取选定时间段内的画面。',
-                  )}
+                : inbox
+                  ? t(
+                      'Scan the recording, then inspect each time below.',
+                      '点击“自动查找闪烁”，再选一个时间查看对照图。',
+                    )
+                  : t(
+                      'Pause near the problem or scan the whole clip below.',
+                      '在问题附近暂停，或在下方扫描整段录屏。',
+                    )}
             </p>
           </div>
           <input
@@ -259,6 +367,61 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
             {error}
           </p>
         )}
+        <div className="moment-scan" ref={results} tabIndex={-1}>
+          <div role="status">
+            {scan ? (
+              <p>
+                {scan.flashes.length
+                  ? t('Check a possible flash', '核对疑似闪烁') + ' (' + scan.flashes.length + ')'
+                  : t(
+                      'No clear flash found. Choose a time below.',
+                      '未找到明显的闪烁。可以在下方手动选时间。',
+                    )}
+                {' · '}
+                {t('Sampled about every ', '约每 ')}
+                {Math.round(scan.interval * 1000)}
+                {t(' ms', ' 毫秒取样')}
+              </p>
+            ) : (
+              <p>
+                {t(
+                  'Find brief changes across the clip. No uploads.',
+                  '本机扫描整段录屏，找出短暂变化又恢复的画面。',
+                )}
+              </p>
+            )}
+          </div>
+          {scan ? (
+            scan.flashes.length > 0 && (
+              <div className="flash-matches">
+                {scan.flashes.map((event) => (
+                  <button
+                    key={event.at}
+                    aria-label={stamp(event.at) + ' · ' + areaName(event.spot, locale)}
+                    title={areaName(event.spot, locale)}
+                    className="button small"
+                    disabled={!ready}
+                    onClick={() => search(event)}
+                  >
+                    <span className="flash-location" aria-hidden="true">
+                      <i style={{ left: event.spot.x * 100 + '%', top: event.spot.y * 100 + '%' }} />
+                    </span>
+                    {stamp(event.at)}
+                  </button>
+                ))}
+              </div>
+            )
+          ) : (
+            <button
+              className={inbox ? 'button primary' : 'button'}
+              disabled={!ready}
+              onClick={() => search()}
+            >
+              <ScanSearch size={17} />
+              {t('Scan for flashes', '自动查找闪烁')}
+            </button>
+          )}
+        </div>
         <div className="moment-controls">
           <div className="moment-nudge">
             <button
@@ -298,22 +461,25 @@ export function MomentPicker({ locale, run, close, edit }: Props) {
             ? stamp(Math.max(0, at - span / 2)) + ' – ' + stamp(Math.min(duration, at + span / 2)) + ' · '
             : ''}
           {t(
-            'Up to 6 frames. Review the images, add your observations and save one PNG or Markdown with the image.',
-            '最多选出 6 个画面。核对图片、补充观察结果后，即可保存一张 PNG 或带图的 Markdown。',
+            'Up to 6 frames for a PNG or Markdown report.',
+            '最多选出 6 个画面，可导出 PNG 或 Markdown 报告。',
           )}
         </p>
       </div>
       <div className="dialog-actions">
         {!clip.sample ? (
-          <button className="text-button" onClick={() => choose(sample())}>
+          <button className="text-button" onClick={() => choose(sample(inboxExample))}>
             <Film size={16} />
             {t('Use example', '使用示例')}
           </button>
         ) : (
-          <span>{t('Runs locally · No uploads', '本机处理 · 无需上传')}</span>
+          <button className="text-button" onClick={() => choose(sample(!inbox))}>
+            <Film size={16} />
+            {inbox ? t('Switch example', '开关示例') : t('Chat example', '聊天示例')}
+          </button>
         )}
         <button
-          className="button primary"
+          className={inbox ? 'button' : 'button primary'}
           disabled={!ready || (stills && !snapshot?.frame)}
           onClick={capture}
         >

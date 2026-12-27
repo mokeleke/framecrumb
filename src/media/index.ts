@@ -9,9 +9,11 @@ import {
   type Scene,
 } from './detection'
 import { paintAfterSeek, readSamples } from './scan'
-import { indexRecording, recordingTrack, type VP8Track } from './webm'
-import { decodeFrames, DecoderUnavailable, supportsTrack } from './vp8'
+import { indexRecording, recordingTrack, type WebMTrack } from './webm'
+import { decodeFrames, DecoderUnavailable, supportsTrack } from './decoder'
+import { simpleVP9 } from './simple-vp9'
 import { momentTimes, selectMoments, type Moment } from './moment'
+import { FlashSearch, flashPlan, type Flash } from './flashes'
 
 export type DetectOptions = {
   detail?: Detail
@@ -21,7 +23,7 @@ export type DetectOptions = {
 }
 
 type NativeSource = { video: HTMLVideoElement; duration: number; signal?: AbortSignal }
-type Source = NativeSource | { file: Blob; track: VP8Track; duration: number; signal?: AbortSignal }
+type Source = NativeSource | { file: Blob; track: WebMTrack; duration: number; signal?: AbortSignal }
 const decodeError = 'Could not read this video. Try an H.264 MP4 or a WebM that plays in this browser.'
 
 function check(signal?: AbortSignal) {
@@ -330,6 +332,58 @@ function reporter(signal: AbortSignal | undefined, onProgress?: DetectOptions['o
     }
     check(signal)
   }
+}
+
+export async function locateFlashes(file: Blob, options: Pick<DetectOptions, 'signal' | 'onProgress'> = {}) {
+  const { signal, onProgress } = options
+  const progress = reporter(signal, onProgress)
+  progress(0)
+  async function searchSource(source: Source) {
+    const { sampled, interval, batches } = flashPlan(source.duration)
+    const search = new FlashSearch()
+    let offset = 0
+    for (const times of batches()) {
+      const part = (value: number) => progress((offset + value * times.length) / sampled)
+      const batch = await scan(source, times, part, 'auto')
+      search.add(batch, offset + batch.length === sampled, signal)
+      offset += batch.length
+      progress(offset / sampled)
+    }
+    return { flashes: search.results(), sampled, duration: source.duration, interval }
+  }
+  return open(file, signal, async (source) => {
+    // Decode dense WebM samples in timestamp order where possible.
+    // Final evidence always uses the same frame reader as an explicit config.
+    if ('video' in source && typeof VideoDecoder === 'function') {
+      const track = await simpleVP9(file, source.duration, signal)
+      if (track && (await supportsTrack(track))) {
+        try {
+          return await searchSource({ file, track, duration: source.duration, signal })
+        } catch (error) {
+          if (!(error instanceof DecoderUnavailable)) throw error
+        }
+      }
+    }
+    return searchSource(source)
+  })
+}
+
+export async function inspectFlash(file: Blob, event: Flash, signal?: AbortSignal) {
+  return open(file, signal, async (source) => {
+    const times = [event.before, event.at, event.after]
+    if (
+      !times.every(Number.isFinite) ||
+      event.before < 0 ||
+      event.before >= event.at ||
+      event.at >= event.after ||
+      event.after > source.duration
+    )
+      throw new RangeError('Invalid flash times.')
+    return capture(
+      source,
+      times.map((time) => ({ time })),
+    )
+  })
 }
 
 export async function inspectMoment(

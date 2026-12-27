@@ -144,6 +144,24 @@ try {
   assert.equal(readFileSync(file('issue.png')).readUInt32BE(16), 1664)
   run([...cli, 'reset.webm', '--config', 'cuts.json', '--check', ...issue])
   console.log('Captured a short switch reset and reproduced its PNG and Markdown from saved times.')
+  copyFileSync(join(root, 'examples/flash/inbox.webm'), file('inbox.webm'))
+  run([
+    ...cli,
+    'inbox.webm',
+    '--find-flash',
+    '--flash-index',
+    '2',
+    '--write-config',
+    'badge.json',
+    '--strip',
+    'badge.png',
+  ])
+  const picked = JSON.parse(read('badge.json')).steps
+  assert.equal(picked.length, 3)
+  assert.ok(picked[1].at > 1.2 && picked[1].at < 1.45)
+  assert.ok(readFileSync(file('badge.png')).readUInt32BE(20) > 650)
+  run([...cli, 'inbox.webm', '--config', 'badge.json', '--strip', 'badge.png', '--check'])
+  console.log('Found the second-ranked chat flash without a timestamp and verified its saved frames.')
   assert.equal(read('guide.md'), 'manual change')
   for (const name of ['checklist.zip', 'steps.json'])
     copyFileSync(join(root, 'examples/playwright', name), file(name))

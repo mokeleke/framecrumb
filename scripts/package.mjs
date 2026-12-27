@@ -10,6 +10,7 @@ import { buildApp } from './build.mjs'
 import { packCli } from './pack-cli.mjs'
 import { buildFirstGuide } from './first-guide.mjs'
 import { buildLesson } from './learn.mjs'
+import { buildFlashLesson } from './flash-lesson.mjs'
 import { buildBugReports } from './bug-report.mjs'
 import { buildTraceLesson } from './trace-lesson.mjs'
 import { buildReviewLesson } from './review-lesson.mjs'
@@ -127,6 +128,7 @@ try {
     assert.equal(await result.locator('section:visible h2').innerText(), headings.at(-1))
   }
   await buildBugReports(page, release('Framecrumb.html'), site('bug-report'))
+  await buildFlashLesson(page, release('Framecrumb.html'), site('find-flash'))
   await buildTraceLesson(page, site('playwright'), release('Framecrumb.html'))
   for (const [lang, lesson] of [
     ['en', 'index.html'],
@@ -167,6 +169,23 @@ try {
     assert.match(await review.locator('details pre').textContent(), /00:01\.250/)
     await review.locator('summary').click()
     assert.ok(await review.locator('details pre').isVisible())
+    await review.locator('a[href^="../find-flash/"]').click()
+    assert.ok(review.url().endsWith('/find-flash/' + (suffix ? 'zh.html' : 'index.html')))
+    const stills = review.locator('.answer img')
+    assert.equal(await stills.count(), 2)
+    assert.deepEqual(
+      await stills.evaluateAll(async (images) =>
+        Promise.all(
+          images.map(async (image) => {
+            await image.decode()
+            return image.naturalWidth
+          }),
+        ),
+      ),
+      [1664, 1664],
+    )
+    assert.equal(await review.locator('video').evaluate((video) => video.videoWidth), 1024)
+    assert.match(await review.locator('.cta').getAttribute('href'), /demo=flash$/)
     await review.goto(url(site('pull-request/' + (suffix ? 'zh.html' : 'index.html'))))
     assert.equal(await review.locator('a[href="at-720px.html"]').count(), 1)
     const sample = review.locator('.actual-report')
@@ -248,6 +267,16 @@ await verify(site('bug-report'), [
   'report.zip',
   'report.zh.zip',
 ])
+await verify(site('find-flash'), [
+  'index.html',
+  'zh.html',
+  'inbox.webm',
+  'poster.png',
+  'badge.png',
+  'badge.zh.png',
+  'status.png',
+  'status.zh.png',
+])
 await verify(site('pull-request'), ['index.html', 'zh.html', 'before.png', 'after.png', 'at-720px.html'])
 assert.equal(
   createHash('sha256')
@@ -286,6 +315,8 @@ const pages = [
   'learn/zh.html',
   'bug-report/',
   'bug-report/zh.html',
+  'find-flash/',
+  'find-flash/zh.html',
   'playwright/',
   'playwright/zh.html',
   'pull-request/',
@@ -311,7 +342,7 @@ await writeFile(
 await verify(
   site(''),
   ['index.html', 'social.png', 'sitemap.xml'],
-  ['bug-report', 'examples', 'learn', 'playwright', 'pull-request'],
+  ['bug-report', 'examples', 'find-flash', 'learn', 'playwright', 'pull-request'],
 )
 await verify(release(''), ['Framecrumb.html', 'framecrumb-cli.tgz', 'SHA256SUMS'])
 assert.deepEqual(await readFile(site('index.html')), await readFile(release('Framecrumb.html')))

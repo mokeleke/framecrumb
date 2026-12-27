@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { frameAt, loadPlayback } from './media'
 import { playbackSource, recordingTrack } from './media/webm'
-import { supportsTrack } from './media/vp8'
+import { supportsTrack } from './media/decoder'
 import { bilingual } from './model'
 import type { Frame, Locale } from './types'
 

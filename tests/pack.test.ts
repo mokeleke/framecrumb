@@ -78,6 +78,7 @@ test('release CLI is reproducible, executable and independent of checkout paths 
     'package/THIRD_PARTY_NOTICES.txt',
     'package/bin/framecrumb.mjs',
     'package/lib/browser.js',
+    'package/lib/shell.html',
     'package/package.json',
     'package/playwright.d.mts',
     'package/playwright.mjs',
@@ -110,6 +111,9 @@ test('release CLI is reproducible, executable and independent of checkout paths 
   assert.match(cli, /lib\/browser\.js/)
   assert.doesNotMatch(cli, /esbuild|browser\.ts|sourceMappingURL/)
   assert.match(files.get('package/lib/browser.js')!, /FramecrumbCLI/)
+  const shell = files.get('package/lib/shell.html')!
+  assert.match(shell, /default-src 'none'/)
+  assert.doesNotMatch(shell, /<script|https?:/i)
   assert.match(files.get('package/LICENSE')!, /MIT License/)
   for (const name of ['fflate', 'gifenc', 'esbuild', 'playwright', 'pngjs'])
     assert.ok(files.get('package/THIRD_PARTY_NOTICES.txt')!.includes(name + ' '))

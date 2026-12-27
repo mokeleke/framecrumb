@@ -211,6 +211,9 @@ footer {
 .result {
   padding: 36px 0 42px;
 }
+.other-time {
+  margin-bottom: 24px;
+}
 .print {
   display: block;
   margin: 22px auto 15px;

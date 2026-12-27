@@ -30,7 +30,7 @@ Prefer the keyboard? Outside a text field, press **R** then **Enter** to place a
 | A tutorial someone can follow at their own pace | Standalone HTML with hotspots, arrow keys, swipe, zoom and print to PDF | [Click through a postcard design](https://mokeleke.github.io/framecrumb/examples/postcard.html) |
 | A version-controlled how-to | Markdown with numbered PNGs | [Read a generated README](examples/playwright/README.md) · [Download a ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
 | A short demo for a README | GIF with optional zoom, a file size limit and a Markdown link | [Edit a sample trace](https://mokeleke.github.io/framecrumb/?lang=en&demo=trace) · [View the GIF](examples/playwright/demo.gif) |
-| A bug report for a developer or coding agent | Up to six frames with timestamps, a zoomed detail when possible and an editable Markdown report | [Watch the switch reset](https://mokeleke.github.io/framecrumb/bug-report/) |
+| A bug report for a developer or coding agent | Up to six frames with timestamps, a zoomed detail when possible and an editable Markdown report | [Find two flashes](https://mokeleke.github.io/framecrumb/find-flash/) · [Inspect a known time](https://mokeleke.github.io/framecrumb/bug-report/) |
 | A handout with the full sequence | One long PNG with steps in order | [View the step sheet](https://mokeleke.github.io/framecrumb/examples/steps.png) |
 | A UI change to review in a pull request | A before-and-after PNG or a script-free HTML report | [Zoom to a change](https://mokeleke.github.io/framecrumb/pull-request/) · [Report from PR #1](https://mokeleke.github.io/framecrumb/pull-request/at-720px.html) · [Attach yours](docs/pr-artifacts.md) |
 
@@ -38,15 +38,18 @@ Save an editable **`.crumb`** before closing the tab. It contains the selected i
 
 ## Catch a bug that disappears before you can screenshot it
 
+**Don’t know the timestamp?** [Watch a 5.7-second chat recording](https://mokeleke.github.io/framecrumb/find-flash/) or [open it in the editor](https://mokeleke.github.io/framecrumb/?lang=en&demo=flash). Select **Scan for flashes**. It finds a badge that disappears and a message that briefly reads **Failed**. Inspect either change as three stills with the same area enlarged.
+
 The first switch turns on, then turns itself off. **[Try the recording](https://mokeleke.github.io/framecrumb/?lang=en&demo=moment)** and select **Find changes**. Framecrumb samples a short interval and enlarges the same area in each frame. Add what you expected, check the images and attach one PNG to an issue or a coding chat.
 
 [![Three samples show the first switch going from Off to On and back to Off.](docs/assets/moment.png)](https://mokeleke.github.io/framecrumb/bug-report/)
 
 ```sh
+framecrumb inbox.webm --find-flash --strip evidence.png --write-config times.json
 framecrumb bug.webm --moment 1.25 --strip frames.png
 ```
 
-[Install the CLI](docs/install-cli.md) · [Reproduce this example](examples/moment/) · [How to read the timestamps](docs/bug-reports.md#what-the-image-establishes)
+[Install the CLI](docs/install-cli.md) · [Download the chat recording](examples/flash/inbox.webm) · [Reproduce the switch reset](examples/moment/) · [How to read the timestamps](docs/bug-reports.md#what-the-image-establishes)
 
 ## Capture the exact step in a Playwright test
 

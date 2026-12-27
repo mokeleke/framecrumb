@@ -11,7 +11,7 @@ Use Node.js 22.19 or newer and npm. From your own project folder you can
 and record it in your lockfile.
 
 ```sh
-npm install --save-dev --ignore-scripts https://github.com/mokeleke/framecrumb/releases/download/v1.5.0/framecrumb-cli.tgz
+npm install --save-dev --ignore-scripts https://github.com/mokeleke/framecrumb/releases/download/v1.6.0/framecrumb-cli.tgz
 npm exec --offline -- framecrumb --version
 ```
 
@@ -76,6 +76,17 @@ Use `--force` to replace existing outputs. For a handwritten README, use
 Review the screenshots for private information before sharing. Rendering uses
 a fresh offline browser context.
 
+## Find a brief change without a timestamp
+
+Save [inbox.webm](https://mokeleke.github.io/framecrumb/find-flash/inbox.webm) in an empty directory inside your project. The two commands below select the highest-ranked candidate, save three timestamps and check the image against those same samples.
+
+```sh
+npm exec --offline -- framecrumb inbox.webm --find-flash --strip status.png --write-config times.json
+npm exec --offline -- framecrumb inbox.webm --config times.json --strip status.png --check
+```
+
+Add `--flash-index 2` to the first command and use fresh output names to see the second candidate. To review a known time, use `--moment 1.32` instead of `--find-flash`. The [sample and reports](https://mokeleke.github.io/framecrumb/find-flash/) show what to look for. The tool can miss subtle changes or flag normal animations.
+
 ## Capture selected screens in Playwright
 
 The release archive also supplies `framecrumb/playwright`. In a Playwright
@@ -93,7 +104,7 @@ either file if it cannot fit the GIF.
 npm exec --offline -- framecrumb tour.crumb --zoom --max-gif-mb 1 -o small.gif -o guide.html
 ```
 
-The package contains the command, a precompiled browser bundle, the Playwright
-capture helper and its type declarations, this guide, the MIT license and
+The package contains the command, a precompiled browser bundle and local HTML
+shell, the Playwright capture helper and its type declarations, this guide, the MIT license and
 third-party notices. Its direct dependencies are `playwright`, `fflate` and
 `pngjs`. There are no installation scripts.

@@ -6,9 +6,19 @@ The Weekly digest switch turns on and then resets. A screenshot after the reset 
 
 [![Three samples show Weekly digest turning on, then off again](assets/moment.png)](https://mokeleke.github.io/framecrumb/bug-report/frames.png)
 
+## When you don’t know when it happened
+
+[Open the chat example](https://mokeleke.github.io/framecrumb/?lang=en&demo=flash) and choose **Scan for flashes**. Pick a time to see the screen before, during and after a possible reversal. The red dot beside a time shows the approximate position. Choose **Adjust time** to try another candidate. The notes stay with the candidate until you switch recordings or close the dialog.
+
+[Watch the original and inspect the two exports](https://mokeleke.github.io/framecrumb/find-flash/). A badge appears in another channel while the new message stays on screen. Later its status briefly reads **Failed**. Only the client’s visible state is recorded.
+
+On your own recording the scanner looks for a change that reverses in roughly a second at the same location. It samples the full clip about every 40 ms and shows up to six candidates, strongest first. A single match opens directly. With no match, pause near the event and use **Find changes**. A steady viewpoint helps. A blink, a tooltip, an animation or a deliberate toggle can also be a match. [How the scanner works](detection.md#brief-changes).
+
+**When recording**, show the starting state for a moment, perform the action once, then keep recording until the screen settles. Check the first few frames of the saved file. If the badge is already visible when the page first appears, the recording can show it disappearing but cannot establish that it appeared unexpectedly. Use the manual picker for what is visible or record again with more lead-in.
+
 ## From a recording
 
-1. Open **Video to bug report**. Choose a local recording or drop one onto the player. The built-in example has prewritten notes. A new recording starts with empty fields.
+1. Open **Video to bug report**. Choose a local recording or drop one onto the player. The switch example has prewritten notes. A new recording starts with empty fields.
 2. Pause at the problem. If a Firefox WebM opens as still pictures, drag the slider to the problem instead. The two arrow buttons move 40 milliseconds in either direction. Choose a time window and select **Find changes**. The displayed range is clipped to the recording.
 3. Select the frames that matter. Enlarge the preview and check the timestamps and text. Choose **Adjust time** to scan a different moment.
 4. Describe the action, what happened and what you expected. If a field needs covering, choose **Edit & redact**. Apply a mask and return through **Export → Bug report**. Inspect the final PNG again.
@@ -22,6 +32,18 @@ The three report fields are kept in the current session and included in the copi
 
 ## From the CLI
 
+For an unknown time, [install the CLI](install-cli.md) and download [inbox.webm](https://mokeleke.github.io/framecrumb/find-flash/inbox.webm). Run the first command to see the ranked sample times and approximate areas in the terminal. The second picks another candidate from the same recording. The third reuses the saved times even if a new scan would rank them differently.
+
+```sh
+framecrumb inbox.webm --find-flash --strip status.png --write-config first.json
+framecrumb inbox.webm --find-flash --flash-index 2 --strip badge.png --write-config second.json
+framecrumb inbox.webm --config second.json --strip badge.png --check
+```
+
+A fresh scan can vary by decoder. Check the actual frames, especially with sparse recordings or animated backgrounds. A missing candidate stops the command before it creates output files.
+
+### Known time
+
 After [installing the CLI](install-cli.md), download [reset.webm](https://mokeleke.github.io/framecrumb/bug-report/reset.webm) and run this in a new directory.
 
 ```sh
@@ -33,6 +55,8 @@ The first command finds the change and saves the sample positions. The second re
 
 | Option | Behavior |
 | --- | --- |
+| `--find-flash` | Scan one video for three pictures around a brief reversal. Use separately from `--moment`, `--detail`, `--before` and explicit config timestamps. |
+| `--flash-index 2` | Select by rank from 1–6. Requires `--find-flash`. Defaults to 1. |
 | `--moment 12.4` | Center the scan on a time in seconds in one local video. Use separately from `--detail` and `--before`. |
 | `--span 0.5` | Set the total interval in seconds, between 0.25 and 6. Default 2. |
 | `--strip frames.png` | Save a 1664-pixel-wide PNG for 1–6 frames. Also works on ordered screenshots, traces and projects. A longer sequence needs a smaller selection. |

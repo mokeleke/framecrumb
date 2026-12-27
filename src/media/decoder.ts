@@ -1,8 +1,8 @@
-import type { Packet, VP8Track } from './webm'
+import type { Packet, WebMTrack } from './webm'
 
 export class DecoderUnavailable extends Error {
   constructor() {
-    super('Direct VP8 decoding is unavailable.')
+    super('Direct video decoding is unavailable.')
   }
 }
 
@@ -14,7 +14,7 @@ export function decodePlan(packets: Packet[], seconds: number[]) {
   const ranges: Range[] = []
   const targets = seconds.map((time, i) => {
     if (!Number.isFinite(time) || time < 0 || (i > 0 && time < seconds[i - 1])) {
-      throw new RangeError('VP8 sample times must be non-negative and ordered.')
+      throw new RangeError('Video sample times must be non-negative and ordered.')
     }
     const us = Math.round(time * 1e6)
     let left = 0,
@@ -33,7 +33,15 @@ export function decodePlan(packets: Packet[], seconds: number[]) {
   return { ranges, targets }
 }
 
-function config(track: VP8Track): VideoDecoderConfig {
+function config(track: WebMTrack): VideoDecoderConfig {
+  // https://www.w3.org/TR/webcodecs-vp9-codec-registration/
+  if (track.codec === 'vp9')
+    return {
+      codec: 'vp09.00.51.08',
+      codedWidth: track.width,
+      codedHeight: track.height,
+      optimizeForLatency: true,
+    }
   // This writer omits WebM Colour. Keep the VP8 YUV conversion (RFC 6386
   // section 9.2) in line with the native player even on HD-sized screen captures.
   return {
@@ -45,7 +53,7 @@ function config(track: VP8Track): VideoDecoderConfig {
   }
 }
 
-export async function supportsTrack(track: VP8Track) {
+export async function supportsTrack(track: WebMTrack) {
   if (typeof VideoDecoder !== 'function' || typeof EncodedVideoChunk !== 'function') return false
   try {
     return !!(await VideoDecoder.isConfigSupported(config(track))).supported
@@ -56,7 +64,7 @@ export async function supportsTrack(track: VP8Track) {
 
 export function decodeFrames(
   file: Blob,
-  track: VP8Track,
+  track: WebMTrack,
   seconds: number[],
   receive: (frame: VideoFrame, index: number) => void,
   signal?: AbortSignal,

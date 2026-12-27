@@ -3,8 +3,14 @@
 // even after seeked. Add a temporary Cues table pointing only to keyframes.
 const indexed = new WeakMap<Blob, Blob>()
 export type Packet = { ms: number; start: number; end: number; key: number }
-export type VP8Track = { width: number; height: number; packets: Packet[]; duration: number }
-const tracks = new WeakMap<Blob, VP8Track>()
+export type WebMTrack = {
+  codec: 'vp8' | 'vp9'
+  width: number
+  height: number
+  packets: Packet[]
+  duration: number
+}
+const tracks = new WeakMap<Blob, WebMTrack>()
 
 export function recordingTrack(file: Blob) {
   return tracks.get(file)
@@ -147,7 +153,7 @@ export async function indexRecording(file: Blob, signal?: AbortSignal): Promise<
   new DataView(prefix.buffer).setFloat64(duration + 3, last + interval)
   const result = new Blob([prefix.subarray(0, first), cues, file.slice(first)], { type: file.type })
   if (packets && packets.length && width && height) {
-    tracks.set(file, { width, height, packets, duration: (last + interval) / 1000 })
+    tracks.set(file, { codec: 'vp8', width, height, packets, duration: (last + interval) / 1000 })
   }
   indexed.set(file, result)
   return result

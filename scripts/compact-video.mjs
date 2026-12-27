@@ -6,7 +6,7 @@ import { chromium } from '@playwright/test'
 // Use the same local FFmpeg installation as Playwright's recorder. A second
 // VP9 pass makes static parts of a recording cheaper to store and removes
 // the original container's capture date.
-export async function compact(source, target) {
+export async function compact(source, target, keyframeInterval = 75) {
   const metadata = new URL('browsers.json', import.meta.resolve('playwright-core/package.json'))
   const { browsers } = JSON.parse(await readFile(metadata, 'utf8'))
   const { revision } = browsers.find((entry) => entry.name === 'ffmpeg')
@@ -36,7 +36,7 @@ export async function compact(source, target) {
       '-threads',
       '2',
       '-g',
-      '75',
+      String(keyframeInterval),
       '-y',
       target,
     ],

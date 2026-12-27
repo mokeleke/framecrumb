@@ -1,9 +1,10 @@
 import { mapCaptions } from '../captions'
 import { generate, type Output } from '../exports'
 import { openProject, readData, still } from '../images'
-import { detectVideo, frameAt, inspectMoment } from '../media'
+import { detectVideo, frameAt, inspectFlash, inspectMoment, locateFlashes } from '../media'
 import type { Moment } from '../media/moment'
 import { makeStrip } from '../moment/strip'
+import { areaName } from '../moment/timeline'
 import { cleanTitle, createSteps } from '../model'
 import { compareAssets, compareGuides, type AssetState } from '../review/compare'
 import { reviewDocument } from '../review/document'
@@ -15,6 +16,7 @@ import { applyRecipe, template, validateRecipe, type InputKind } from './recipe'
 
 type Settings = {
   moment?: Moment
+  flashIndex?: number
   preciseTimes?: boolean
   locale: Locale
   detail: Detail
@@ -42,6 +44,8 @@ export async function prepare(
 ) {
   const files = Array.from(document.querySelector('input')!.files!)
   const recipe = validateRecipe(config, kind, options.maxSteps)
+  if (options.flashIndex && recipe.steps?.[0]?.at !== undefined)
+    throw new Error('Remove --find-flash to use the explicit timestamps from your config.')
   if (options.moment && recipe.steps?.[0]?.at !== undefined)
     throw new Error('Use --moment to pick frames or a config with explicit timestamps, not both.')
   let original: Guide
@@ -62,6 +66,31 @@ export async function prepare(
       )
     } else if (kind === 'images') {
       for (const file of files) frames.push(await still(file))
+    } else if (options.flashIndex) {
+      const { flashes, interval } = await locateFlashes(files[0])
+      const event = flashes[options.flashIndex - 1]
+      const every = 'Sample spacing about ' + Math.round(interval * 1000) + ' ms.'
+      if (!flashes.length)
+        throw new Error(
+          'No clear return to an earlier state found. ' + every + ' Try --moment near the change.',
+        )
+      if (!event)
+        throw new Error(
+          flashes.length === 1
+            ? 'Only 1 possible flash found. Use --flash-index 1.'
+            : 'Only ' + flashes.length + ' possible flashes found. Choose a lower --flash-index.',
+        )
+      frames.push(...(await inspectFlash(files[0], event)))
+      const times = flashes.map((f) => f.at.toFixed(3) + 's (' + areaName(f.spot, 'en') + ')').join(', ')
+      review =
+        'Possible flashes by rank: ' +
+        times +
+        '. Selected #' +
+        options.flashIndex +
+        '. ' +
+        every +
+        ' Check all three frames.' +
+        (flashes.length > 1 ? ' Use --flash-index to choose another.' : '')
     } else if (options.moment) {
       const brief = await inspectMoment(files[0], { ...options.moment, maxSteps: options.maxSteps })
       frames.push(...brief.frames)
@@ -103,7 +132,7 @@ export async function prepare(
     captions = { applied, overridden, unmatched, truncated }
   }
   guide = applyRecipe(original, recipe, options.title, options.hidePins)
-  if (options.moment && !guide.title.trim())
+  if ((options.moment || options.flashIndex) && !guide.title.trim())
     guide.title = options.locale === 'zh' ? '画面变化记录' : 'Screen sequence'
   guide.title = cleanTitle(guide.title, options.locale)
   settings = options

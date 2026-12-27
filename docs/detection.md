@@ -29,6 +29,16 @@ Check every exported screen for private information. The frame picker displays t
 
 For a small reproducible example, download the [silent Firefox test recording](../tests/fixtures/firefox-vp8.webm) and open it in Framecrumb. Its four scenes show a white page, a red rectangle, the white page again and a blue screen. The file contains a synthetic canvas and no audio. [The browser tests](../tests/vp8.spec.ts) also cover playback failure, rapid scrubbing, cancellation and switching files.
 
+## Brief changes
+
+A guide normally skips transient states. In **Video to bug report**, choose **Scan for flashes** to look specifically for a short change followed by a return at the same location. [Try a recording with two examples](https://mokeleke.github.io/framecrumb/find-flash/).
+
+- The scan plans evenly spaced samples about 40 ms apart, including for longer videos. It processes up to 750 thumbnails at a time and keeps the last 50 across each boundary. At 192 × 108 pixels and two bytes per pixel, that is under 32 MiB of retained thumbnail data. This figure excludes the decoder, the source and the full-size export.
+- Each pixel remembers its previous change. Two changes within roughly one second can vote for a return if the outer states resemble one another and the intermediate state is distinct. A second, coarser pass helps with fades. Local checks reject moving edges and make room for unrelated changes elsewhere.
+- The [selector](../src/media/flashes.ts) favors larger groups of pixels that account for most of the change in at least one direction. This helps a brief badge stand out when a message arrives at the same time. Overlapping intervals compete for one place in the results. It returns at most six candidates. The small marker is the average position of the returning pixels. It cannot establish a click target.
+- Some single-track VP9 WebMs support decoding in sequence through WebCodecs. The scanner reads timestamped video blocks and falls back to the existing browser reader for other layouts or unsupported decoders. The editor and the CLI use the usual full-frame reader for the selected pictures. Native playback and seeking can sample different pictures near a transition.
+- Check the three original frames. A tooltip or animation can return to the same state as a bug. Page motion can hide a change, and a change between two samples can be missed. For a known time use [the shorter manual scan](bug-reports.md#known-time). The CLI has a five-minute rendering timeout.
+
 ## Browser API
 
 ```ts

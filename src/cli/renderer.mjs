@@ -64,13 +64,17 @@ export async function withRenderer(inputs, kind, settings, recipe, callback, bef
       serviceWorkers: 'block',
       acceptDownloads: false,
     })
-    await context.route('**/*', (route) => route.abort())
-    const page = await context.newPage()
-    await page.setContent(
-      '<!doctype html><meta http-equiv="Content-Security-Policy" content="' +
-        "default-src 'none'; script-src 'unsafe-inline'; img-src blob: data:; media-src blob:" +
-        '"><input type="file" multiple>',
+    // A local file gives Chromium a secure context for WebCodecs.
+    // Keep networking blocked and load only the packaged input shell.
+    const shell = typeof FRAMECRUMB_RELEASE === 'undefined' ? './shell.html' : '../lib/shell.html'
+    const url = new URL(shell, import.meta.url).href
+    await context.route('**/*', (route) =>
+      route.request().isNavigationRequest() && route.request().url() === url
+        ? route.continue()
+        : route.abort(),
     )
+    const page = await context.newPage()
+    await page.goto(url)
     await page.addScriptTag({ content })
     if (before) {
       await page.locator('input').setInputFiles(before.files)

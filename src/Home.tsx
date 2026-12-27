@@ -332,8 +332,9 @@ export function Home({
         </div>
       </footer>
       {demo === 'compare' && <QuickCompare {...{ locale, run }} close={dismissSample} />}
-      {demo === 'moment' && (
+      {(demo === 'moment' || demo === 'flash') && (
         <MomentPicker
+          inboxExample={demo === 'flash'}
           {...{ locale, run }}
           close={dismissSample}
           edit={(...args) => {

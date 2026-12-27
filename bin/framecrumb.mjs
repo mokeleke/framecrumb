@@ -14,6 +14,7 @@ const help = [
   '  ' + command + ' trace.zip --config guide.json --embed README.md --force',
   '  ' + command + ' after.png --before before.png --report review.html --report review.png',
   '  ' + command + ' trace.zip --embed README.md --check --report drift.html',
+  '  ' + command + ' bug.webm --find-flash --strip evidence.png --write-config times.json',
   '  ' + command + ' bug.webm --moment 4.5 --strip issue.png -o frames.md',
   '',
   'Inputs: one trace.zip, video or .crumb project, or ordered PNG/JPEG/WebP files.',
@@ -27,6 +28,8 @@ const help = [
   '  --title TEXT            Override the guide title.',
   '  --locale en|zh          Language for generated text (default en).',
   '  --detail few|balanced|more  Video scene detection (default balanced).',
+  '  --find-flash            Scan a video for a brief change that reverts. Select three frames.',
+  '  --flash-index N         Choose a match by rank (1 to 6, default 1). Requires --find-flash.',
   '  --moment SECONDS        Inspect a brief change around this video time (up to 6 frames).',
   '  --span SECONDS          Total window for --moment, 0.25 to 6 seconds (default 2).',
   '  --strip FILE.png        Compact timeline with 1–6 frames and a detail view when possible.',
@@ -99,6 +102,8 @@ async function main() {
       captions: { type: 'string' },
       locale: { type: 'string', default: 'en' },
       detail: { type: 'string' },
+      'find-flash': { type: 'boolean' },
+      'flash-index': { type: 'string' },
       moment: { type: 'string' },
       span: { type: 'string' },
       strip: { type: 'string' },
@@ -161,6 +166,16 @@ async function main() {
   if (v.detail !== undefined && !['few', 'balanced', 'more'].includes(v.detail))
     throw new Error('--detail must be few, balanced or more.')
   if (v.span !== undefined && v.moment === undefined) throw new Error('--span requires --moment.')
+  let flashIndex
+  if (v['flash-index'] !== undefined && !v['find-flash'])
+    throw new Error('--flash-index requires --find-flash.')
+  if (v['find-flash']) {
+    if (kind !== 'video' || before) throw new Error('--find-flash needs one video without --before.')
+    if (v.moment !== undefined || v.detail !== undefined)
+      throw new Error('Use --find-flash on its own, without --moment or --detail.')
+    if (Number(v['max-steps']) < 3) throw new Error('--find-flash needs a step limit of at least 3.')
+    flashIndex = integer(v['flash-index'] ?? '1', 'flash-index', 1, 6)
+  }
   let moment
   if (v.moment !== undefined) {
     if (kind !== 'video' || before) throw new Error('--moment needs one video without --before.')
@@ -176,7 +191,8 @@ async function main() {
     locale: v.locale,
     detail: v.detail ?? 'balanced',
     moment,
-    preciseTimes: !!moment || v.strip !== undefined,
+    flashIndex,
+    preciseTimes: !!flashIndex || !!moment || v.strip !== undefined,
     title: v.title,
     credit: !v['no-credit'],
     hidePins: !!v['no-pins'],

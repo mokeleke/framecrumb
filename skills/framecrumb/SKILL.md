@@ -18,6 +18,8 @@ Use the local `framecrumb` CLI or `node /path/to/framecrumb/bin/framecrumb.mjs` 
 
 ## Inspect a brief bug
 
+For a brief visual change with no known time, run `framecrumb bug.webm --find-flash --strip scratch/first.png --write-config scratch/first.json`. Inspect all three pictures. If another candidate looks relevant, add `--flash-index 2` and use different output paths. If none matches, say so. Visible changes can be normal animations and cannot establish a cause or exact duration.
+
 When the user identifies a moment such as 4.5 seconds, try `framecrumb bug.webm --moment 4.5 --strip scratch/frames.png --write-config scratch/cuts.json`. Inspect the image before describing it. Narrow the scan with `--span 0.5` if needed. Reuse the saved timestamps with `--config` in place of `--moment`. A strip accepts up to six screens and shares mask positions across them.
 
 Report the visible sequence and sample times. Keep the user's expected behavior separate. A sample interval cannot establish the exact failure duration or the cause. If a change is missing, say what the selected frames show and ask for a closer timestamp when needed.
