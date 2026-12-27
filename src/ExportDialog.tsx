@@ -8,6 +8,7 @@ import {
   FileCode2,
   FileDown,
   FileJson,
+  FileText,
   Film,
   Image,
   Save,
@@ -27,6 +28,8 @@ export type GifSettings = {
   maxGifBytes?: number
 }
 
+export type ExportRequest = { gif?: GifSettings; view?: boolean; hideTimes?: boolean }
+
 interface Props {
   guide: Guide
   locale: Locale
@@ -36,7 +39,7 @@ interface Props {
   report: () => void
   initialGif?: GifSettings
   initialError?: string
-  launch: (type: Output, gif?: GifSettings, preview?: boolean) => void
+  launch: (type: Output, request?: ExportRequest) => void
 }
 
 export function ExportDialog({
@@ -52,6 +55,7 @@ export function ExportDialog({
 }: Props) {
   const t = bilingual(locale)
   const [type, setType] = useState<Output | 'config'>(initialGif ? 'gif' : 'html')
+  const [wordTimes, setWordTimes] = useState(false)
   const [delay, setDelay] = useState(initialGif?.delayMs ?? 2200)
   const [width, setWidth] = useState(initialGif?.width ?? 0)
   const targets = guide.steps.filter((s) => s.pin).length
@@ -89,7 +93,7 @@ export function ExportDialog({
   }
   function download() {
     if (type !== 'config') {
-      launch(type, type === 'gif' ? gif : undefined)
+      launch(type, { gif: type === 'gif' ? gif : undefined, hideTimes: type === 'docx' && !wordTimes })
       return
     }
     const file = new Blob([JSON.stringify(config.recipe, null, 2) + '\n'], { type: 'application/json' })
@@ -111,6 +115,12 @@ export function ExportDialog({
       FileDown,
       t('Markdown bundle', 'Markdown 文档包'),
       t('ZIP with README.md and numbered PNGs.', '压缩包包含 README.md 及编号 PNG 截图。'),
+    ],
+    [
+      'docx',
+      FileText,
+      t('Word document', 'Word 文档'),
+      t('Editable text and embedded screenshots in a .docx file.', '导出 .docx，文字可编辑，截图嵌入文档。'),
     ],
     [
       'gif',
@@ -163,6 +173,16 @@ export function ExportDialog({
                 </span>
                 {type === key && <Check size={18} />}
               </button>
+              {key === 'docx' && type === 'docx' && guide.steps.some((s) => s.time !== null) && (
+                <label className="switch-line word-times">
+                  <input
+                    type="checkbox"
+                    checked={wordTimes}
+                    onChange={(e) => setWordTimes(e.target.checked)}
+                  />
+                  {t('Include timestamps in headings', '标题中包含时间戳')}
+                </label>
+              )}
               {key === 'gif' && type === 'gif' && (
                 <div
                   className="gif-settings"
@@ -292,7 +312,11 @@ export function ExportDialog({
       </div>
       <div className="dialog-actions">
         {type === 'gif' && (
-          <button className="button gif-test" type="button" onClick={() => launch('gif', gif, true)}>
+          <button
+            className="button gif-test"
+            type="button"
+            onClick={() => launch('gif', { gif, view: true })}
+          >
             {t('Preview GIF', '预览 GIF')}
           </button>
         )}

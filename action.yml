@@ -8,7 +8,7 @@ inputs:
     description: One trace ZIP, video or .crumb project, or ordered screenshot paths on separate lines.
     required: true
   output:
-    description: Output files, one per line (.md, .html, .zip, .gif, .png or .crumb). Provide output, embed or both.
+    description: Output files, one per line (.md, .html, .docx, .zip, .gif, .png or .crumb). Provide output, embed or both.
     required: false
   embed:
     description: Existing Markdown file containing framecrumb start and end comments.
@@ -18,6 +18,9 @@ inputs:
     required: false
   config:
     description: Relative path to an optional Framecrumb JSON file with copy, masks and pins.
+    required: false
+  instructions:
+    description: Relative path to a UTF-8 .txt or .md list with one instruction per step.
     required: false
   mode:
     description: Check for outdated guides, or use write to replace the requested local outputs.
@@ -62,6 +65,7 @@ runs:
         FC_EMBED: ${{ inputs.embed }}
         FC_REPORT: ${{ inputs.report }}
         FC_CONFIG: ${{ inputs.config }}
+        FC_INSTRUCTIONS: ${{ inputs.instructions }}
         FC_MODE: ${{ inputs.mode }}
         FC_TITLE: ${{ inputs.title }}
         FC_LOCALE: ${{ inputs.locale }}
@@ -139,6 +143,12 @@ runs:
           check_path "$FC_CONFIG"
           [[ -f "$FC_CONFIG" ]] || fail 'The config file is missing.'
           args+=("--config=./$FC_CONFIG")
+        fi
+        if [[ -n "$FC_INSTRUCTIONS" ]]; then
+          check_path "$FC_INSTRUCTIONS"
+          [[ "${FC_INSTRUCTIONS,,}" == *.txt || "${FC_INSTRUCTIONS,,}" == *.md ]] || fail 'Use a .txt or .md list for instructions.'
+          [[ -f "$FC_INSTRUCTIONS" ]] || fail 'The instructions file is missing.'
+          args+=("--instructions=./$FC_INSTRUCTIONS")
         fi
         targets=0
         target=''

@@ -1,7 +1,7 @@
 # Install the Framecrumb CLI
 
 Convert a Playwright trace, a screen recording or an ordered set of screenshots
-into an interactive guide. Check a README in CI or generate Markdown, GIF,
+into an interactive guide. Check a README in CI or generate Word, Markdown, GIF,
 PNG and editable project files from the same source.
 
 ## Install from a GitHub Release
@@ -13,7 +13,7 @@ release, check the [latest published version](https://github.com/mokeleke/framec
 and use its tag in the URL below.
 
 ```sh
-npm install --save-dev --ignore-scripts https://github.com/mokeleke/framecrumb/releases/download/v1.8.1/framecrumb-cli.tgz
+npm install --save-dev --ignore-scripts https://github.com/mokeleke/framecrumb/releases/download/v1.9.0/framecrumb-cli.tgz
 npm exec --offline -- framecrumb --version
 ```
 
@@ -63,7 +63,7 @@ The first npm install and browser setup generally need network access.
 
 Run commands from the folder containing your inputs. These examples use two
 screenshots in order, a video with subtitles and a trace with screenshots.
-The last command checks the trace's Markdown and images without writing.
+The `--check` command verifies the trace's Markdown and images without writing.
 
 ```sh
 npm exec --offline -- framecrumb 01.png 02.png --title "Quick start" -o guide.html
@@ -71,6 +71,13 @@ npm exec --offline -- framecrumb demo.webm --captions demo.srt --title "Quick to
 npm exec --offline -- framecrumb trace.zip --no-timestamps -o tour.md -o tour.gif
 npm exec --offline -- framecrumb trace.zip --no-timestamps -o tour.md --check
 npm exec --offline -- framecrumb trace.zip --zoom --width 800 --no-timestamps -o demo.gif
+```
+
+If you already have a checklist, save two lines of instructions in `tasks.md`
+and match them to the screenshots in order.
+
+```sh
+npm exec --offline -- framecrumb 01.png 02.png --instructions tasks.md -o steps.docx
 ```
 
 Use `--force` to replace existing outputs. For a handwritten README, use

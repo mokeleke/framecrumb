@@ -30,6 +30,7 @@ When the same field stays in the same place, press **Tab** from a selected mask 
 | File | Contents |
 | --- | --- |
 | Interactive HTML | Selected, flattened images, step text, timestamps when present, click targets, styles and a small viewer. A credit link is optional. |
+| [Word document](https://mokeleke.github.io/framecrumb/word/) | Editable headings and instructions, optional timestamps, embedded PNGs with marks and masks flattened, and a page number. Disable the credit to omit the repository link in the footer. |
 | Markdown or ZIP | Guide text, timestamps when present and numbered PNGs with flattened marks. |
 | GIF and PNG | Rendered pixels with short captions and optional credit. |
 | Editable `.crumb` | Selected images with redactions baked in, mask positions, other marks, text, timestamps and anonymous video group numbers when available. No source video or raw trace. |

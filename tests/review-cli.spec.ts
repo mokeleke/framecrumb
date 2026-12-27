@@ -294,3 +294,43 @@ test('real recording and Playwright trace can each serve as a review baseline', 
   expect(await read(info, 'new.html')).not.toContain('PRIVATE-TRACE')
   expect(await read(info, 'new.html')).toContain('Original image dimensions changed')
 })
+
+test('a local checklist supplies only the new guide and mismatches never replace outputs', async ({}, info) => {
+  const src = 'my steps.md'
+  const steps = ['Choose Open', 'Check Record the walkthrough']
+  const list = '- [ ] ' + steps[0] + '\r\n\r\n- [x] ' + steps[1] + '\r\n'
+  await writeFile(info.outputPath(src), list)
+  const base = [image(1), image(2), '--instructions', src]
+  const guide = [...base, '-o', 'guide.md']
+  await command(
+    info,
+    ...guide,
+    '--write-config',
+    'steps.json',
+    '--before',
+    image(1),
+    '--before',
+    image(2),
+    '--report',
+    'diff.html',
+  )
+  const config = JSON.parse(await read(info, 'steps.json'))
+  expect(config.steps.map((s: { note: string }) => s.note)).toEqual(steps)
+  const review = await read(info, 'diff.html')
+  expect(review).toContain('Instructions changed')
+  expect(review).not.toMatch(/Check Record the walkthrough|Screenshot changed/)
+  const saved = await read(info, 'guide.md')
+  expect(saved).toContain('Choose Open')
+  expect(saved).not.toContain('- [ ]')
+  await command(info, ...guide, '--check')
+  await expect(command(info, ...base, '-o', src, '--force')).rejects.toThrow(/overwrite an input/)
+  expect(await read(info, src)).toBe(list)
+  await writeFile(info.outputPath(src), 'One line\n')
+  await expect(command(info, ...guide, '--force')).rejects.toThrow(/Found 1 for 2 steps/)
+  await writeFile(info.outputPath(src), 'First\nSecond\n')
+  await expect(command(info, ...guide, '--config', 'steps.json', '--force')).rejects.toThrow(
+    /Step 1 already has different/,
+  )
+  await expect(command(info, ...guide, '--check')).rejects.toThrow(/outdated output/i)
+  expect(await read(info, 'guide.md')).toBe(saved)
+})

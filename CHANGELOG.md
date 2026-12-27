@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0
+
+- [Turn screenshots into a Word handout](https://mokeleke.github.io/framecrumb/word/). Titles and instructions stay editable. The screenshots include permanent redactions and numbered click targets.
+- [Paste a checklist](https://mokeleke.github.io/framecrumb/?lang=en&demo=outline), review which lines will fill which steps and undo the whole change at once. Direct links to trace examples skip drawing the home page.
+- Supply `--instructions tasks.md` to the CLI or `instructions: tasks.md` to the Action. Generate and check `.docx` together with Markdown and HTML.
+
 ## 1.8.1
 
 - Ship the change zoom features below in the offline app and CLI.

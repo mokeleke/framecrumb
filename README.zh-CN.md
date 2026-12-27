@@ -21,6 +21,8 @@
 
 已有录屏可以直接拖进来，也可以粘贴截图、用支持的浏览器录制屏幕，或导入包含截图的 [Playwright trace.zip](docs/traces.md)。内置录屏不录音。
 
+已经写好操作步骤？[试试把清单配到四张截图上](https://mokeleke.github.io/framecrumb/?lang=zh&demo=outline)。在编辑器里选择 **粘贴清单**，每行写一条说明，核对预览后一起填入。默认跳过已有说明的步骤。
+
 也可以用键盘操作。离开文本框后，依次按 **R** 和 **回车** 添加遮挡，用方向键移动，按住 **Ctrl** 再按方向键调整大小。按 **?** 查看快捷键。
 
 ## 同一份指南可以导出什么
@@ -28,6 +30,7 @@
 | 用途 | 导出格式 | 成品示例 |
 | --- | --- | --- |
 | 教同事完成一个操作 | 带点击点的单文件 HTML | [跟着交互教程操作](https://mokeleke.github.io/framecrumb/examples/first-guide.zh.html) |
+| 交给同事继续修改 | Word 文档，可改标题和说明，截图嵌入文档 | [翻看四步示例](https://mokeleke.github.io/framecrumb/word/zh.html) · [下载 .docx](https://mokeleke.github.io/framecrumb/word/checklist.zh.docx) |
 | 维护项目文档 | Markdown 和编号 PNG 截图 | [直接看 README](examples/playwright/README.md) · [下载 ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
 | 在项目首页展示功能 | 可放大点击位置或变化区域、限制体积的 GIF，附 Markdown 引用 | [编辑测试样例](https://mokeleke.github.io/framecrumb/?lang=zh&demo=trace) · [看动图](https://mokeleke.github.io/framecrumb/playwright/demo.zh.gif) |
 | 给开发者或编程助手说明问题 | 最多 6 个带时间的画面，局部变化可放大，附 Markdown 报告 | [找出两处闪烁](https://mokeleke.github.io/framecrumb/find-flash/zh.html) · [检查指定时间](https://mokeleke.github.io/framecrumb/bug-report/zh.html) |

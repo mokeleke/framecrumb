@@ -18,6 +18,7 @@ const mime = {
   '.json': 'application/json',
   '.txt': 'text/plain',
   '.xml': 'application/xml; charset=utf-8',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.zip': 'application/zip',
   '.crumb': 'application/octet-stream',
 }

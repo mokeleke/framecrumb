@@ -45,6 +45,12 @@ jobs:
             review/changes.png
 ```
 
+To add instructions from a two-line checklist, use `instructions: docs/tasks.md`
+in the same step and `--instructions docs/tasks.md` when building the baseline.
+To generate a separate Word handout, use `mode: write` with `output: guide.docx`
+in a second step. Review any hand edits before replacing an existing document.
+See the [sample checklist](../examples/outline/).
+
 To check a live flow, run your Playwright test first. Point `input` at the
 resulting `trace.zip` with [screenshots enabled](traces.md), and set
 `config: docs/steps.json` to reuse reviewed copy and annotations. Keep the
@@ -115,9 +121,10 @@ in on a local change. Spread-out changes can stay wide.
 | Name | Default | Meaning |
 | --- | --- | --- |
 | `input` | Required | One Playwright ZIP, video or `.crumb` project, or up to 48 PNG, JPEG or WebP files, one path per line in step order. |
-| `output` | Empty | One or more whole files, one per line. Supports `.md`, `.html`, `.zip`, `.gif`, `.png` and `.crumb`. |
+| `output` | Empty | One or more whole files, one per line. Supports `.md`, `.html`, `.docx`, `.zip`, `.gif`, `.png` and `.crumb`. |
 | `embed` | Empty | Existing Markdown file with one pair of Framecrumb markers. Preserves the surrounding text. |
 | `report` | Empty | New `.html` or `.png` review paths, one per line, outside the guide’s assets folder. Requires `check` and a single Markdown target. |
+| `instructions` | Empty | Path to a UTF-8 `.md` or `.txt` [checklist](cli.md#pair-a-checklist-with-screenshots). Use one nonblank line per step. |
 | `config` | Empty | Path to [JSON step titles, notes, masks, pins or video cuts](cli.md#edit-copy-pins-and-masks). |
 | `mode` | `check` | Compare bytes without writing guides, or use `write` to create and replace requested files. |
 | `title` | Empty | Override the project or JSON title. |

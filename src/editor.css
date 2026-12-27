@@ -133,7 +133,8 @@
   color: #b2b2ad;
   margin-right: -6px;
 }
-.step-pick .thumbnail {
+.step-pick .thumbnail,
+.outline-steps .thumbnail {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -503,6 +504,9 @@
   border-top: none;
   padding: 1px 12px 14px;
   border-radius: 0 0 11px 11px;
+}
+.export-options .word-times {
+  margin: 6px 12px 9px;
 }
 .export-option.gif.selected {
   margin-inline: 1px;

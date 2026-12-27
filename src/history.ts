@@ -7,6 +7,7 @@ export type Session = Entry & {
   future: Entry[]
   group?: string
   saved?: Guide
+  initialOutline?: string
   report?: ReportDraft
   reportCredit?: boolean
 }
@@ -15,6 +16,7 @@ export type Action =
       type: 'start'
       guide: Guide
       index?: number
+      initialOutline?: string
       clean: boolean
       report?: ReportDraft
       reportCredit?: boolean
@@ -39,6 +41,7 @@ export function sessionReducer(session: Session | null, action: Action): Session
       past: [],
       future: [],
       saved: clean ? guide : undefined,
+      initialOutline: action.initialOutline,
       report: action.report,
       reportCredit: action.reportCredit,
     }

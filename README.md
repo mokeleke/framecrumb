@@ -21,6 +21,8 @@
 
 Already have the video from a bug report or onboarding call? Choose a local file. You can also paste screenshots, record a screen without audio in supported browsers, or open a [Playwright trace](docs/traces.md) with screenshots.
 
+Have the steps written down? [Match a checklist to four screens](https://mokeleke.github.io/framecrumb/?lang=en&demo=outline). Choose **Paste a list** in the editor, put one instruction on each line and check the preview. Steps with instructions stay untouched unless you select them.
+
 Prefer the keyboard? Outside a text field, press **R** then **Enter** to place a mask. Move it with the arrow keys and resize it with **Ctrl + arrows**. Press **?** for all shortcuts.
 
 ## Choose what to share
@@ -28,6 +30,7 @@ Prefer the keyboard? Outside a text field, press **R** then **Enter** to place a
 | If you need… | Use | Example |
 | --- | --- | --- |
 | A tutorial someone can follow at their own pace | Standalone HTML with hotspots, arrow keys, swipe, zoom and print to PDF | [Click through the editor tutorial](https://mokeleke.github.io/framecrumb/examples/first-guide.html) |
+| A handout colleagues can edit | Word document with editable headings, instructions and embedded screenshots | [Preview four steps](https://mokeleke.github.io/framecrumb/word/) · [Download the .docx](https://mokeleke.github.io/framecrumb/word/checklist.docx) |
 | A version-controlled how-to | Markdown with numbered PNGs | [Read a generated README](examples/playwright/README.md) · [Download a ZIP](https://mokeleke.github.io/framecrumb/examples/postcard.zip) |
 | A short demo for a README | GIF with zoom to a click or visible change, a file size limit and a Markdown link | [Edit a sample trace](https://mokeleke.github.io/framecrumb/?lang=en&demo=trace) · [View the GIF](examples/playwright/demo.gif) |
 | A bug report for a developer or coding agent | Up to six frames with timestamps, a zoomed detail when possible and an editable Markdown report | [Find two flashes](https://mokeleke.github.io/framecrumb/find-flash/) · [Inspect a known time](https://mokeleke.github.io/framecrumb/bug-report/) |

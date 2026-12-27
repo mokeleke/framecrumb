@@ -10,6 +10,7 @@ import { buildApp } from './build.mjs'
 import { packCli } from './pack-cli.mjs'
 import { buildFirstGuide } from './first-guide.mjs'
 import { buildLesson } from './learn.mjs'
+import { buildWordLesson } from './word-lesson.mjs'
 import { buildZoomLesson } from './zoom-lesson.mjs'
 import { buildFlashLesson } from './flash-lesson.mjs'
 import { buildVideoLesson } from './video-lesson.mjs'
@@ -131,6 +132,7 @@ try {
   }
   await buildBugReports(page, release('Framecrumb.html'), site('bug-report'))
   await buildFlashLesson(page, release('Framecrumb.html'), site('find-flash'))
+  await buildWordLesson(page, release('Framecrumb.html'), site('word'))
   await buildZoomLesson(page, release('Framecrumb.html'), site('zoom'))
   await buildVideoLesson(page, site('playwright-video'))
   await buildTraceLesson(page, site('playwright'), release('Framecrumb.html'))
@@ -201,6 +203,23 @@ try {
       }),
       [960, 784],
     )
+    await review.goto(url(site('word/' + (suffix ? 'zh.html' : 'index.html'))))
+    assert.equal(await review.locator('script').count(), 0)
+    assert.equal(
+      await review.locator('.actions a[download]').getAttribute('href'),
+      'checklist' + suffix + '.docx',
+    )
+    assert.match(await review.locator('.cta').getAttribute('href'), /demo=outline$/)
+    const choices = review.getByRole('radio')
+    assert.equal(await choices.count(), 4)
+    for (let n = 1; n <= 4; n++) {
+      if (n > 1) await choices.nth(n - 2).press('ArrowRight')
+      assert.ok(await choices.nth(n - 1).isChecked())
+      const preview = review.locator('article:visible img')
+      assert.equal(await preview.count(), 1)
+      assert.equal(await preview.getAttribute('src'), 'step-0' + n + '.png')
+      assert.equal(await preview.evaluate((img) => img.naturalWidth), 800)
+    }
     await review.goto(url(site('zoom/' + (suffix ? 'zh.html' : 'index.html'))))
     assert.equal(await review.locator('script').count(), 0)
     assert.equal(await review.locator('details.player').count(), 2)
@@ -320,6 +339,16 @@ await verify(site('find-flash'), [
   'paste.gif',
   'paste.zh.gif',
 ])
+await verify(site('word'), [
+  'index.html',
+  'zh.html',
+  'checklist.docx',
+  'checklist.zh.docx',
+  'step-01.png',
+  'step-02.png',
+  'step-03.png',
+  'step-04.png',
+])
 await verify(site('zoom'), [
   'index.html',
   'zh.html',
@@ -392,6 +421,8 @@ const pages = [
   'playwright-video/zh.html',
   'pull-request/',
   'pull-request/zh.html',
+  'word/',
+  'word/zh.html',
   'zoom/',
   'zoom/zh.html',
 ]
@@ -415,11 +446,21 @@ await writeFile(
 await verify(
   site(''),
   ['index.html', 'social.png', 'sitemap.xml'],
-  ['bug-report', 'examples', 'find-flash', 'learn', 'playwright', 'playwright-video', 'pull-request', 'zoom'],
+  [
+    'bug-report',
+    'examples',
+    'find-flash',
+    'learn',
+    'playwright',
+    'playwright-video',
+    'pull-request',
+    'word',
+    'zoom',
+  ],
 )
 await verify(release(''), ['Framecrumb.html', 'framecrumb-cli.tgz', 'SHA256SUMS'])
 assert.deepEqual(await readFile(site('index.html')), await readFile(release('Framecrumb.html')))
 console.log(
-  'Verified the editor tours, recording and trace lessons, script-free comparisons and zoom examples, interactive guides, GIF, PNG and Markdown offline.',
+  'Verified the editor tours, recording and trace lessons, script-free comparisons and zoom examples, interactive guides, Word, GIF, PNG and Markdown offline.',
 )
 console.log(sum.trim())

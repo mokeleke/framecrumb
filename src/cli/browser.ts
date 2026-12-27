@@ -6,6 +6,7 @@ import type { Moment } from '../media/moment'
 import { makeStrip } from '../moment/strip'
 import { areaName } from '../moment/timeline'
 import { cleanTitle, createSteps } from '../model'
+import { withInstructions } from '../outline'
 import { compareAssets, compareGuides, type AssetState } from '../review/compare'
 import { reviewDocument } from '../review/document'
 import { reviewSheet } from '../review/sheet'
@@ -40,7 +41,7 @@ let report: ReviewReport | undefined
 
 export async function prepare(
   kind: InputKind,
-  { captions: track, ...options }: Settings & { captions?: string },
+  { captions: track, instructions, ...options }: Settings & { captions?: string; instructions?: string },
   config: unknown,
 ) {
   const files = Array.from(document.querySelector('input')!.files!)
@@ -133,6 +134,7 @@ export async function prepare(
     captions = { applied, overridden, unmatched, truncated }
   }
   guide = applyRecipe(original, recipe, options.title, options.hidePins)
+  if (instructions !== undefined) guide = withInstructions(guide, instructions)
   if ((options.moment || options.flashIndex) && !guide.title.trim())
     guide.title = options.locale === 'zh' ? '画面变化记录' : 'Screen sequence'
   guide.title = cleanTitle(guide.title, options.locale)

@@ -6,6 +6,8 @@ import { Recorder, canRecord, screenStream } from './Recorder'
 import { Modal, Progress, Toast, type Job, type AlertMessage } from './ui'
 import { exampleGuide } from './example'
 import { checklist } from './trace/checklist'
+import checklistEn from '../examples/outline/tasks.md'
+import checklistZh from '../examples/outline/tasks.zh.md'
 import { mapCaptions } from './captions'
 import { generate, type Output } from './exports'
 import { bilingual, replacement as replacePixels } from './model'
@@ -62,6 +64,11 @@ export function App() {
   const [locale, setLocale] = useState(initialLocale)
   const t = bilingual(locale)
   const [session, dispatch] = useReducer(sessionReducer, null)
+  // Direct links don't need the home page's full-size canvas illustration.
+  const [initialDemo, setInitialDemo] = useState(() => {
+    const demo = new URLSearchParams(location.search).get('demo')
+    return demo === 'trace' || demo === 'outline' ? demo : null
+  })
   const [job, setJob] = useState<Job | null>(null)
   const [toast, setToast] = useState<AlertMessage | null>(null)
   const [stream, setStream] = useState<MediaStream | null>(null)
@@ -316,12 +323,23 @@ export function App() {
     dispatch({ type: 'start', guide: exampleGuide(locale), index, clean: true })
     window.scrollTo(0, 0)
   }
-  function tryTrace() {
-    void run(t('Reading the sample trace', '正在读取示例跟踪文件'), async (signal, progress) => {
+  function tryTrace(withList = false) {
+    return run(t('Reading the sample trace', '正在读取示例跟踪文件'), async (signal, progress) => {
       const guide = await checklist(locale, signal, progress)
       signal.throwIfAborted()
-      dispatch({ type: 'start', guide, clean: true })
       window.scrollTo(0, 0)
+      if (withList) {
+        // Use the real trace with its titles and targets. Leave its instructions
+        // empty so readers can preview, edit and undo the bundled text file.
+        dispatch({
+          type: 'start',
+          clean: true,
+          guide: { ...guide, steps: guide.steps.map((step) => ({ ...step, note: '' })) },
+          initialOutline: t(checklistEn, checklistZh).trim(),
+        })
+        return
+      }
+      dispatch({ type: 'start', guide, clean: true })
       setToast({
         message: t(
           'Three click targets came from Playwright. The instructions came from the sample JSON.',
@@ -331,7 +349,7 @@ export function App() {
     })
   }
   useEffect(() => {
-    if (new URLSearchParams(location.search).get('demo') === 'trace') tryTrace()
+    if (initialDemo) void tryTrace(initialDemo === 'outline').finally(() => setInitialDemo(null))
   }, [])
   function tryRecording(file: File, subtitles?: string) {
     void run(t('Finding key moments', '正在提取关键画面'), async (signal, progress) => {
@@ -390,7 +408,7 @@ export function App() {
           videos={videos.current}
           notify={setToast}
         />
-      ) : (
+      ) : initialDemo ? null : (
         <Home
           {...{ locale, change, openExample, downloadExample, record, tryRecording, tryTrace, run }}
           editMoment={(guide, video, report, reportCredit) => {

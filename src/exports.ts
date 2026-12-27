@@ -1,6 +1,7 @@
 import { strToU8, zipSync } from 'fflate'
 import { bake, fromData, saveProject } from './images'
 import { bilingual, cleanTitle, clock, coverSequence, slug, stepTitle } from './model'
+import { wordDocument } from './docx'
 import { changeCrops } from './reel/changes'
 import { makeGif, makeSheet } from './reel'
 import { stamp } from './moment/timeline'
@@ -8,10 +9,11 @@ import { tourDocument, type TourStep } from './tour'
 import { REPOSITORY } from './types'
 import type { Guide, Locale } from './types'
 
-export type Output = 'html' | 'markdown' | 'gif' | 'sheet' | 'project'
+export type Output = 'html' | 'markdown' | 'docx' | 'gif' | 'sheet' | 'project'
 export type ExportOptions = {
   locale: Locale
   preciseTimes?: boolean
+  hideTimes?: boolean
   credit: boolean
   delayMs?: number
   zoom?: boolean
@@ -72,7 +74,8 @@ export async function generate(
   const start = crops ? 0.15 : 0
   const frames: TourStep[] = []
   const weight = type === 'gif' || type === 'sheet' ? 0.35 : 0.95
-  const files: Record<string, Uint8Array> = Object.create(null)
+  const png = type === 'markdown' || type === 'docx'
+  const screenshots: Uint8Array[] = []
   for (const [i, step] of steps.entries()) {
     opt.signal?.throwIfAborted()
     let layout: TourStep['layout']
@@ -80,25 +83,29 @@ export async function generate(
       step,
       i + 1,
       type === 'html' || (type === 'gif' && (opt.zoom || crops)) ? 'annotated' : 'numbered',
-      type === 'markdown',
+      png,
       (value) => {
         layout = value
       },
     )
     const { note, time, pin, width, height } = step
     const asTitle =
-      !step.title.trim() && note.trim().length > 0 && note.trim().length <= 100 && !/[\r\n]/.test(note.trim())
+      type !== 'docx' &&
+      !step.title.trim() &&
+      note.trim().length > 0 &&
+      note.trim().length <= 100 &&
+      !/[\r\n]/.test(note.trim())
     frames.push({
       title: asTitle ? note.trim() : stepTitle(step, i, opt.locale),
       note: asTitle ? '' : note.trim(),
-      time,
+      time: opt.hideTimes ? null : time,
       pin,
       layout,
       width,
       height,
-      src: type === 'markdown' ? '' : src,
+      src: png ? '' : src,
     })
-    if (type === 'markdown') files[imageName(i)] = fromData(src)
+    if (png) screenshots.push(fromData(src))
     opt.onProgress?.(start + ((weight - start) * (i + 1)) / guide.steps.length)
   }
   opt.signal?.throwIfAborted()
@@ -109,7 +116,10 @@ export async function generate(
         type: 'text/html;charset=utf-8',
       }),
     }
+  if (type === 'docx') return { name: stem + '.docx', file: wordDocument(title, frames, screenshots, opt) }
   if (type === 'markdown') {
+    const files: Record<string, Uint8Array> = Object.create(null)
+    for (const [i, bytes] of screenshots.entries()) files[imageName(i)] = bytes
     files['README.md'] = strToU8(markdown(title, frames, opt))
     const zip = zipSync(files, { level: 0 })
     return {

@@ -368,7 +368,7 @@ body:has(dialog[open]) .hotspot::after {
 }
 .outputs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 13px;
 }
 .sample {
@@ -400,8 +400,12 @@ body:has(dialog[open]) .hotspot::after {
   background: #ffede6;
 }
 .markdown .file-icon {
-  background: #e9f1fe;
-  color: #3868b8;
+  background: #f1eee8;
+  color: #73572b;
+}
+.docx .file-icon {
+  background: #e6effe;
+  color: #1f52a2;
 }
 .gif .file-icon {
   background: #f0edfb;
@@ -505,6 +509,17 @@ body:has(dialog[open]) .hotspot::after {
     padding: 0 20px 13px;
   }
 }
+@media (min-width: 821px) and (max-width: 1180px) {
+  .outputs {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .outputs .sample {
+    grid-column: span 2;
+  }
+  .outputs .sample:nth-last-child(-n + 2) {
+    grid-column: span 3;
+  }
+}
 @media (max-width: 1030px) {
   .hero {
     grid-template-columns: 1fr 1.07fr;
@@ -524,9 +539,6 @@ body:has(dialog[open]) .hotspot::after {
   }
   .overline {
     margin-bottom: 16px;
-  }
-  .outputs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .drop-area {
     padding: 19px 9px 17px;
@@ -618,6 +630,16 @@ body:has(dialog[open]) .hotspot::after {
     justify-content: center;
     flex-wrap: wrap;
     gap: 9px 16px;
+  }
+  .outputs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .outputs .sample:first-child {
+    grid-column: 1 / -1;
+    display: flex;
+  }
+  .outputs .sample:first-child .file-description {
+    flex: 1;
   }
   .samples {
     padding-top: 28px;

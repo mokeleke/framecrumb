@@ -165,6 +165,31 @@ try {
   assert.equal(read('guide.md'), 'manual change')
   for (const name of ['checklist.zip', 'steps.json'])
     copyFileSync(join(root, 'examples/playwright', name), file(name))
+  copyFileSync(join(root, 'examples/outline/tasks.zh.md'), file('中文清单.md'))
+  const listCommand = [
+    ...cli,
+    'checklist.zip',
+    '--instructions',
+    '中文清单.md',
+    '--locale',
+    'zh',
+    '-o',
+    'list.md',
+    '-o',
+    'list.docx',
+  ]
+  run(listCommand)
+  const handout = readFileSync(file('list.docx'))
+  assert.equal(handout.readUInt32LE(0), 0x04034b50)
+  assert.ok(handout.includes('word/document.xml'))
+  assert.ok(handout.includes('word/media/step-04.png'))
+  const listGuide = read('list.md')
+  for (const line of read('中文清单.md').trim().split(/\r?\n/)) {
+    assert.ok(listGuide.includes(line.replace(/^\d+、/, '')))
+    assert.ok(!listGuide.includes(line))
+  }
+  run([...listCommand, '--check'])
+  console.log('Matched four Chinese instructions to the trace, then rechecked Word and Markdown.')
   const gifCommand = [
     ...cli,
     'checklist.zip',

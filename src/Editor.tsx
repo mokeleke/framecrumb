@@ -13,6 +13,7 @@ import {
   GripVertical,
   ImagePlus,
   Keyboard,
+  ListOrdered,
   MousePointer2,
   MoveUpRight,
   Redo2,
@@ -23,12 +24,15 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react'
-import { ExportDialog, GifPreview, Preview, type GifSettings } from './ExportDialog'
+import { ExportDialog, GifPreview, Preview, type GifSettings, type ExportRequest } from './ExportDialog'
 import { ReportDialog } from './moment/ReportDialog'
 import { blankDraft } from './moment/summary'
 import { Frames } from './Frames'
 import { UpdateDialog } from './UpdateDialog'
 import { CaptionDialog } from './CaptionDialog'
+import { OutlineDialog } from './OutlineDialog'
+import { NOTE_LIMIT } from './outline'
+import { Thumbnail } from './Thumbnail'
 import { Stage } from './Stage'
 import { GitHubLink, LocaleButton, Logo, Modal, type AlertMessage } from './ui'
 import { generate, type Output } from './exports'
@@ -63,34 +67,6 @@ interface Props {
   notify: (message: AlertMessage) => void
 }
 
-function Thumbnail({ step }: { step: Step }) {
-  return (
-    <span className="thumbnail">
-      <span
-        style={{
-          aspectRatio: step.width / step.height,
-          width: `min(100%, ${(step.width / step.height) * 48}px)`,
-        }}
-      >
-        <img alt="" src={step.src} draggable={false} />
-        {step.marks.map((m, i) =>
-          m.kind === 'mask' ? (
-            <span
-              key={i}
-              style={{
-                left: m.x * 100 + '%',
-                top: m.y * 100 + '%',
-                width: m.w * 100 + '%',
-                height: m.h * 100 + '%',
-              }}
-            />
-          ) : null,
-        )}
-      </span>
-    </span>
-  )
-}
-
 export function Editor({ locale, session, dispatch, change, home, pick, run, videos, notify }: Props) {
   const t = bilingual(locale)
   const { guide, selected } = session
@@ -106,9 +82,11 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
     | 'keys'
     | 'update'
     | 'captions'
+    | 'outline'
+    | 'outline-example'
     | { gif: GifSettings; error?: string }
     | null
-  >(null)
+  >(session.initialOutline ? 'outline-example' : null)
   const [preview, setPreview] = useState<{
     file: Blob
     name: string
@@ -199,7 +177,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
       ),
     })
   }
-  function output(type: Output, gif?: GifSettings, view = false) {
+  function output(type: Output, { gif, view, hideTimes }: ExportRequest = {}) {
     setPanel(null)
     const label = view
       ? t('Building preview', '正在生成预览')
@@ -215,6 +193,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
         onProgress,
         ...gif,
         preciseTimes,
+        hideTimes,
       }).catch((error: unknown) => {
         if (!(error instanceof GifSizeError) || !gif) throw error
         if (!signal.aborted) setPanel({ gif, error: error.message })
@@ -288,7 +267,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
       if (e.altKey) return
       const next = tools.find(([, , , hotkey]) => hotkey.toLowerCase() === k)
       if (next) setTool(next[0])
-      if (k === 'p') output('html', undefined, true)
+      if (k === 'p') output('html', { view: true })
       if (k === '?') setPanel('keys')
       if (k === 'arrowleft' || k === 'arrowright') {
         e.preventDefault()
@@ -349,7 +328,7 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
           <button
             className="button preview-btn"
             aria-label={t('Preview', '预览')}
-            onClick={() => output('html', undefined, true)}
+            onClick={() => output('html', { view: true })}
           >
             <Eye size={17} />
             <span>{t('Preview', '预览')}</span>
@@ -596,16 +575,28 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
             onBlur={separate}
             onChange={(e) => patch({ title: e.target.value }, 'title')}
           />
-          <textarea
-            className="step-note"
-            rows={2}
-            aria-label={t('Instructions', '操作说明')}
-            placeholder={t('Add instructions or a tip…', '添加操作说明或提示…')}
-            value={step.note}
-            maxLength={2000}
-            onBlur={separate}
-            onChange={(e) => patch({ note: e.target.value }, 'note')}
-          />
+          <div className="note-entry">
+            <textarea
+              className="step-note"
+              rows={2}
+              aria-label={t('Instructions', '操作说明')}
+              placeholder={t('Add instructions or a tip…', '添加操作说明或提示…')}
+              value={step.note}
+              maxLength={NOTE_LIMIT}
+              onBlur={separate}
+              onChange={(e) => patch({ note: e.target.value }, 'note')}
+            />
+            {steps.length > 1 && (
+              <button
+                className="text-button outline-trigger"
+                onClick={() => setPanel('outline')}
+                title={t('Fill instructions for multiple steps', '批量填写多步操作说明')}
+              >
+                <ListOrdered size={16} />
+                {t('Paste a list', '粘贴清单')}
+              </button>
+            )}
+          </div>
         </section>
       </main>
       {panel === 'frames' && source && (
@@ -621,6 +612,23 @@ export function Editor({ locale, session, dispatch, change, home, pick, run, vid
           {...{ locale, guide, source, run, credit }}
           close={() => setPanel(null)}
           apply={applyUpdate}
+        />
+      )}
+      {(panel === 'outline' || panel === 'outline-example') && (
+        <OutlineDialog
+          initial={panel === 'outline-example' ? session.initialOutline : undefined}
+          {...{ locale, guide }}
+          close={() => setPanel(null)}
+          apply={(next) => {
+            edit(next, selected)
+            setPanel(null)
+            notify({
+              message: t(
+                'Instructions updated. Undo restores all previous text.',
+                '已填入说明。可以一次撤销整批修改。',
+              ),
+            })
+          }}
         />
       )}
       {panel === 'captions' && step.videoId && (

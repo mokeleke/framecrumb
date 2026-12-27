@@ -7,6 +7,7 @@ import {
   FileCode2,
   FileDiff,
   FileDown,
+  FileText,
   Film,
   Image,
   LockKeyhole,
@@ -172,6 +173,7 @@ export function Home({
   }
   const outputs = [
     ['html', FileCode2, t('Clickable guide', '交互指南'), t('One offline HTML file', '一个独立 HTML 文件')],
+    ['docx', FileText, t('Word', 'Word 文档'), t('Editable .docx file', '可编辑的 .docx 文件')],
     ['markdown', FileDown, t('Markdown', 'Markdown'), t('README + PNG images', 'README 与 PNG 图片')],
     ['gif', Film, t('Animated GIF', 'GIF 动图'), t('A looping walkthrough', '循环演示各个步骤')],
     ['sheet', Image, t('Step sheet', '步骤长图'), t('All steps in one PNG', '一张 PNG 看完全部步骤')],
@@ -264,7 +266,7 @@ export function Home({
         </div>
         <section className="samples">
           <div className="samples-head">
-            <h2>{t('One guide, four ways to share', '一份指南，四种分享方式')}</h2>
+            <h2>{t('One guide, five ways to share', '一份指南，五种分享方式')}</h2>
             <span>{t('Download a sample below', '点击下方格式下载示例')}</span>
           </div>
           <div className="outputs">
@@ -284,13 +286,16 @@ export function Home({
           </div>
         </section>
         <nav className="worked-examples" aria-label={t('Worked examples', '操作示例')}>
-          <button type="button" className="text-button" onClick={tryTrace}>
+          <button type="button" className="text-button" onClick={() => tryTrace()}>
             {t('Try a Playwright trace', '试用 Playwright 跟踪文件')} <ArrowRight size={14} />
           </button>
           {location.protocol !== 'file:' && (
             <>
               <a className="text-button" href={'./learn/' + (locale === 'zh' ? 'zh.html' : '')}>
                 {t('From video to five steps', '录屏变成五步指南')}
+              </a>
+              <a className="text-button" href={'./word/' + (locale === 'zh' ? 'zh.html' : '')}>
+                {t('Screenshots to Word', '截图转 Word 手册')}
               </a>
               <a className="text-button" href={'./zoom/' + (locale === 'zh' ? 'zh.html' : '')}>
                 {t('Auto-zoom a GIF', '自动放大变化，做成动图')}
@@ -381,6 +386,12 @@ export function Home({
               {t(
                 'Have subtitles? Import SRT or VTT from the video toolbar. Use Refresh screenshots to compare a revised recording with your current steps.',
                 '有字幕的话，可以在视频工具栏导入 SRT 或 VTT。界面改版后，用“更新截图”将新录屏与已有步骤逐一比对。',
+              )}
+            </p>
+            <p>
+              {t(
+                'If you already have a checklist, choose Paste a list beside the instructions. Enter one line per step. Check the preview before applying the text.',
+                '如果已有操作清单，在说明旁选择“粘贴清单”，每行一条。核对文字与截图的对应关系，再一起填入。',
               )}
             </p>
             <h3>{t('3. Share only the right pixels', '3. 只分享想给人看的内容')}</h3>

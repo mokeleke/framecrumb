@@ -44,6 +44,7 @@ export async function buildApp() {
       '.webp': 'dataurl',
       '.webm': 'dataurl',
       '.srt': 'text',
+      '.md': 'text',
       '.zip': 'dataurl',
     },
     format: 'iife',

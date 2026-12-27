@@ -19,11 +19,12 @@ const help = [
   '',
   'Inputs: one trace.zip, video or .crumb project, or ordered PNG/JPEG/WebP files.',
   '',
-  '  -o, --output FILE       .html, .md + assets, .zip (Markdown), .gif, .png or .crumb',
+  '  -o, --output FILE       .html, .docx, .md + assets, .zip (Markdown), .gif, .png or .crumb',
   '                          Repeat -o to export several formats in one run.',
   '  --embed FILE.md         Replace only a marked section in an existing Markdown file.',
   '  --config FILE.json      Apply step titles, notes, masks, pins and video timestamps.',
   '  --captions FILE         Match local SRT or WebVTT instructions to a video.',
+  '  --instructions FILE     One instruction per step from a local .txt or .md list.',
   '  --write-config FILE.json  Write editable copy for the detected steps.',
   '  --title TEXT            Override the guide title.',
   '  --locale en|zh          Language for generated text (default en).',
@@ -57,6 +58,7 @@ const help = [
 
 const formats = new Map([
   ['.html', 'html'],
+  ['.docx', 'docx'],
   ['.gif', 'gif'],
   ['.png', 'sheet'],
   ['.crumb', 'project'],
@@ -101,6 +103,7 @@ async function main() {
       'write-config': { type: 'string' },
       title: { type: 'string' },
       captions: { type: 'string' },
+      instructions: { type: 'string' },
       locale: { type: 'string', default: 'en' },
       detail: { type: 'string' },
       'find-flash': { type: 'boolean' },
@@ -131,12 +134,17 @@ async function main() {
   const kind = inputKind(positionals)
   if (v.captions !== undefined && (kind !== 'video' || !/\.(srt|vtt)$/i.test(v.captions)))
     throw new Error('--captions needs one video input and a local .srt or .vtt file.')
+  if (v.instructions !== undefined) {
+    if (!/\.(txt|md)$/i.test(v.instructions))
+      throw new Error('--instructions needs a local .txt or .md file.')
+    if (v.captions !== undefined) throw new Error('Choose either --instructions or --captions.')
+  }
   const inputs = positionals.map((file) => resolve(file))
   const configPath = v['write-config']
   const outputs = (v.output ?? []).map((path) => {
     const extension = extname(path).toLowerCase()
     const type = formats.get(extension)
-    if (!type) throw new Error('Output must end in .html, .md, .zip, .gif, .png or .crumb.')
+    if (!type) throw new Error('Output must end in .html, .docx, .md, .zip, .gif, .png or .crumb.')
     return { path, type, extension }
   })
   if (v.strip !== undefined) {
@@ -221,7 +229,11 @@ async function main() {
   const { outputBatch, readText, unpackMarkdown, addMarkdown, verifyReportPaths } =
     await import('../src/cli/files.mjs')
   if (before && before.files.length > settings.maxSteps) throw new Error('Too many baseline screenshots.')
-  const sources = [...inputs, ...(before?.files ?? []), ...[v.config, v.captions].filter(Boolean)]
+  const sources = [
+    ...inputs,
+    ...(before?.files ?? []),
+    ...[v.config, v.captions, v.instructions].filter(Boolean),
+  ]
   const batch = await outputBatch(sources, v)
   // Check mode never replaces a guide. Only explicitly named new report
   // files can be written, and must survive a nonzero result on drift.
@@ -231,6 +243,7 @@ async function main() {
     for (const file of reports) await reviewBatch.verify(file)
   }
   if (v.captions) settings.captions = await readText(v.captions, 4 * 1024 * 1024)
+  if (v.instructions) settings.instructions = await readText(v.instructions, 1024 * 1024)
   const paths = [...outputs.map((out) => out.path), ...(configPath ? [configPath] : [])]
   for (const path of paths) await batch.verify(path)
   let recipe = {}

@@ -93,7 +93,7 @@ export async function withRenderer(inputs, kind, settings, recipe, callback, bef
           globalThis.FramecrumbCLI.keepBaseline()
           return result.review
         },
-        { kind: before.kind, options: { ...settings, captions: undefined } },
+        { kind: before.kind, options: { ...settings, captions: undefined, instructions: undefined } },
       )
       if (prior) console.warn('Framecrumb · Before · ' + prior)
     }

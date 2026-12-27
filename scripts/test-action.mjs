@@ -120,11 +120,14 @@ function integration() {
       steps: [{ title: 'Open settings' }, { title: 'Save changes' }],
     }),
   )
+  const instructions = 'check list (en).md'
+  writeFileSync(file(instructions), '- [ ] Review the first step\n- [x] Confirm the second step\n')
   const inputs = {
+    instructions,
     input: images.join('\r\n') + '\r\n',
     embed: 'README.md',
     config: 'step copy.json',
-    output: 'docs with spaces/guide.html\n\nwalkthrough.crumb\n',
+    output: 'docs with spaces/guide.html\n\ndocs with spaces/guide.docx\nwalkthrough.crumb\n',
     title: 'Guide $(exit 19) & "quotes"',
   }
 
@@ -135,6 +138,9 @@ function integration() {
   run({ ...inputs, zoom_changes: 'true', zoom: 'true' }, /Choose either zoom or zoom_changes/)
   for (const max_gif_mb of ['5 --force', '1.5', '0', '101'])
     run({ ...inputs, max_gif_mb }, /max_gif_mb must be/)
+  run({ ...inputs, instructions: '../outside.md' }, /parent directory/)
+  run({ ...inputs, instructions: 'missing.md' }, /instructions file is missing/)
+  run({ ...inputs, instructions: 'package.json' }, /Use a .txt or .md list/)
   run({ ...inputs, output: '../outside.html' }, /parent directory/)
   run({ ...inputs, output: '.github/workflows/test.html' }, /Protected path/)
   run({ ...inputs, output: 'node_modules/something.html' }, /Protected path/)
@@ -153,6 +159,7 @@ function integration() {
   if (process.platform !== 'win32') {
     symlinkSync(temp, file('outside'), 'dir')
     run({ ...inputs, output: 'outside/guide.html' }, /outside the workspace/)
+    run({ ...inputs, instructions: 'outside/notes.txt' }, /outside the workspace/)
     run({ ...review, report: 'outside/result.html' }, /outside the workspace/)
   }
   console.log('Rejected invalid settings and unsafe paths.')
@@ -167,17 +174,24 @@ function integration() {
   assert.ok(rendered.startsWith('Manual introduction\n<!-- framecrumb:start -->\n'))
   assert.ok(rendered.endsWith('<!-- framecrumb:end -->\nManual footer\n'))
   assert.ok(rendered.includes('Open settings') && rendered.includes('Save changes'))
-  assert.equal(JSON.parse(read('walkthrough.crumb')).title, inputs.title)
+  const project = JSON.parse(read('walkthrough.crumb'))
+  assert.equal(project.title, inputs.title)
+  assert.deepEqual(
+    project.frames.map((f) => f.note),
+    ['Review the first step', 'Confirm the second step'],
+  )
+  assert.match(rendered, /Review the first step/)
   for (const path of [
     'README.assets/step-01.png',
     'README.assets/step-02.png',
     'docs with spaces/guide.html',
+    'docs with spaces/guide.docx',
   ])
     assert.ok(statSync(file(path)).size > 1000, path)
   const before = statSync(file('README.md')).mtimeMs
   run(inputs)
   assert.equal(statSync(file('README.md')).mtimeMs, before)
-  console.log('Generated HTML, project and README assets, then checked them without rewriting.')
+  console.log('Generated HTML, Word, project and README assets, then checked them without rewriting.')
   const stale = rendered.replace('Open settings', 'Obsolete copy')
   writeFileSync(file('README.md'), stale)
   run(inputs, /Missing or outdated output files[\s\S]*README\.md/)

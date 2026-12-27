@@ -83,7 +83,7 @@ async function takeGif(page, out, stem, t, shots) {
 
 export async function buildZoomLesson(page, app, out) {
   await mkdir(out, { recursive: true })
-  const style = await lessonStyle('zoom-lesson.css')
+  const style = await lessonStyle('lesson-layout.css', 'zoom-lesson.css')
   const samples = pathToFileURL(app).href
   for (const lang of ['en', 'zh']) {
     const t = (en, zh) => (lang === 'en' ? en : zh)

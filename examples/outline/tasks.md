@@ -1,0 +1,4 @@
+- [ ] Choose Open to hide completed tasks.
+- [ ] Check the box next to Record the walkthrough.
+- [ ] Choose Done to view completed tasks.
+- [ ] Confirm that Record the walkthrough has a green check.

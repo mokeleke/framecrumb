@@ -46,6 +46,7 @@ another folder by giving Node the path to `bin/framecrumb.mjs`.
 | Output name | What is written |
 | --- | --- |
 | `guide.html` | Interactive walkthrough in one offline HTML file |
+| `guide.docx` | [Word handout](https://mokeleke.github.io/framecrumb/word/) with editable text and numbered, embedded PNGs |
 | `guide.md` | Markdown and sibling `guide.assets/step-01.png`, `step-02.png`, … |
 | `guide.zip` | Markdown package containing `README.md` and numbered PNGs in `images/` |
 | `guide.gif` | Looping animation with step titles |
@@ -280,6 +281,34 @@ the following example.
 node bin/framecrumb.mjs capture.webm --config cuts.json -o quick.gif --delay 1600 --width 800
 ```
 
+## Pair a checklist with screenshots
+
+If you have a list of steps without timestamps, put one instruction on each
+nonblank line. For example, try this [four-line checklist](../examples/outline/tasks.md)
+with the trace included in the repository.
+
+```sh
+node bin/framecrumb.mjs examples/playwright/checklist.zip --instructions examples/outline/tasks.md --no-timestamps -o steps.md -o steps.docx
+node bin/framecrumb.mjs examples/playwright/checklist.zip --instructions examples/outline/tasks.md --no-timestamps -o steps.md -o steps.docx --check
+```
+
+The Word file contains editable text and inline PNGs. Use `--no-timestamps`
+for a handout without recording times, or `--no-credit` to remove the project
+link in the footer. A reader can edit the text in Word. Keep a `.crumb` copy
+for changes to Framecrumb annotations. Check a generated file before making
+manual edits. Saving it in Word can change the bytes even if it looks identical.
+
+Use a UTF-8 `.txt` or `.md` file up to 1 MiB. Framecrumb trims whitespace,
+removes common list markers and task boxes, and treats the rest as plain
+text. Both checked and unchecked tasks count. Leave headings and comments out.
+
+The line count must match the final step count after cuts and reordering.
+Each instruction can contain up to 2,000 characters. If a step already has a
+different note, the command stops before writing. Use the [editor preview](https://mokeleke.github.io/framecrumb/?lang=en&demo=outline)
+to skip steps, change individual notes or keep leading numbers. You can use
+`--instructions` or `--captions` in one run. With `--before`, the list applies
+only to the new guide.
+
 ## Turn subtitles into instructions
 
 Try the complete workflow on [the sample recording](../examples/recording/).
@@ -307,6 +336,7 @@ Read through your instructions before sharing. Masks only cover pixels.
 | `--moment SECONDS` | Pick up to six frames in one video around this time. Omit `--detail`, `--before` and explicit config timestamps. |
 | `--span SECONDS` | Total time window with `--moment`, from 0.25 to 6 seconds. Defaults to 2. |
 | `--strip FILE.png` | Save a compact PNG for one to six frames, at a fixed width of 1664 pixels. |
+| `--instructions FILE` | [Match a text list](#pair-a-checklist-with-screenshots) to steps in order, one line each. |
 | `--captions FILE` | Fill video step instructions from a local `.srt` or `.vtt` track. |
 | `--max-steps N` | Limits detected steps to 1–48. Defaults to 48. |
 | `--delay MS` | GIF time per step, 100–60,000 ms. Defaults to 2,200 ms. Use at least 1,000 ms with `--zoom` or `--zoom-changes`. |
