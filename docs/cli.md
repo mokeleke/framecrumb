@@ -295,8 +295,10 @@ node bin/framecrumb.mjs examples/playwright/checklist.zip --instructions example
 The Word file contains editable text and inline PNGs. Use `--no-timestamps`
 for a handout without recording times, or `--no-credit` to remove the project
 link in the footer. A reader can edit the text in Word. Keep a `.crumb` copy
-for changes to Framecrumb annotations. Check a generated file before making
-manual edits. Saving it in Word can change the bytes even if it looks identical.
+for changes to Framecrumb annotations. Word and LibreOffice Writer may
+paginate a guide differently, especially with long notes or different fonts.
+Run `--check` before manual edits. Saving a file in Word can change the bytes
+even if it looks identical.
 
 Use a UTF-8 `.txt` or `.md` file up to 1 MiB. Framecrumb trims whitespace,
 removes common list markers and task boxes, and treats the rest as plain

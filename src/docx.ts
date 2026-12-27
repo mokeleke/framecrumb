@@ -26,8 +26,17 @@ function run(value: string) {
   return `<w:r>${body}</w:r>`
 }
 
-function paragraph(style: string, contents: string) {
-  return `<w:p><w:pPr><w:pStyle w:val="${style}"/></w:pPr>${contents}</w:p>`
+function paragraph(style: string, contents: string, flow = '') {
+  return `<w:p><w:pPr><w:pStyle w:val="${style}"/>${flow}</w:pPr>${contents}</w:p>`
+}
+
+function instruction(note: string) {
+  // Writer can leave a heading alone on a page if the following text and
+  // screenshot won't fit together. Keep short captions attached, but let
+  // longer notes flow across pages, even with a tall phone screenshot.
+  // Budget about 36 full-width characters per line inside the page margins.
+  const lines = note.split(/\r\n?|\n/).reduce((n, s) => n + Math.max(1, Math.ceil(s.length / 36)), 0)
+  return paragraph('Instruction', run(note), lines > 6 ? '<w:keepNext w:val="0"/>' : '')
 }
 
 function styles(locale: Locale) {
@@ -121,7 +130,7 @@ export function wordDocument(title: string, frames: TourStep[], screenshots: Uin
     const when =
       frame.time === null ? '' : ' (' + (opt.preciseTimes ? stamp(frame.time) : clock(frame.time)) + ')'
     contents += paragraph('Heading1', run(heading + when))
-    if (frame.note) contents += paragraph('Instruction', run(frame.note))
+    if (frame.note) contents += instruction(frame.note)
     contents += paragraph('Screenshot', picture(frame, n, frames.length === 1))
   }
   part('word/_rels/document.xml.rels', relationships(links))

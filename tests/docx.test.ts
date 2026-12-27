@@ -76,3 +76,24 @@ test('Word keeps image aspect ratios, omits disabled credits and avoids duplicat
   for (const part of Object.values(parts))
     assert.doesNotMatch(strFromU8(part), /TargetMode="External"|Framecrumb|github\.com/)
 })
+
+test('Word keeps short captions with their pictures and lets long instructions span pages', async () => {
+  const long = '核对每一行的详细信息。'.repeat(180)
+  const many = Array.from({ length: 12 }, (_, n) => String(n + 1)).join('\r\n')
+  const steps = ['Open the menu.\nChoose Save.', long, many].map((note) => ({ ...tile, note }))
+  const file = wordDocument(
+    'Review',
+    steps,
+    steps.map(() => sample),
+    { locale: 'zh', credit: false },
+  )
+  const parts = unzipSync(new Uint8Array(await file.arrayBuffer()))
+  const body = strFromU8(parts['word/document.xml'])
+  const notes = body.split('<w:p>').filter((p) => p.includes('w:val="Instruction"'))
+  assert.equal(notes.length, 3)
+  assert.match(strFromU8(parts['word/styles.xml']), /w:styleId="Instruction"[^]*?<w:pPr><w:keepNext\/>/)
+  assert.doesNotMatch(notes[0], /w:keepNext/)
+  for (const note of notes.slice(1)) assert.match(note, /<w:keepNext w:val="0"\/>/)
+  assert.ok(notes[1].includes(long))
+  assert.equal(notes[2].split('<w:br/>').length, 12)
+})
