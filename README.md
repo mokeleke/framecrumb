@@ -38,7 +38,7 @@ Save an editable **`.crumb`** before closing the tab. It contains the selected i
 
 ## Catch a bug that disappears before you can screenshot it
 
-**Don’t know the timestamp?** [Watch a 5.7-second chat recording](https://mokeleke.github.io/framecrumb/find-flash/) or [open it in the editor](https://mokeleke.github.io/framecrumb/?lang=en&demo=flash). Select **Scan for flashes**. It finds a badge that disappears and a message that briefly reads **Failed**. Inspect either change as three stills with the same area enlarged.
+**Don’t know the timestamp?** [Watch a 5.7-second chat recording](https://mokeleke.github.io/framecrumb/find-flash/) or [open it in the editor](https://mokeleke.github.io/framecrumb/?lang=en&demo=flash). Select **Scan for flashes**. It finds a badge that disappears and a message that briefly reads **Failed**. Inspect either change as three stills with the same area enlarged. [What if your Playwright video missed the starting state?](https://mokeleke.github.io/framecrumb/playwright-video/)
 
 The first switch turns on, then turns itself off. **[Try the recording](https://mokeleke.github.io/framecrumb/?lang=en&demo=moment)** and select **Find changes**. Framecrumb samples a short interval and enlarges the same area in each frame. Add what you expected, check the images and attach one PNG to an issue or a coding chat.
 

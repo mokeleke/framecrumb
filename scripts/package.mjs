@@ -11,6 +11,7 @@ import { packCli } from './pack-cli.mjs'
 import { buildFirstGuide } from './first-guide.mjs'
 import { buildLesson } from './learn.mjs'
 import { buildFlashLesson } from './flash-lesson.mjs'
+import { buildVideoLesson } from './video-lesson.mjs'
 import { buildBugReports } from './bug-report.mjs'
 import { buildTraceLesson } from './trace-lesson.mjs'
 import { buildReviewLesson } from './review-lesson.mjs'
@@ -129,6 +130,7 @@ try {
   }
   await buildBugReports(page, release('Framecrumb.html'), site('bug-report'))
   await buildFlashLesson(page, release('Framecrumb.html'), site('find-flash'))
+  await buildVideoLesson(page, site('playwright-video'))
   await buildTraceLesson(page, site('playwright'), release('Framecrumb.html'))
   for (const [lang, lesson] of [
     ['en', 'index.html'],
@@ -277,6 +279,20 @@ await verify(site('find-flash'), [
   'status.png',
   'status.zh.png',
 ])
+await verify(site('playwright-video'), [
+  'index.html',
+  'zh.html',
+  'early.webm',
+  'ready.webm',
+  'early-68.png',
+  'early-69.png',
+  'early-75.png',
+  'ready-104.png',
+  'ready-105.png',
+  'ready-111.png',
+  'frames.png',
+  'frames.zh.png',
+])
 await verify(site('pull-request'), ['index.html', 'zh.html', 'before.png', 'after.png', 'at-720px.html'])
 assert.equal(
   createHash('sha256')
@@ -319,6 +335,8 @@ const pages = [
   'find-flash/zh.html',
   'playwright/',
   'playwright/zh.html',
+  'playwright-video/',
+  'playwright-video/zh.html',
   'pull-request/',
   'pull-request/zh.html',
 ]
@@ -342,7 +360,7 @@ await writeFile(
 await verify(
   site(''),
   ['index.html', 'social.png', 'sitemap.xml'],
-  ['bug-report', 'examples', 'find-flash', 'learn', 'playwright', 'pull-request'],
+  ['bug-report', 'examples', 'find-flash', 'learn', 'playwright', 'playwright-video', 'pull-request'],
 )
 await verify(release(''), ['Framecrumb.html', 'framecrumb-cli.tgz', 'SHA256SUMS'])
 assert.deepEqual(await readFile(site('index.html')), await readFile(release('Framecrumb.html')))

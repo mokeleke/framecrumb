@@ -14,7 +14,7 @@ The Weekly digest switch turns on and then resets. A screenshot after the reset 
 
 On your own recording the scanner looks for a change that reverses in roughly a second at the same location. It samples the full clip about every 40 ms and shows up to six candidates, strongest first. A single match opens directly. With no match, pause near the event and use **Find changes**. A steady viewpoint helps. A blink, a tooltip, an animation or a deliberate toggle can also be a match. [How the scanner works](detection.md#brief-changes).
 
-**When recording**, show the starting state for a moment, perform the action once, then keep recording until the screen settles. Check the first few frames of the saved file. If the badge is already visible when the page first appears, the recording can show it disappearing but cannot establish that it appeared unexpectedly. Use the manual picker for what is visible or record again with more lead-in.
+**When recording**, show the starting state for a moment, perform the action once, then keep recording until the screen settles. Check the first few frames of the saved file. If the badge is already visible when the page first appears, the recording can show it disappearing but cannot establish that it appeared unexpectedly. Use the manual picker for what is visible or record again with more lead-in. [Compare two Playwright recordings frame by frame](https://mokeleke.github.io/framecrumb/playwright-video/).
 
 ## From a recording
 

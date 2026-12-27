@@ -38,7 +38,7 @@
 
 ## 问题一闪而过，来不及截图怎么办？
 
-**不知道发生在第几秒？** 先[看一遍 5.7 秒的聊天录屏](https://mokeleke.github.io/framecrumb/find-flash/zh.html)，或[在编辑器中打开原片](https://mokeleke.github.io/framecrumb/?lang=zh&demo=flash)，点击“自动查找闪烁”。侧栏里闪出的未读标记、消息底下短暂出现的 Failed 都能找到。任选一处，就能查看前、中、后三个画面及同一位置的放大图。
+**不知道发生在第几秒？** 先[看一遍 5.7 秒的聊天录屏](https://mokeleke.github.io/framecrumb/find-flash/zh.html)，或[在编辑器中打开原片](https://mokeleke.github.io/framecrumb/?lang=zh&demo=flash)，点击“自动查找闪烁”。侧栏里闪出的未读标记、消息底下短暂出现的 Failed 都能找到。任选一处，就能查看前、中、后三个画面及同一位置的放大图。[如果 Playwright 没录到操作前的画面呢？](https://mokeleke.github.io/framecrumb/playwright-video/zh.html)
 
 第一个开关刚打开就自己关了。打开**[录屏转问题报告](https://mokeleke.github.io/framecrumb/?lang=zh&demo=moment)**，点击“提取变化画面”，就能看到开关变化前后的三个画面。补充复现步骤、实际结果和预期结果，核对遮挡后，把一张 PNG 和说明发给开发者或编程助手。
 
